@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/egoist/mygo/style"
+	style "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -35,6 +35,6 @@ func drawTrackVolume(p *ui.Painter, volume float64, startX, y, endX, labelX floa
 	if value > 0 {
 		label = fmt.Sprintf("%+.0f", 20*math.Log10(value))
 	}
-	shaped := p.ShapeText(label, p.FontSize(9), 0)
+	shaped := p.ShapeText(label, style.FontSize(9), 0)
 	p.Text(shaped, labelX, y-6, muted)
 }
