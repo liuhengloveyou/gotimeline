@@ -145,10 +145,14 @@ func drawClipWaveform(
 		amplitude := channelHeight * 0.43
 		for i, peak := range peaks {
 			peakIndex := block.FirstPeak + uint64(i)
-			sampleCenter := float64(peakIndex)*float64(block.SamplesPerPeak) + float64(block.SamplesPerPeak)/2
-			if sampleCenter < sourceStart || sampleCenter >= sourceEnd {
+			peakStart := float64(peakIndex) * float64(block.SamplesPerPeak)
+			peakEnd := peakStart + float64(block.SamplesPerPeak)
+			if peakEnd <= sourceStart || peakStart >= sourceEnd {
 				continue
 			}
+			// The first and last bins may only partly overlap the clip's
+			// source range. Center those bins on the portion we actually use.
+			sampleCenter := (max(peakStart, sourceStart) + min(peakEnd, sourceEnd)) / 2
 			sourceDeltaSamples := sampleCenter - sourceStart
 			timelineDelta := sourceDeltaSamples * float64(timeline.Second) /
 				float64(sampleRate) * float64(clip.Rate.Denominator) / float64(clip.Rate.Numerator)
