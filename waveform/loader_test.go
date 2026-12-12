@@ -52,7 +52,7 @@ func TestLoaderExecutesRequestsOffCallerAndReturnsResult(t *testing.T) {
 }
 
 func TestLoaderRejectsFullQueueWithoutBlocking(t *testing.T) {
-	provider := &blockingProvider{}
+	provider := &blockingProvider{started: make(chan struct{}, 1)}
 	loader, err := NewLoader(provider, 1, 1)
 	if err != nil { t.Fatal(err) }
 	defer loader.Close()
