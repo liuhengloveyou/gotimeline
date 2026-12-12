@@ -254,12 +254,12 @@ func View(state *State, options Options) ui.Element {
 				if trackIndex < 0 || trackIndex >= len(doc.Tracks) {
 					return
 				}
-				updated := doc
-				updated.Tracks = append([]timeline.Track(nil), doc.Tracks...)
-				updated.Tracks[trackIndex].Muted = !updated.Tracks[trackIndex].Muted
-				if err := state.CommitDocument(updated); err == nil {
-					if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
-					el.Repaint()
+				updated, muteErr := editing.SetTrackMuted(doc, doc.Tracks[trackIndex].ID, !doc.Tracks[trackIndex].Muted)
+				if muteErr == nil {
+					if err := state.CommitDocument(updated); err == nil {
+						if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+						el.Repaint()
+					}
 				}
 				return
 			}
