@@ -7,6 +7,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/liuhengloveyou/gotimeline/editing"
 	"github.com/liuhengloveyou/gotimeline/engine"
 	"github.com/liuhengloveyou/gotimeline/interaction"
 	"github.com/liuhengloveyou/gotimeline/timeline"
@@ -24,7 +25,7 @@ func NewState(doc timeline.Document, viewport engine.Viewport) *State {
 	return &State{
 		Document: ui.NewStore(doc),
 		Viewport: ui.NewSignal(viewport),
-		Playhead: ui.NewSignal(timeline.Time(0)),
+		Playhead: ui.NewSignal(timeline.Time(0)),\n\t\tSelection: ui.NewStore(editing.Selection{}),
 	}
 }
 
@@ -38,7 +39,7 @@ type Options struct {
 // View builds a native custom-painted, interactive timeline editor.
 // It supports playhead scrubbing, clip movement, and left/right edge trimming.
 func View(state *State, options Options) ui.Element {
-	if state == nil || state.Document == nil || state.Viewport == nil || state.Playhead == nil {
+	if state == nil || state.Document == nil || state.Viewport == nil || state.Playhead == nil || state.Selection == nil {
 		panic("gotimeline: View requires a non-nil State and signals")
 	}
 
@@ -66,7 +67,7 @@ func View(state *State, options Options) ui.Element {
 	el = el.Draw(func(p *ui.Painter, r ui.Rect) {
 		doc := state.Document.Peek()
 		viewport := state.Viewport.Peek()
-		playhead := state.Playhead.Peek()
+		playhead := state.Playhead.Peek()\n\t\tselection := state.Selection.Peek()
 		if gesture != nil {
 			if gesture.Mode == interaction.ModeScrub {
 				playhead = gesture.Playhead
