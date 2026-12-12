@@ -27,9 +27,12 @@ func updateLoopRegionDrag(drag *loopRegionDragState, at timeline.Time) {
 	case loopRegionMove:
 		length := drag.Original.End-drag.Original.Start
 		maxStart := timeline.Time(math.MaxInt64)-length
-		start := drag.Original.Start+(at-drag.Anchor)
-		if start < 0 { start = 0 }
-		if start > maxStart { start = maxStart }
+		delta := at-drag.Anchor
+		minDelta := -drag.Original.Start
+		maxDelta := maxStart-drag.Original.Start
+		if delta < minDelta { delta = minDelta }
+		if delta > maxDelta { delta = maxDelta }
+		start := drag.Original.Start+delta
 		drag.Preview = timeline.TimeRange{Start:start,End:start+length}
 	}
 }
