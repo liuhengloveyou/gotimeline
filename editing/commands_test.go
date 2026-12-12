@@ -84,3 +84,34 @@ func TestSetTrackMutedChangesOnlyTargetTrack(t *testing.T) {
 		t.Fatal("expected unknown track error")
 	}
 }
+
+func TestSetClipFadesUpdatesClipAtomically(t *testing.T) {
+	doc := sampleDocument()
+	updated, err := SetClipFades(doc, "track", "a", timeline.Second, 2*timeline.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := updated.Tracks[0].Clips[0]; got.FadeIn != timeline.Second || got.FadeOut != 2*timeline.Second {
+		t.Fatalf("unexpected fades: %+v", got)
+	}
+	if doc.Tracks[0].Clips[0].FadeIn != 0 || doc.Tracks[0].Clips[0].FadeOut != 0 {
+		t.Fatal("input document was mutated")
+	}
+}
+func TestSetClipFadesRejectsInvalidRangesAndLockedTracks(t *testing.T) {
+	doc := sampleDocument()
+	for _, tc := range []struct{ in, out timeline.Time }{
+		{-1, 0}, {0, -1}, {4*timeline.Second, 2*timeline.Second},
+	} {
+		if _, err := SetClipFades(doc, "track", "a", tc.in, tc.out); err == nil {
+			t.Fatalf("expected invalid fades to fail: %+v", tc)
+		}
+	}
+	doc.Tracks[0].Locked = true
+	if _, err := SetClipFades(doc, "track", "a", timeline.Second, 0); err == nil {
+		t.Fatal("expected locked track to reject fade edit")
+	}
+	if _, err := SetClipFades(doc, "track", "missing", 0, 0); err == nil {
+		t.Fatal("expected missing clip to fail")
+	}
+}
