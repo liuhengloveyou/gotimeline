@@ -8,20 +8,55 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/liuhengloveyou/gotimeline/engine"
+	"github.com/liuhengloveyou/gotimeline/interaction"
 	"github.com/liuhengloveyou/gotimeline/timeline"
 )
 
-// Options configures host notifications from the timeline surface.
-type Options struct {
-	OnPlayheadChange func(timeline.Time)
+// State contains the document and viewport signals shared with the host app.
+// Update these signals to replace the document or change the visible time range.
+type State struct {
+	Document *ui.Signal[timeline.Document]
+	Viewport *ui.Signal[engine.Viewport]
+	Playhead *ui.Signal[timeline.Time]
 }
 
-// View builds a native custom-painted timeline surface.
-//
-// This first prototype covers rendering and playhead scrubbing. Clip editing
-// gestures will be added to the same explicit interaction state machine.
-func View(doc timeline.Document, viewport engine.Viewport, options Options) ui.Element {
-	playhead := ui.NewSignal(timeline.Time(0))
+func NewState(doc timeline.Document, viewport engine.Viewport) *State {
+	return &State{
+		Document: ui.NewSignal(doc),
+		Viewport: ui.NewSignal(viewport),
+		Playhead: ui.NewSignal(timeline.Time(0)),
+	}
+}
+
+// Options configures host notifications from the editor.
+type Options struct {
+	SnapPixels       float64
+	OnPlayheadChange func(timeline.Time)
+	OnDocumentChange func(timeline.Document)
+}
+
+// View builds a native custom-painted, interactive timeline editor.
+// It supports playhead scrubbing, clip movement, and left/right edge trimming.
+func View(state *State, options Options) ui.Element {
+	if state == nil || state.Document == nil || state.Viewport == nil || state.Playhead == nil {
+		panic("gotimeline: View requires a non-nil State and signals")
+	}
+
+	const (
+		rulerHeight = float32(28)
+		trackHeight = float32(56)
+		clipTop     = 22.0
+		clipHeight  = 27.0
+	)
+	layout := engine.HitLayout{
+		RulerHeight: float64(rulerHeight),
+		TrackHeight: float64(trackHeight),
+		ClipTop: clipTop,
+		ClipHeight: clipHeight,
+		EdgeTolerance: 6,
+	}
+
+	var gesture *interaction.Gesture
 	dragging := false
 
 	el := ui.Box().
@@ -29,10 +64,15 @@ func View(doc timeline.Document, viewport engine.Viewport, options Options) ui.E
 		Focusable()
 
 	el = el.Draw(func(p *ui.Painter, r ui.Rect) {
-		const (
-			rulerHeight = float32(28)
-			trackHeight = float32(56)
-		)
+		doc := state.Document.Peek()
+		viewport := state.Viewport.Peek()
+		playhead := state.Playhead.Peek()
+		if gesture != nil {
+			if gesture.Mode == interaction.ModeScrub {
+				playhead = gesture.Playhead
+			}
+		}
+
 		p.Fill(r, s.Palette.Surface, 0)
 		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: rulerHeight}, s.Palette.Surface, 0)
 		p.Line(r.X, r.Y+rulerHeight, r.X+r.W, r.Y+rulerHeight, 1, s.Palette.Border)
@@ -60,15 +100,20 @@ func View(doc timeline.Document, viewport engine.Viewport, options Options) ui.E
 			label := p.ShapeText(track.Name, s.FontSize(11), 0)
 			p.Text(label, r.X+8, y+7, s.Palette.Text)
 			for _, clip := range track.Clips {
-				x0, err0 := viewport.XAt(clip.Start)
-				end, err1 := clip.End()
-				if err0 != nil || err1 != nil { continue }
-				x1, err := viewport.XAt(end)
-				if err != nil || x1 < 0 || x0 > float64(r.W) { continue }
+				start, end := clip.Start, timeline.Time(0)
+				var err error
+				end, err = clip.End()
+				if err != nil { continue }
+				if gesture != nil && gesture.TrackID == track.ID && gesture.ClipID == clip.ID {
+					start, end = gesture.PreviewStart, gesture.PreviewEnd
+				}
+				x0, err0 := viewport.XAt(start)
+				x1, err1 := viewport.XAt(end)
+				if err0 != nil || err1 != nil || x1 < 0 || x0 > float64(r.W) { continue }
 				left := max(r.X, r.X+float32(x0))
 				right := min(r.X+r.W, r.X+float32(x1))
 				if right <= left { continue }
-				rect := ui.Rect{X: left, Y: y+22, W: right-left, H: 27}
+				rect := ui.Rect{X: left, Y: y+float32(clipTop), W: right-left, H: float32(clipHeight)}
 				p.Fill(rect, s.Palette.Accent.Alpha(0.24), 4)
 				p.Border(rect, s.Palette.Accent, 1, 4)
 				name := p.ShapeText(clip.ID, s.FontSize(10), 0)
@@ -76,7 +121,7 @@ func View(doc timeline.Document, viewport engine.Viewport, options Options) ui.E
 			}
 		}
 
-		px, err := viewport.XAt(playhead.Peek())
+		px, err := viewport.XAt(playhead)
 		if err == nil && px >= 0 && px <= float64(r.W) {
 			x := r.X + float32(px)
 			p.Line(x, r.Y, x, r.Y+r.H, 1.5, s.Palette.Accent)
@@ -87,26 +132,60 @@ func View(doc timeline.Document, viewport engine.Viewport, options Options) ui.E
 	el = el.OnPointer(func(ev ui.PointerEvent) {
 		switch ev.Kind {
 		case ui.PointerPress:
-			dragging = ev.Button == 0
+			if ev.Button != 0 { return }
+			g, err := interaction.Begin(state.Document.Peek(), state.Viewport.Peek(), layout, float64(ev.X), float64(ev.Y))
+			if err != nil || g.Mode == interaction.ModeIdle { return }
+			gesture, dragging = &g, true
 		case ui.PointerMove:
-			if !dragging { return }
-		case ui.PointerRelease, ui.PointerCancel:
-			dragging = false
-			return
-		default:
-			return
-		}
-
-		at, err := viewport.TimeAt(float64(ev.X))
-		if err != nil { return }
-		if at < 0 { at = 0 }
-		playhead.Set(at)
-		el.Repaint()
-		if options.OnPlayheadChange != nil {
-			options.OnPlayheadChange(at)
+			if !dragging || gesture == nil { return }
+			candidates := snapCandidates(state.Document.Peek(), state.Playhead.Peek(), gesture)
+			tolerance := engine.PixelsToTolerance(options.SnapPixels, state.Viewport.Peek().PixelsPerSecond)
+			if options.SnapPixels <= 0 { tolerance = engine.PixelsToTolerance(8, state.Viewport.Peek().PixelsPerSecond) }
+			if err := gesture.Update(state.Viewport.Peek(), float64(ev.X), candidates, tolerance); err != nil { return }
+			el.Repaint()
+		case ui.PointerRelease:
+			if !dragging || gesture == nil { return }
+			updated, playhead, hasPlayhead, err := gesture.Commit(state.Document.Peek())
+			if err == nil {
+				if hasPlayhead {
+					state.Playhead.Set(playhead)
+					if options.OnPlayheadChange != nil { options.OnPlayheadChange(playhead) }
+				} else if gesture.Mode != interaction.ModeIdle {
+					state.Document.Set(updated)
+					if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+				}
+			}
+			gesture, dragging = nil, false
+			el.Repaint()
+		case ui.PointerCancel:
+			gesture, dragging = nil, false
+			el.Repaint()
 		}
 	})
+
+	ui.Effect(func() {
+		state.Document.Get()
+		state.Viewport.Get()
+		state.Playhead.Get()
+		el.Repaint()
+	})
 	return el
+}
+
+func snapCandidates(doc timeline.Document, playhead timeline.Time, gesture *interaction.Gesture) []engine.SnapPoint {
+	points := []engine.SnapPoint{{Time: playhead, Kind: engine.SnapPlayhead, ID: "playhead"}}
+	for _, track := range doc.Tracks {
+		for _, clip := range track.Clips {
+			if gesture != nil && track.ID == gesture.TrackID && clip.ID == gesture.ClipID { continue }
+			end, err := clip.End()
+			if err != nil { continue }
+			points = append(points,
+				engine.SnapPoint{Time: clip.Start, Kind: engine.SnapClipStart, ID: clip.ID},
+				engine.SnapPoint{Time: end, Kind: engine.SnapClipEnd, ID: clip.ID},
+			)
+		}
+	}
+	return points
 }
 
 func tickStep(pixelsPerSecond float64) timeline.Time {
