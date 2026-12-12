@@ -9,7 +9,7 @@ This is an optional Go module. It is intentionally isolated from the root module
 
 ## Current prototype
 
-`View` draws a ruler, track rows, clip blocks, and a playhead on a native MyGo custom-painted element. Pointer input scrubs the playhead and reports it through `Options.OnPlayheadChange`.
+`View` draws a ruler, track rows, clip blocks, and a playhead on a native MyGo custom-painted element. Pointer input supports playhead scrubbing, clip movement, left/right edge trimming, and snapping to other clip edges or the playhead. Host code owns a `State` created inside the native view; document and viewport changes are reactive. `Options` reports committed document and playhead changes.
 
 This is a rendering/input spike, not the finished editor. Clip selection, move/trim gestures, zoom/pan, keyboard commands, waveform peaks, and accessibility details are still in progress.
 
