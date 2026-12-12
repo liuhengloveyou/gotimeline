@@ -28,7 +28,7 @@ The host application owns media import and decoding, playback scheduling and clo
 | Ruler | Adaptive time ticks/labels, major/minor ticks, optional time formats | Tick density remains legible across zoom levels; no overflow at long project times |
 | Selection | Single select, additive/toggle multi-select, range select, marquee select, select all, clear | Selection is stable by IDs, independent of paint order; empty-space drag creates a range/marquee |
 | Clip move | Drag, nudge, multi-clip move, cross-track move where allowed | Preview is reversible; commit is one transaction; locked tracks and collision policy are enforced |
-| Clip trim | Left/right trim, source-boundary constraints, multi-trim where supported | Opposite edge stays fixed; source mapping remains exact to documented quantization |
+| Clip trim | Left/right trim, source-boundary constraints, multi-trim where supported | Opposite edge stays fixed; source mapping remains exact to documented quantization; atomic numeric timing command validates timeline start, source in/out, rational rate and track collision policy |
 | Split | Split selected clips at playhead or explicit time | Produces contiguous source intervals and adjacent timeline intervals; one undo restores original |
 | Delete/duplicate | Delete, duplicate, copy/paste, cut/paste | Stable IDs are regenerated; paste position and track mapping are deterministic |
 | Snapping | Clip edges, playhead, markers, range edges, grid/timecode/beat grid | Configurable tolerance in screen pixels; deterministic priority and tie-breaking; modifier bypass |
@@ -37,7 +37,7 @@ The host application owns media import and decoding, playback scheduling and clo
 | Gain/envelopes | Clip gain and editable automation points/curves | Point insertion, move, delete, interpolation, and undo are tested |
 | Waveform | Mono/stereo min/max peaks, multiresolution LOD, visible-range rendering | No media decode in paint; waveform aligns with source in/out and playback rate |
 | Waveform pipeline | Async provider, cancellation, cache, invalidation, loading/error states | Fast pan/zoom uses cached LOD; stale requests cannot overwrite newer media revisions |
-| Track controls | Name, mute, solo, volume, pan, lock, visibility, color, height | Controls are host-observable and undo policy is explicit |
+| Track controls | Name, mute, solo, volume, pan, lock, visibility, color, height | Core commands cover rename, clip/track mute, solo, volume, pan, lock, visibility and height; native numeric/property inspector UI and color remain pending |
 | Track/layer extensibility | Audio, video, subtitle, marker, annotation, automation and custom temporal shapes | Core supports typed metadata and adapters can register/render custom shapes without forking core |
 | Playhead/range | Playhead, loop/range selection, marker/cue points | Scrubbing reports host time; ruler loop region supports create/resize/move with cancellation and host notifications; playback-clock updates do not create undo entries; host owns actual loop enforcement |
 | Keyboard | Space transport intent, delete, split, undo/redo, arrows, modifiers, select all, zoom | Shortcuts are configurable, focus-aware, and documented; text inputs retain normal editing |
