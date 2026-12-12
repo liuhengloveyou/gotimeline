@@ -40,8 +40,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Command/Control toggle selection and Shift range selection
 - [x] Marquee selection and drag-to-select UI
 - [x] Multi-clip move preview and atomic commit UI
-- [ ] Fixed track-header column and synchronized ruler/body scrolling
-- [ ] UI-integrated zoom, horizontal/vertical scrolling, and touchpad gestures
+- [x] Fixed track-header column with ruler/body sharing one horizontal viewport
+- [x] UI-integrated pointer-anchored zoom, horizontal pan, vertical track scrolling, and touchpad/wheel navigation
 - [ ] Keyboard command map, context menus, and UI-integrated undo/redo
 - [ ] Complete runnable audio-editor example
 
