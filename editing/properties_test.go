@@ -30,7 +30,7 @@ func TestSetClipTimingRejectsInvalidOrCollidingChanges(t *testing.T) {
 		if _,err:=SetClipTiming(doc,"track","a",tc);err==nil { t.Fatalf("invalid timing accepted: %+v",tc) }
 	}
 	// Move clip a into clip b's occupied interval on the non-overlapping track.
-	if _,err:=SetClipTiming(doc,"track","a",ClipTiming{Start:3*timeline.Second,SourceIn:0,SourceOut:2*timeline.Second,Rate:timeline.NormalRate()});err==nil {
+	if _,err:=SetClipTiming(doc,"track","a",ClipTiming{Start:5*timeline.Second,SourceIn:0,SourceOut:2*timeline.Second,Rate:timeline.NormalRate()});err==nil {
 		t.Fatal("overlapping edit should be rejected")
 	}
 	doc.Tracks[0].Locked=true
