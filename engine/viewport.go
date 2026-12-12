@@ -4,6 +4,7 @@ package engine
 import (
 	"errors"
 	"math"
+	"math/big"
 
 	"github.com/liuhengloveyou/gotimeline/timeline"
 )
@@ -30,7 +31,8 @@ func (v Viewport) Validate() error {
 // Subtracting the integer origin before conversion limits precision loss.
 func (v Viewport) XAt(t timeline.Time) (float64, error) {
 	if err := v.Validate(); err != nil { return 0, err }
-	delta := float64(int64(t) - int64(v.Origin))
+	deltaInt := new(big.Int).Sub(big.NewInt(int64(t)), big.NewInt(int64(v.Origin)))
+	delta, _ := deltaInt.Float64()
 	x := v.OriginX + delta / float64(timeline.Second) * v.PixelsPerSecond
 	if math.IsInf(x, 0) || math.IsNaN(x) { return 0, errors.New("coordinate is not finite") }
 	return x, nil
