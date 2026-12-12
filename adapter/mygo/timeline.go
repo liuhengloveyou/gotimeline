@@ -176,8 +176,23 @@ func View(state *State, options Options) ui.Element {
 			y := r.Y + rulerHeight + float32(i)*trackHeight - trackScroll
 			if y >= r.Y+r.H { break }
 			p.Line(r.X, y, r.X+r.W, y, 1, s.Palette.Border)
+			labelColor := s.Palette.Text
+			if track.Muted {
+				labelColor = s.Palette.TextMuted
+			}
 			label := p.ShapeText(track.Name, s.FontSize(11), 0)
-			p.Text(label, r.X+8, y+7, s.Palette.Text)
+			p.Text(label, r.X+8, y+7, labelColor)
+			muteRect := ui.Rect{X: r.X + headerWidth - 27, Y: y + 5, W: 19, H: 19}
+			muteFill := s.Palette.Surface
+			muteText := s.Palette.TextMuted
+			if track.Muted {
+				muteFill = s.Palette.Accent.Alpha(0.22)
+				muteText = s.Palette.Accent
+			}
+			p.Fill(muteRect, muteFill, 4)
+			p.Border(muteRect, s.Palette.Border, 1, 4)
+			muteGlyph := p.ShapeText("M", s.FontSize(10), 0)
+			p.Text(muteGlyph, muteRect.X+6, muteRect.Y+3, muteText)
 			for _, clip := range track.Clips {
 				start, end := clip.Start, timeline.Time(0)
 				var err error
@@ -229,8 +244,25 @@ func View(state *State, options Options) ui.Element {
 	el = el.OnPointer(func(ev ui.PointerEvent) {
 		switch ev.Kind {
 		case ui.PointerPress:
-			if ev.Button != 0 || ev.X < headerWidth { return }
+			if ev.Button != 0 { return }
 			doc := state.Document.Peek()
+			if ev.X < headerWidth {
+				if ev.Y < rulerHeight || ev.X < headerWidth-30 || ev.X > headerWidth-4 {
+					return
+				}
+				trackIndex := int(math.Floor((float64(ev.Y-rulerHeight)+float64(state.TrackScroll.Peek()))/float64(trackHeight)))
+				if trackIndex < 0 || trackIndex >= len(doc.Tracks) {
+					return
+				}
+				updated := doc
+				updated.Tracks = append([]timeline.Track(nil), doc.Tracks...)
+				updated.Tracks[trackIndex].Muted = !updated.Tracks[trackIndex].Muted
+				if err := state.CommitDocument(updated); err == nil {
+					if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+					el.Repaint()
+				}
+				return
+			}
 			pointerX := ev.X - headerWidth
 			hitY := ev.Y
 			if hitY >= rulerHeight { hitY += state.TrackScroll.Peek() }
