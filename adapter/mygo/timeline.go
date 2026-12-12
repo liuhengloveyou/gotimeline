@@ -675,6 +675,19 @@ func View(state *State, options Options) ui.Element {
 		return true
 	})
 
+	fitSelection := func() {
+		doc:=state.Document.Peek()
+		start,end,ok,err:=state.Selection.Peek().Bounds(doc)
+		if err!=nil || !ok { return }
+		fitTimelineRange(state, start, end, float64(surfaceWidth-headerWidth))
+	}
+	fitAll := func() {
+		doc:=state.Document.Peek()
+		selection:=(editing.Selection{}).SelectAll(doc)
+		start,end,ok,err:=selection.Bounds(doc)
+		if err!=nil || !ok { return }
+		fitTimelineRange(state,start,end,float64(surfaceWidth-headerWidth))
+	}
 	copySelected := func() {
 		selection:=state.Selection.Peek()
 		if len(selection.Clips)==0 { return }
@@ -752,7 +765,7 @@ func View(state *State, options Options) ui.Element {
 		}
 	}
 	el = el.
-		OnShortcut(ui.Cmd, ui.KeyC, copySelected).
+		OnShortcut(ui.Cmd, ui.KeyC, copySelected).\n\t\tOnShortcut(ui.Cmd|ui.Shift, ui.KeyF, fitSelection).\n\t\tOnShortcut(ui.Cmd, ui.Key0, fitAll).
 		OnShortcut(ui.Cmd, ui.KeyX, cutSelected).
 		OnShortcut(ui.Cmd, ui.KeyV, pasteClipboard).
 		OnShortcut(0, ui.KeyBackspace, deleteSelected).
@@ -772,6 +785,19 @@ func View(state *State, options Options) ui.Element {
 		el.Repaint()
 	})
 	return el
+}
+
+
+func fitTimelineRange(state *State, start, end timeline.Time, width float64) {
+	if state==nil || width<=0 || end<=start { return }
+	span:=end-start
+	padding:=span/20
+	if padding<250*timeline.Millisecond { padding=250*timeline.Millisecond }
+	if start>padding { start-=padding } else { start=0 }
+	if end<=timeline.Time(math.MaxInt64)-padding { end+=padding }
+	if next,err:=engine.FitRange(start,end,width,0);err==nil {
+		state.Viewport.Set(next)
+	}
 }
 
 func snapCandidates(doc timeline.Document, playhead timeline.Time, gesture *interaction.Gesture) []engine.SnapPoint {
