@@ -5,7 +5,7 @@ This is an optional Go module. It is intentionally isolated from the root module
 ## Requirements
 
 - Go 1.27+
-- MyGo v0.11.1
+- MyGo v1.0.0-beta.6 (matching the current DubMan toolchain)
 
 ## Current prototype
 
