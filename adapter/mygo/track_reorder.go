@@ -8,6 +8,7 @@ type trackReorderDragState struct {
 
 type trackResizeDragState struct {
 	TrackID string
+	Index int
 	Original float32
 	Preview float32
 }
