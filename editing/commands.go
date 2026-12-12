@@ -85,6 +85,26 @@ func SplitClip(doc timeline.Document, trackID, clipID string, at timeline.Time, 
 	return out, nil
 }
 
+// SetTrackLocked changes whether arrangement edits are allowed on a track.
+// Lock state itself can always be changed, including to unlock a track.
+func SetTrackLocked(doc timeline.Document, trackID string, locked bool) (timeline.Document, error) {
+	if trackID == "" {
+		return timeline.Document{}, errors.New("track ID is required")
+	}
+	out := cloneDocument(doc)
+	for i := range out.Tracks {
+		if out.Tracks[i].ID != trackID {
+			continue
+		}
+		out.Tracks[i].Locked = locked
+		if err := out.Validate(); err != nil {
+			return timeline.Document{}, err
+		}
+		return out, nil
+	}
+	return timeline.Document{}, fmt.Errorf("track %q not found", trackID)
+}
+
 // SetTrackMuted returns a copy of the document with one track's mute state
 // changed. Muting is a track-level edit and is allowed even when the track is
 // locked against clip arrangement changes.
