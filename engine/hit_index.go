@@ -23,6 +23,7 @@ type intervalNode struct {
 type trackClipIndex struct {
 	hidden bool
 	root *intervalNode
+	clipsByID map[string]timeline.Clip
 }
 
 // HitIndex is an immutable spatial index for clip hit testing. Rebuild it after
