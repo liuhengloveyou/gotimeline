@@ -78,3 +78,14 @@ func BenchmarkHitTestIndexed10K(b *testing.B) {
 	b.ResetTimer()
 	for i:=0;i<b.N;i++ { _,_ = HitTestIndexed(doc,index,vp,19999*1000,45,layout) }
 }
+
+func BenchmarkBuildHitIndex10K(b *testing.B) {
+	clips:=make([]timeline.Clip,10000)
+	for i:=range clips {
+		start:=timeline.Time(i)*2*timeline.Second
+		clips[i]=timeline.Clip{ID:fmt.Sprintf("clip-%05d",i),Start:start,SourceIn:0,SourceOut:timeline.Second,Rate:timeline.NormalRate()}
+	}
+	doc:=timeline.Document{Tracks:[]timeline.Track{{ID:"track",Kind:timeline.TrackAudio,Clips:clips}}}
+	b.ResetTimer()
+	for i:=0;i<b.N;i++ { _=BuildHitIndex(doc) }
+}
