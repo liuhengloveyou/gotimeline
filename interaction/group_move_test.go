@@ -15,7 +15,7 @@ func TestSelectedMoveGesturePreviewsAndCommitsGroupAtomically(t *testing.T) {
 		SourceIn: 4 * timeline.Second, SourceOut: 8 * timeline.Second,
 		Rate: timeline.NormalRate(), Gain: 1,
 	})
-	selection := editing.Selection{}.SelectAll(doc)
+	selection := (editing.Selection{}).SelectAll(doc)
 	vp := engine.Viewport{PixelsPerSecond: 100}
 	layout := engine.HitLayout{RulerHeight: 24, TrackHeight: 60, ClipTop: 12, ClipHeight: 32, EdgeTolerance: 4}
 
