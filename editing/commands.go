@@ -83,3 +83,24 @@ func SplitClip(doc timeline.Document, trackID, clipID string, at timeline.Time, 
 	if err := validateTrackOverlap(*track); err != nil { return timeline.Document{}, err }
 	return out, nil
 }
+
+// SetTrackMuted returns a copy of the document with one track's mute state
+// changed. Muting is a track-level edit and is allowed even when the track is
+// locked against clip arrangement changes.
+func SetTrackMuted(doc timeline.Document, trackID string, muted bool) (timeline.Document, error) {
+	if trackID == "" {
+		return timeline.Document{}, errors.New("track ID is required")
+	}
+	out := cloneDocument(doc)
+	for i := range out.Tracks {
+		if out.Tracks[i].ID != trackID {
+			continue
+		}
+		out.Tracks[i].Muted = muted
+		if err := out.Validate(); err != nil {
+			return timeline.Document{}, err
+		}
+		return out, nil
+	}
+	return timeline.Document{}, fmt.Errorf("track %q not found", trackID)
+}
