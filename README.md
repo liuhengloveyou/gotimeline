@@ -33,7 +33,7 @@ Host application
               ├── Document model and validation
               ├── Viewport, coordinate mapping, hit testing
               ├── Selection, interaction state, edit operations, history
-              └── Waveform peak provider and cache (planned)
+              └── Waveform peak provider and multiresolution data
 ```
 
 The root module has no third-party dependencies. The MyGo adapter is isolated in its own Go module under `adapter/mygo`. UI adapters translate toolkit events into timeline intents and render editor state.
@@ -45,9 +45,10 @@ The root module has no third-party dependencies. The MyGo adapter is isolated in
 - Clip move, edge trim, split, atomic multi-clip delete, and atomic multi-clip move
 - Single, additive, toggle, range, select-all, and time-region selection models
 - Snapping and bounded snapshot undo/redo history
-- Initial MyGo native editor with ruler, track rows, clip blocks, playhead, scrubbing, move/trim gestures, and modifier-key selection
+- MyGo native editor with ruler, track rows, clip blocks, playhead, scrubbing, single/group move, trim, modifier-key selection, and marquee selection
+- `waveform` package with per-channel min/max peak pyramids, level-of-detail selection, context-aware range reads, and a provider interface
 
-The MyGo adapter is an early interactive implementation, not yet a complete professional editor. Marquee selection, group-move gesture integration, frozen track headers, viewport controls, keyboard command map, waveform rendering, fades, and track controls remain on the roadmap.
+Waveform decoding, asynchronous request orchestration, caching, and waveform drawing are not yet implemented. The MyGo adapter also still needs fixed track headers, viewport controls, keyboard commands, fades, track controls, and a complete host playback example.
 
 ## Design references
 
