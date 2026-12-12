@@ -139,8 +139,10 @@ func View(state *State, options Options) ui.Element {
 		case ui.PointerMove:
 			if !dragging || gesture == nil { return }
 			candidates := snapCandidates(state.Document.Peek(), state.Playhead.Peek(), gesture)
-			tolerance := engine.PixelsToTolerance(options.SnapPixels, state.Viewport.Peek().PixelsPerSecond)
-			if options.SnapPixels <= 0 { tolerance = engine.PixelsToTolerance(8, state.Viewport.Peek().PixelsPerSecond) }
+			snapPixels := options.SnapPixels
+			if snapPixels == 0 { snapPixels = 8 }
+			tolerance := engine.PixelsToTolerance(snapPixels, state.Viewport.Peek().PixelsPerSecond)
+			if snapPixels < 0 { tolerance = 0 }
 			if err := gesture.Update(state.Viewport.Peek(), float64(ev.X), candidates, tolerance); err != nil { return }
 			el.Repaint()
 		case ui.PointerRelease:
@@ -150,7 +152,8 @@ func View(state *State, options Options) ui.Element {
 				if hasPlayhead {
 					state.Playhead.Set(playhead)
 					if options.OnPlayheadChange != nil { options.OnPlayheadChange(playhead) }
-				} else if gesture.Mode != interaction.ModeIdle {
+				} else if gesture.Mode != interaction.ModeIdle &&
+					(gesture.PreviewStart != gesture.OriginalStart || gesture.PreviewEnd != gesture.OriginalEnd) {
 					state.Document.Set(updated)
 					if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
 				}
