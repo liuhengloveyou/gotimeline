@@ -1,0 +1,66 @@
+package editing
+
+import (
+	"reflect"
+	"testing"
+
+	"github.com/liuhengloveyou/gotimeline/timeline"
+)
+
+func TestDeleteClipsAcrossTracksIsAtomic(t *testing.T) {
+	doc := sampleDocument()
+	doc.Tracks = append(doc.Tracks, timeline.Track{
+		ID: "track-2", Kind: timeline.TrackAudio, Volume: 1,
+		Clips: []timeline.Clip{{ID:"c", MediaID:"media", Start:12*timeline.Second, SourceIn:10*timeline.Second, SourceOut:12*timeline.Second, Rate:timeline.NormalRate(), Gain:1}},
+	})
+	refs := []ClipRef{{TrackID:"track", ClipID:"a"},{TrackID:"track-2", ClipID:"c"}}
+	updated, err := DeleteClips(doc, refs)
+	if err != nil { t.Fatal(err) }
+	if len(updated.Tracks[0].Clips) != 1 || updated.Tracks[0].Clips[0].ID != "b" { t.Fatalf("first track clips = %+v", updated.Tracks[0].Clips) }
+	if len(updated.Tracks[1].Clips) != 0 { t.Fatalf("second track clips = %+v", updated.Tracks[1].Clips) }
+	if len(doc.Tracks[0].Clips) != 2 || len(doc.Tracks[1].Clips) != 1 { t.Fatal("input document was mutated") }
+
+	doc.Tracks[1].Locked = true
+	if _, err := DeleteClips(doc, refs); err == nil { t.Fatal("expected locked track to abort delete") }
+	if len(doc.Tracks[0].Clips) != 2 { t.Fatal("failed delete mutated input") }
+}
+
+func TestDeleteClipsRejectsStaleReference(t *testing.T) {
+	doc := sampleDocument()
+	if _, err := DeleteClips(doc, []ClipRef{{TrackID:"track", ClipID:"missing"}}); err == nil {
+		t.Fatal("expected stale reference error")
+	}
+}
+
+func TestSplitClipPreservesContiguousSourceAndTimelineRanges(t *testing.T) {
+	doc := sampleDocument()
+	updated, err := SplitClip(doc, "track", "a", 2*timeline.Second, "a-right")
+	if err != nil { t.Fatal(err) }
+	left, right := updated.Tracks[0].Clips[0], updated.Tracks[0].Clips[2]
+	if left.SourceOut != 2*timeline.Second || right.SourceIn != 2*timeline.Second {
+		t.Fatalf("source ranges are not contiguous: left=%+v right=%+v", left, right)
+	}
+	leftEnd, err := left.End()
+	if err != nil { t.Fatal(err) }
+	if leftEnd != right.Start { t.Fatalf("timeline ranges are not contiguous: left end=%d right start=%d", leftEnd, right.Start) }
+	if left.FadeOut != 0 || right.FadeIn != 0 { t.Fatal("split should not carry fades across the new cut") }
+	if len(doc.Tracks[0].Clips) != 2 { t.Fatal("input document was mutated") }
+}
+
+func TestSplitClipRejectsInvalidPositionAndDuplicateID(t *testing.T) {
+	doc := sampleDocument()
+	for _, tc := range []struct{at timeline.Time; id string}{
+		{0, "x"}, {5*timeline.Second, "x"}, {2*timeline.Second, "a"},
+	} {
+		if _, err := SplitClip(doc, "track", "a", tc.at, tc.id); err == nil {
+			t.Fatalf("expected split error for at=%d id=%q", tc.at, tc.id)
+		}
+	}
+}
+
+func TestDeleteClipsNoopReturnsEquivalentDocument(t *testing.T) {
+	doc := sampleDocument()
+	got, err := DeleteClips(doc, nil)
+	if err != nil { t.Fatal(err) }
+	if !reflect.DeepEqual(got, doc) { t.Fatal("empty delete changed document") }
+}
