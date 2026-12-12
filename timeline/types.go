@@ -204,7 +204,7 @@ func (d Document) Validate() error {
 		if t.Kind < TrackAudio || t.Kind > TrackMarker { return fmt.Errorf("track %q has invalid kind", t.ID) }
 		if !finite(t.Volume) || t.Volume < 0 { return fmt.Errorf("track %q has invalid volume", t.ID) }
 		if !finite(t.Pan) || t.Pan < -1 || t.Pan > 1 { return fmt.Errorf("track %q has invalid pan", t.ID) }
-		if t.Height != 0 && (!finite(t.Height) || t.Height < MinTrackHeight || t.Height > MaxTrackHeight) { return fmt.Errorf("track %q has invalid height", t.ID) }\n\t\tif t.Height!=0 && (!finite(t.Height) || t.Height<MinTrackHeight || t.Height>MaxTrackHeight) { return fmt.Errorf("track %q has invalid height",t.ID) }
+		if t.Height != 0 && (!finite(t.Height) || t.Height < MinTrackHeight || t.Height > MaxTrackHeight) { return fmt.Errorf("track %q has invalid height", t.ID) }
 		for _, c := range t.Clips {
 			if c.ID == "" { return fmt.Errorf("track %q contains clip without ID", t.ID) }
 			if _, exists := clipIDs[c.ID]; exists { return fmt.Errorf("duplicate clip ID %q", c.ID) }
