@@ -42,3 +42,17 @@ func TestClipEndOverflow(t *testing.T) {
 	c := Clip{Start:Time(math.MaxInt64-1), SourceIn:0, SourceOut:10, Rate:NormalRate()}
 	if _, err := c.End(); err == nil { t.Fatal("expected overflow error") }
 }
+
+func TestDocumentValidateRejectsOverlappingFades(t *testing.T) {
+	d := Document{
+		ID: "doc",
+		Media: []Media{{ID: "media", Duration: 10 * Second}},
+		Tracks: []Track{{ID: "track", Kind: TrackAudio, Volume: 1, Clips: []Clip{{
+			ID: "clip", MediaID: "media", Start: 0, SourceIn: 0, SourceOut: 2 * Second,
+			Rate: NormalRate(), Gain: 1, FadeIn: 1500 * Millisecond, FadeOut: 1 * Second,
+		}}}},
+	}
+	if err := d.Validate(); err == nil {
+		t.Fatal("expected overlapping fade ranges to be rejected")
+	}
+}
