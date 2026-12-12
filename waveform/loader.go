@@ -14,6 +14,7 @@ type Result struct {
 
 type loadTask struct {
 	ctx context.Context
+	cancel context.CancelFunc
 	request Request
 	result chan Result
 }
@@ -25,6 +26,9 @@ type Loader struct {
 	provider Provider
 	queue chan loadTask
 	done chan struct{}
+	root context.Context
+	cancelRoot context.CancelFunc
+	mu sync.Mutex
 	workers sync.WaitGroup
 	closeOnce sync.Once
 }
@@ -41,10 +45,13 @@ func NewLoader(provider Provider, workers, queueCapacity int) (*Loader, error) {
 	if queueCapacity < 1 {
 		return nil, errors.New("queue capacity must be positive")
 	}
+	root, cancelRoot := context.WithCancel(context.Background())
 	loader := &Loader{
 		provider: provider,
 		queue: make(chan loadTask, queueCapacity),
 		done: make(chan struct{}),
+		root: root,
+		cancelRoot: cancelRoot,
 	}
 	loader.workers.Add(workers)
 	for i := 0; i < workers; i++ {
@@ -69,21 +76,27 @@ func (l *Loader) TryRequest(ctx context.Context, request Request) (<-chan Result
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	requestCtx, cancel := context.WithCancel(ctx)
+	stopRootCancel := context.AfterFunc(l.root, cancel)
 	result := make(chan Result, 1)
-	task := loadTask{ctx: ctx, request: request, result: result}
+	task := loadTask{ctx: requestCtx, cancel: func() {
+		stopRootCancel()
+		cancel()
+	}, request: request, result: result}
+
+	l.mu.Lock()
+	defer l.mu.Unlock()
 	select {
 	case <-l.done:
+		task.cancel()
 		return nil, errors.New("waveform loader is closed")
 	default:
 	}
 	select {
 	case l.queue <- task:
 		return result, nil
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case <-l.done:
-		return nil, errors.New("waveform loader is closed")
 	default:
+		task.cancel()
 		return nil, errors.New("waveform request queue is full")
 	}
 }
@@ -97,26 +110,42 @@ func (l *Loader) run() {
 		case task := <-l.queue:
 			if err := task.ctx.Err(); err != nil {
 				task.result <- Result{Err: err}
+				task.cancel()
 				close(task.result)
 				continue
 			}
 			block, err := l.provider.ReadPeaks(task.ctx, task.request)
-			select {
-			case task.result <- Result{Block: block, Err: err}:
-			case <-task.ctx.Done():
-			case <-l.done:
+			if task.ctx.Err() != nil {
+				err = task.ctx.Err()
 			}
+			task.result <- Result{Block: block, Err: err}
+			task.cancel()
 			close(task.result)
 		}
 	}
 }
 
-// Close stops workers and waits for in-flight provider calls to return.
+// Close cancels in-flight reads, stops workers, and completes queued requests.
 // Providers must honor request context cancellation for prompt shutdown.
 func (l *Loader) Close() {
 	if l == nil {
 		return
 	}
-	l.closeOnce.Do(func() { close(l.done) })
-	l.workers.Wait()
+	l.closeOnce.Do(func() {
+		l.mu.Lock()
+		close(l.done)
+		l.cancelRoot()
+		l.mu.Unlock()
+		l.workers.Wait()
+		for {
+			select {
+			case task := <-l.queue:
+				task.cancel()
+				task.result <- Result{Err: errors.New("waveform loader is closed")}
+				close(task.result)
+			default:
+				return
+			}
+		}
+	})
 }
