@@ -48,6 +48,7 @@ func View(state *State, options Options) ui.Element {
 
 	const (
 		rulerHeight = float32(28)
+		headerWidth = float32(168)
 		trackHeight = float32(56)
 		clipTop     = 22.0
 		clipHeight  = 27.0
@@ -83,8 +84,10 @@ func View(state *State, options Options) ui.Element {
 		}
 
 		p.Fill(r, s.Palette.Surface, 0)
+		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: headerWidth, H: r.H}, s.Palette.Surface, 0)
 		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: rulerHeight}, s.Palette.Surface, 0)
-		p.Line(r.X, r.Y+rulerHeight, r.X+r.W, r.Y+rulerHeight, 1, s.Palette.Border)
+		p.Line(r.X+headerWidth, r.Y+rulerHeight, r.X+r.W, r.Y+rulerHeight, 1, s.Palette.Border)
+		p.Line(r.X+headerWidth, r.Y, r.X+headerWidth, r.Y+r.H, 1, s.Palette.Border)
 
 		step := tickStep(viewport.PixelsPerSecond)
 		if first, err := viewport.TimeAt(0); err == nil {
@@ -93,7 +96,7 @@ func View(state *State, options Options) ui.Element {
 				x, err := viewport.XAt(t)
 				if err != nil || x > float64(r.W) { break }
 				if x >= 0 {
-					px := r.X + float32(x)
+					px := r.X + headerWidth + float32(x)
 					p.Line(px, r.Y+rulerHeight-7, px, r.Y+rulerHeight, 1, s.Palette.TextMuted)
 					label := p.ShapeText(formatTime(t), s.FontSize(10), 0)
 					p.Text(label, px+3, r.Y+5, s.Palette.TextMuted)
@@ -121,8 +124,8 @@ func View(state *State, options Options) ui.Element {
 				x0, err0 := viewport.XAt(start)
 				x1, err1 := viewport.XAt(end)
 				if err0 != nil || err1 != nil || x1 < 0 || x0 > float64(r.W) { continue }
-				left := max(r.X, r.X+float32(x0))
-				right := min(r.X+r.W, r.X+float32(x1))
+				left := max(r.X+headerWidth, r.X+headerWidth+float32(x0))
+				right := min(r.X+r.W, r.X+headerWidth+float32(x1))
 				if right <= left { continue }
 				rect := ui.Rect{X: left, Y: y+float32(clipTop), W: right-left, H: float32(clipHeight)}
 				fill := s.Palette.Accent.Alpha(0.24)
@@ -143,14 +146,14 @@ func View(state *State, options Options) ui.Element {
 			top := min(marqueeStartY, marqueeCurrentY)
 			width := float32(math.Abs(float64(marqueeCurrentX - marqueeStartX)))
 			height := float32(math.Abs(float64(marqueeCurrentY - marqueeStartY)))
-			selectionRect := ui.Rect{X: r.X + left, Y: r.Y + top, W: width, H: height}
+			selectionRect := ui.Rect{X: r.X + headerWidth + left, Y: r.Y + top, W: width, H: height}
 			p.Fill(selectionRect, s.Palette.Accent.Alpha(0.14), 2)
 			p.Border(selectionRect, s.Palette.Accent, 1, 2)
 		}
 
 		px, err := viewport.XAt(playhead)
 		if err == nil && px >= 0 && px <= float64(r.W) {
-			x := r.X + float32(px)
+			x := r.X + headerWidth + float32(px)
 			p.Line(x, r.Y, x, r.Y+r.H, 1.5, s.Palette.Accent)
 			p.Fill(ui.Rect{X: x - 4, Y: r.Y, W: 8, H: 8}, s.Palette.Accent, 2)
 		}
@@ -159,15 +162,16 @@ func View(state *State, options Options) ui.Element {
 	el = el.OnPointer(func(ev ui.PointerEvent) {
 		switch ev.Kind {
 		case ui.PointerPress:
-			if ev.Button != 0 { return }
+			if ev.Button != 0 || ev.X < headerWidth { return }
 			doc := state.Document.Peek()
-			g, err := interaction.Begin(doc, state.Viewport.Peek(), layout, float64(ev.X), float64(ev.Y))
+			pointerX := ev.X - headerWidth
+			g, err := interaction.Begin(doc, state.Viewport.Peek(), layout, float64(pointerX), float64(ev.Y))
 			if err != nil { return }
 			if g.ClipID == "" {
 				if g.Mode == interaction.ModeIdle && ev.Y >= float32(layout.RulerHeight) {
 					marqueeActive, marqueeMoved = true, false
 					marqueeStartX, marqueeStartY = ev.X, ev.Y
-					marqueeCurrentX, marqueeCurrentY = ev.X, ev.Y
+					marqueeCurrentX, marqueeCurrentY = ev.X-headerWidth, ev.Y
 					gesture, dragging = nil, true
 					return
 				}
@@ -214,7 +218,7 @@ func View(state *State, options Options) ui.Element {
 			if snapPixels == 0 { snapPixels = 8 }
 			tolerance := engine.PixelsToTolerance(snapPixels, state.Viewport.Peek().PixelsPerSecond)
 			if snapPixels < 0 { tolerance = 0 }
-			if err := gesture.Update(state.Viewport.Peek(), float64(ev.X), candidates, tolerance); err != nil { return }
+			if err := gesture.Update(state.Viewport.Peek(), float64(ev.X-headerWidth), candidates, tolerance); err != nil { return }
 			el.Repaint()
 		case ui.PointerRelease:
 			if marqueeActive {
