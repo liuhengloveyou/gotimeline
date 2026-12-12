@@ -28,7 +28,7 @@ func NewState(doc timeline.Document, viewport engine.Viewport) *State {
 		Viewport: ui.NewSignal(viewport),
 		Playhead: ui.NewSignal(timeline.Time(0)),
 		Selection: ui.NewStore(editing.Selection{}),
-	\tSelection: ui.NewStore(editing.Selection{}),
+	
 	}
 }
 
@@ -73,7 +73,7 @@ func View(state *State, options Options) ui.Element {
 		viewport := state.Viewport.Peek()
 		playhead := state.Playhead.Peek()
 		selection := state.Selection.Peek()
-	\tselection := state.Selection.Peek()
+	
 		if gesture != nil {
 			if gesture.Mode == interaction.ModeScrub {
 				playhead = gesture.Playhead
