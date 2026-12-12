@@ -667,22 +667,7 @@ func View(state *State, options Options) ui.Element {
 				at, err := state.Viewport.Peek().TimeAt(float64(ev.X-headerWidth))
 				if err == nil {
 					if at < 0 { at = 0 }
-					drag := loopRegionDrag
-					switch drag.Mode {
-					case loopRegionCreate:
-						if at < drag.Anchor { drag.Preview = timeline.TimeRange{Start:at,End:drag.Anchor} } else { drag.Preview = timeline.TimeRange{Start:drag.Anchor,End:at} }
-					case loopRegionResizeStart:
-						if at < drag.Preview.End { drag.Preview.Start = at }
-					case loopRegionResizeEnd:
-						if at > drag.Preview.Start { drag.Preview.End = at }
-					case loopRegionMove:
-						delta := at-drag.Anchor
-						length := drag.Original.End-drag.Original.Start
-						start := drag.Original.Start+delta
-						if start < 0 { start = 0 }
-						drag.Preview = timeline.TimeRange{Start:start,End:start+length}
-					}
-					if !drag.Preview.Valid() && drag.Preview.Start < timeline.Time(math.MaxInt64) { drag.Preview.End = drag.Preview.Start+1 }
+					updateLoopRegionDrag(loopRegionDrag,at)
 				}
 				el.Repaint()
 				return
