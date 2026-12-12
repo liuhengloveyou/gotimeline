@@ -32,7 +32,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [ ] Batch multi-clip trim
 - [x] Atomic multi-clip duplication with stable caller-provided IDs and native Cmd+D shortcut
 - [x] Multi-track clipboard copy/cut/paste with destination track mapping and native Cmd+C/X/V shortcuts
-- [ ] Ripple editing and grouped command transactions
+- [x] Atomic per-track ripple delete for selected clips; rejects ambiguous overlaps with unselected clips
+- [ ] Ripple delete across linked tracks, ripple insert, and grouped command transactions
 - [x] Validated clip fade-duration and linear-gain editing commands
 
 ## Phase 3 — Native MyGo editor
