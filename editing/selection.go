@@ -91,6 +91,25 @@ func (s Selection) SelectRange(doc timeline.Document, from, to ClipRef) (Selecti
 	return Selection{Clips: selected, Anchor: from, HasAnchor: true}, nil
 }
 
+// Bounds returns the absolute timeline interval occupied by the selection.
+// It returns ok=false for an empty selection and rejects stale references.
+func (s Selection) Bounds(doc timeline.Document) (start, end timeline.Time, ok bool, err error) {
+	if len(s.Clips)==0 { return 0,0,false,nil }
+	start=timeline.Time(1<<63-1)
+	for _,ref:=range s.Clips {
+		track,clip,findErr:=findClipInDocument(doc,ref.TrackID,ref.ClipID)
+		if findErr!=nil { return 0,0,false,findErr }
+		if track.Hidden { continue }
+		clipEnd,endErr:=clip.End()
+		if endErr!=nil { return 0,0,false,endErr }
+		if clip.Start<start { start=clip.Start }
+		if clipEnd>end { end=clipEnd }
+		ok=true
+	}
+	if !ok { return 0,0,false,nil }
+	return start,end,true,nil
+}
+
 // Prune removes references to clips that no longer exist after a document edit.
 func (s Selection) Prune(doc timeline.Document) Selection {
 	out := Selection{Clips: make([]ClipRef, 0, len(s.Clips))}
