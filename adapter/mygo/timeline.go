@@ -674,6 +674,20 @@ func View(state *State, options Options) ui.Element {
 		return true
 	})
 
+	duplicateSelected := func() {
+		selection := state.Selection.Peek()
+		if len(selection.Clips)==0 { return }
+		updated,refs,err:=duplicateSelectedClips(state.Document.Peek(),selection.Clips)
+		if err!=nil { return }
+		if err:=state.CommitDocument(updated);err!=nil { return }
+		next:=editing.Selection{}
+		for _,ref:=range refs {
+			if selected,err:=next.Add(updated,ref);err==nil { next=selected }
+		}
+		setSelection(state,options,next)
+		if options.OnDocumentChange!=nil { options.OnDocumentChange(updated) }
+		el.Repaint()
+	}
 	deleteSelected := func() {
 		if automationPointSelection != nil {
 			ref := *automationPointSelection
@@ -707,7 +721,7 @@ func View(state *State, options Options) ui.Element {
 	}
 	el = el.
 		OnShortcut(0, ui.KeyBackspace, deleteSelected).
-		OnShortcut(0, ui.KeyDelete, deleteSelected).
+		OnShortcut(0, ui.KeyDelete, deleteSelected).\n\t\tOnShortcut(ui.Cmd, ui.KeyD, duplicateSelected).
 		OnShortcut(ui.Cmd, ui.KeyZ, undo).
 		OnShortcut(ui.Cmd|ui.Shift, ui.KeyZ, redo).
 		OnShortcut(ui.Cmd, ui.KeyY, redo)
