@@ -189,3 +189,20 @@ func TestSetTrackVolumeRejectsInvalidValues(t *testing.T) {
 		t.Fatal("expected missing track to fail")
 	}
 }
+
+func TestTrackSoloPanAndVisibilityCommands(t *testing.T) {
+	doc := sampleDocument()
+	solo, err := SetTrackSolo(doc, "track", true)
+	if err != nil { t.Fatal(err) }
+	if !solo.Tracks[0].Solo || doc.Tracks[0].Solo { t.Fatal("solo command did not update an immutable copy") }
+	panned, err := SetTrackPan(solo, "track", -0.75)
+	if err != nil { t.Fatal(err) }
+	if panned.Tracks[0].Pan != -0.75 { t.Fatalf("pan = %v", panned.Tracks[0].Pan) }
+	hidden, err := SetTrackHidden(panned, "track", true)
+	if err != nil { t.Fatal(err) }
+	if !hidden.Tracks[0].Hidden || doc.Tracks[0].Hidden { t.Fatal("visibility command did not update an immutable copy") }
+	for _, pan := range []float64{-1.01, 1.01, math.NaN(), math.Inf(1)} {
+		if _, err := SetTrackPan(doc, "track", pan); err == nil { t.Fatalf("expected invalid pan %v to fail", pan) }
+	}
+	if _, err := SetTrackSolo(doc, "missing", true); err == nil { t.Fatal("expected missing track error") }
+}
