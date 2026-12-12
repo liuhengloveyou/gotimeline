@@ -1,7 +1,7 @@
 package engine
 
 import (
-	"testing"
+	"testing"\n\t"fmt"
 
 	"github.com/liuhengloveyou/gotimeline/timeline"
 )
@@ -36,4 +36,44 @@ func TestHitTestSkipsHiddenTrackClips(t *testing.T) {
 	if hit.Kind == HitClip || hit.Kind == HitClipStart || hit.Kind == HitClipEnd {
 		t.Fatalf("hidden track clip should not be hittable: %+v",hit)
 	}
+}
+
+func TestHitTestIndexedMatchesReversePaintOrderForOverlappingClips(t *testing.T) {
+	doc:=timeline.Document{Tracks:[]timeline.Track{{ID:"track",Kind:timeline.TrackAudio,Clips:[]timeline.Clip{
+		{ID:"later-paint",Start:timeline.Second,SourceIn:0,SourceOut:4*timeline.Second,Rate:timeline.NormalRate()},
+		{ID:"earlier-paint",Start:2*timeline.Second,SourceIn:0,SourceOut:4*timeline.Second,Rate:timeline.NormalRate()},
+	}}}}
+	vp:=Viewport{PixelsPerSecond:100}
+	layout:=HitLayout{RulerHeight:24,TrackHeight:60,ClipTop:10,ClipHeight:30,EdgeTolerance:4}
+	index:=BuildHitIndex(doc)
+	got,err:=HitTestIndexed(doc,index,vp,350,45,layout)
+	if err!=nil { t.Fatal(err) }
+	if got.ClipID!="earlier-paint" { t.Fatalf("topmost overlapping clip = %+v",got) }
+}
+
+func TestHitIndexFindsClipsAcrossLargeTrack(t *testing.T) {
+	clips:=make([]timeline.Clip,10000)
+	for i:=range clips {
+		start:=timeline.Time(i)*2*timeline.Second
+		clips[i]=timeline.Clip{ID:fmt.Sprintf("clip-%05d",i),Start:start,SourceIn:0,SourceOut:timeline.Second,Rate:timeline.NormalRate()}
+	}
+	doc:=timeline.Document{Tracks:[]timeline.Track{{ID:"track",Kind:timeline.TrackAudio,Clips:clips}}}
+	index:=BuildHitIndex(doc)
+	got,err:=HitTestIndexed(doc,index,Viewport{PixelsPerSecond:1},19999*1000,45,HitLayout{RulerHeight:24,TrackHeight:60,ClipTop:10,ClipHeight:30,EdgeTolerance:3})
+	if err!=nil { t.Fatal(err) }
+	if got.ClipID!="clip-09999" { t.Fatalf("hit = %+v",got) }
+}
+
+func BenchmarkHitTestIndexed10K(b *testing.B) {
+	clips:=make([]timeline.Clip,10000)
+	for i:=range clips {
+		start:=timeline.Time(i)*2*timeline.Second
+		clips[i]=timeline.Clip{ID:fmt.Sprintf("clip-%05d",i),Start:start,SourceIn:0,SourceOut:timeline.Second,Rate:timeline.NormalRate()}
+	}
+	doc:=timeline.Document{Tracks:[]timeline.Track{{ID:"track",Kind:timeline.TrackAudio,Clips:clips}}}
+	vp:=Viewport{PixelsPerSecond:1}
+	layout:=HitLayout{RulerHeight:24,TrackHeight:60,ClipTop:10,ClipHeight:30,EdgeTolerance:3}
+	index:=BuildHitIndex(doc)
+	b.ResetTimer()
+	for i:=0;i<b.N;i++ { _,_ = HitTestIndexed(doc,index,vp,19999*1000,45,layout) }
 }
