@@ -45,10 +45,10 @@ The root module has no third-party dependencies. The MyGo adapter is isolated in
 - Clip move, edge trim, split, atomic multi-clip delete, and atomic multi-clip move
 - Single, additive, toggle, range, select-all, and time-region selection models
 - Snapping and bounded snapshot undo/redo history
-- MyGo native editor with ruler, track rows, clip blocks, playhead, scrubbing, single/group move, trim, modifier-key selection, and marquee selection
+- MyGo native editor with a fixed track-header area, shared ruler/body time viewport, wheel/touchpad navigation, pointer-anchored zoom, vertical track scrolling, scrubbing, single/group move, trim, modifier-key selection, marquee selection, and basic Delete/Undo/Redo shortcuts
 - `waveform` package with per-channel min/max peak pyramids, LOD selection, context-aware range reads, a provider interface, a byte-bounded thread-safe LRU cache, and a bounded asynchronous worker loader with cancellation and orderly shutdown
 
-Waveform decoding and visible-range waveform drawing are not yet implemented. The asynchronous loader is available to host adapters, but the MyGo view does not yet request or render peaks. The MyGo adapter also still needs fixed track headers, viewport controls, keyboard commands, fades, track controls, and a complete host playback example.
+Media decoding remains host-owned. The waveform package now maps visible clip intervals back to exact source sample ranges, accounting for playback rate, and returns samples-per-pixel for LOD selection. The MyGo view does not yet orchestrate asynchronous peak requests or draw waveform peaks. The adapter still needs fades, track controls, a complete keyboard command map/context menus, and a host playback example.
 
 ## Design references
 
