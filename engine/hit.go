@@ -12,6 +12,7 @@ type HitLayout struct {
 	RulerHeight   float64
 	TrackHeight   float64
 	TrackHeights []float64
+	TrackHeights []float64
 	ClipTop       float64
 	ClipHeight    float64
 	EdgeTolerance float64
@@ -46,13 +47,13 @@ func HitTestIndexed(doc timeline.Document,index *HitIndex,viewport Viewport,x,y 
 	if err:=viewport.Validate();err!=nil{return Hit{},err}
 	if math.IsNaN(x)||math.IsInf(x,0)||math.IsNaN(y)||math.IsInf(y,0){return Hit{},errors.New("pointer coordinates must be finite")}
 	if layout.RulerHeight<0||layout.TrackHeight<=0||layout.ClipHeight<=0||layout.ClipTop<0||layout.EdgeTolerance<0{return Hit{},errors.New("invalid hit-test layout")}
+	if len(layout.TrackHeights)>0&&len(layout.TrackHeights)!=len(doc.Tracks){return Hit{},errors.New("track height list must match document track count")}
 	if y<0{return Hit{},nil}
 	if y<layout.RulerHeight{return Hit{Kind:HitRuler},nil}
-	trackIndex:=int((y-layout.RulerHeight)/layout.TrackHeight)
+	trackIndex,withinTrackY:=trackAtY(y-layout.RulerHeight,layout)
 	if trackIndex<0||trackIndex>=len(doc.Tracks){return Hit{},nil}
 	track:=doc.Tracks[trackIndex]
 	if track.Hidden{return Hit{Kind:HitTrack,TrackID:track.ID},nil}
-	withinTrackY:=math.Mod(y-layout.RulerHeight,layout.TrackHeight)
 	if withinTrackY<layout.ClipTop||withinTrackY>layout.ClipTop+layout.ClipHeight{return Hit{Kind:HitTrack,TrackID:track.ID},nil}
 	leftTime,err:=viewport.TimeAt(x-layout.EdgeTolerance)
 	if err!=nil{return Hit{},err}
