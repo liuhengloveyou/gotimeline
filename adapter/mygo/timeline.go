@@ -94,7 +94,7 @@ func View(state *State, options Options) ui.Element {
 			first = (first / step) * step
 			for t := first; ; t += step {
 				x, err := viewport.XAt(t)
-				if err != nil || x > float64(r.W) { break }
+				if err != nil || x > float64(r.W-headerWidth) { break }
 				if x >= 0 {
 					px := r.X + headerWidth + float32(x)
 					p.Line(px, r.Y+rulerHeight-7, px, r.Y+rulerHeight, 1, s.Palette.TextMuted)
@@ -123,7 +123,7 @@ func View(state *State, options Options) ui.Element {
 				}
 				x0, err0 := viewport.XAt(start)
 				x1, err1 := viewport.XAt(end)
-				if err0 != nil || err1 != nil || x1 < 0 || x0 > float64(r.W) { continue }
+				if err0 != nil || err1 != nil || x1 < 0 || x0 > float64(r.W-headerWidth) { continue }
 				left := max(r.X+headerWidth, r.X+headerWidth+float32(x0))
 				right := min(r.X+r.W, r.X+headerWidth+float32(x1))
 				if right <= left { continue }
@@ -170,8 +170,8 @@ func View(state *State, options Options) ui.Element {
 			if g.ClipID == "" {
 				if g.Mode == interaction.ModeIdle && ev.Y >= float32(layout.RulerHeight) {
 					marqueeActive, marqueeMoved = true, false
-					marqueeStartX, marqueeStartY = ev.X, ev.Y
-					marqueeCurrentX, marqueeCurrentY = ev.X-headerWidth, ev.Y
+					marqueeStartX, marqueeStartY = pointerX, ev.Y
+					marqueeCurrentX, marqueeCurrentY = pointerX, ev.Y
 					gesture, dragging = nil, true
 					return
 				}
@@ -196,7 +196,7 @@ func View(state *State, options Options) ui.Element {
 					if !selected.Contains(ref) {
 						g = interaction.Gesture{Mode: interaction.ModeIdle}
 					} else if g.Mode == interaction.ModeMove && len(selected.Clips) > 1 {
-						if grouped, groupErr := interaction.BeginSelected(doc, state.Viewport.Peek(), layout, float64(ev.X), float64(ev.Y), selected); groupErr == nil {
+						if grouped, groupErr := interaction.BeginSelected(doc, state.Viewport.Peek(), layout, float64(pointerX), float64(ev.Y), selected); groupErr == nil {
 							g = grouped
 						}
 					}
@@ -205,7 +205,7 @@ func View(state *State, options Options) ui.Element {
 			gesture, dragging = &g, true
 		case ui.PointerMove:
 			if marqueeActive {
-				marqueeCurrentX, marqueeCurrentY = ev.X, ev.Y
+				marqueeCurrentX, marqueeCurrentY = ev.X-headerWidth, ev.Y
 				if math.Abs(float64(marqueeCurrentX-marqueeStartX)) >= 3 || math.Abs(float64(marqueeCurrentY-marqueeStartY)) >= 3 {
 					marqueeMoved = true
 				}
