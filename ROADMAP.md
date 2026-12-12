@@ -18,7 +18,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Viewport coordinate transforms
 - [x] Pointer-anchored zoom, horizontal pan, visible-range query, and fit-range helper
 - [x] Timeline clip hit testing
-- [x] Immutable interval-tree hit index with cached adapter integration and 10k-clip query/build benchmarks\n- [ ] Large-document rendering and interaction profiling on named hardware
+- [x] Immutable interval-tree hit index with cached adapter integration and 10k-clip query/build benchmarks\n- [x] Visible-range clip culling and vertical track culling in the native renderer\n- [ ] Large-document rendering and interaction profiling on named hardware
 
 ## Phase 2 — Editing engine
 
