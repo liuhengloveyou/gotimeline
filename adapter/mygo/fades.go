@@ -25,7 +25,7 @@ func hitFadeHandle(doc timeline.Document, selection editing.Selection, viewport 
 		if track.Locked {
 			continue
 		}
-		rowY := rulerHeight + float32(trackIndex)*trackHeight - trackScroll
+		rowY := trackTopFor(doc,trackIndex,trackScroll,rulerHeight,nil)
 		for _, clip := range track.Clips {
 			if !selection.Contains(editing.ClipRef{TrackID: track.ID, ClipID: clip.ID}) {
 				continue
