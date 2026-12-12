@@ -70,7 +70,7 @@ func TestSelectionRejectsUnknownClip(t *testing.T) {
 }
 
 func TestSelectionSkipsHiddenTracks(t *testing.T) {
-	doc := selectionDocument()
+	doc := sampleDocument()
 	doc.Tracks[0].Hidden = true
 	all := (Selection{}).SelectAll(doc)
 	if len(all.Clips) != 0 { t.Fatalf("SelectAll included hidden clips: %+v",all.Clips) }
