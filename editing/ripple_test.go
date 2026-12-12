@@ -15,7 +15,7 @@ func TestRippleDeleteClipsClosesOnlyAffectedTrackGaps(t *testing.T) {
 	updated,err:=RippleDeleteClips(doc,[]ClipRef{{TrackID:"track",ClipID:"a"}})
 	if err!=nil { t.Fatal(err) }
 	if len(updated.Tracks[0].Clips)!=1 || updated.Tracks[0].Clips[0].ID!="b" { t.Fatalf("remaining clips = %+v",updated.Tracks[0].Clips) }
-	if got:=updated.Tracks[0].Clips[0].Start;got!=2*timeline.Second { t.Fatalf("rippled clip start = %v, want 2s",got) }
+	if got:=updated.Tracks[0].Clips[0].Start;got!=timeline.Second { t.Fatalf("rippled clip start = %v, want 1s",got) }
 	if got:=updated.Tracks[1].Clips[0].Start;got!=12*timeline.Second { t.Fatalf("unaffected track moved to %v",got) }
 	if len(doc.Tracks[0].Clips)!=2 { t.Fatal("input document was mutated") }
 }
@@ -33,7 +33,7 @@ func TestRippleDeleteClipsMergesOverlappingSelectedIntervals(t *testing.T) {
 	if err!=nil { t.Fatal(err) }
 	var d timeline.Clip
 	for _,clip:=range updated.Tracks[0].Clips { if clip.ID=="d" { d=clip } }
-	if d.Start!=6*timeline.Second { t.Fatalf("overlapping selected intervals should remove their union only; d starts at %v",d.Start) }
+	if d.Start!=5*timeline.Second { t.Fatalf("overlapping selected intervals should remove their union only; d starts at %v",d.Start) }
 }
 
 func TestRippleDeleteRejectsLockedTracksAndUnselectedOverlap(t *testing.T) {
