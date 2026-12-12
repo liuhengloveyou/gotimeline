@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"sort"
 
 	"github.com/liuhengloveyou/gotimeline/timeline"
 )
@@ -18,6 +19,7 @@ func MoveClip(doc timeline.Document, trackID, clipID string, newStart timeline.T
 	if err != nil { return timeline.Document{}, err }
 	if track.Locked { return timeline.Document{}, fmt.Errorf("track %q is locked", trackID) }
 	clip.Start = newStart
+	sortTrackClips(track)
 	if err := out.Validate(); err != nil { return timeline.Document{}, err }
 	if err := validateTrackOverlap(*track); err != nil { return timeline.Document{}, err }
 	return out, nil
@@ -50,6 +52,7 @@ func TrimClipStart(doc timeline.Document, trackID, clipID string, newStart timel
 	}
 	clip.Start = newStart
 	clip.SourceIn = timeline.Time(sourceIn.Int64())
+	sortTrackClips(track)
 	if err := out.Validate(); err != nil { return timeline.Document{}, err }
 	if err := validateTrackOverlap(*track); err != nil { return timeline.Document{}, err }
 	return out, nil
@@ -98,6 +101,12 @@ func findClip(doc *timeline.Document, trackID, clipID string) (*timeline.Track, 
 		return nil, nil, fmt.Errorf("clip %q not found in track %q", clipID, trackID)
 	}
 	return nil, nil, fmt.Errorf("track %q not found", trackID)
+}
+
+func sortTrackClips(track *timeline.Track) {
+	sort.SliceStable(track.Clips, func(i, j int) bool {
+		return track.Clips[i].Start < track.Clips[j].Start
+	})
 }
 
 func validateTrackOverlap(track timeline.Track) error {
