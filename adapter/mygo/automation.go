@@ -3,6 +3,7 @@ package mygo
 import (
 	"math"
 
+	style "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/liuhengloveyou/gotimeline/editing"
 	"github.com/liuhengloveyou/gotimeline/engine"
