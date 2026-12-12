@@ -289,3 +289,14 @@ func TestSplitClipPreservesGainEnvelopeAcrossBoundary(t *testing.T) {
 		t.Fatalf("split boundary gain is discontinuous: left=%+v right=%+v",left.GainEnvelope,right.GainEnvelope)
 	}
 }
+
+func TestSetTrackHeightValidatesAndCopies(t *testing.T) {
+	doc:=sampleDocument()
+	updated,err:=SetTrackHeight(doc,"track",120)
+	if err!=nil { t.Fatal(err) }
+	if updated.Tracks[0].Height!=120 || doc.Tracks[0].Height!=0 { t.Fatalf("height update = %v, original = %v",updated.Tracks[0].Height,doc.Tracks[0].Height) }
+	for _,height:=range []float64{0,71.9,240.1,math.NaN(),math.Inf(1)} {
+		if _,err:=SetTrackHeight(doc,"track",height);err==nil { t.Fatalf("height %v should be rejected",height) }
+	}
+	if _,err:=SetTrackHeight(doc,"missing",100);err==nil { t.Fatal("missing track should be rejected") }
+}
