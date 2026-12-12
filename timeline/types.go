@@ -88,6 +88,21 @@ const (
 	TrackMarker
 )
 
+type AutomationCurve uint8
+
+const (
+	AutomationLinear AutomationCurve = iota
+	AutomationHold
+)
+
+// AutomationPoint is a clip-relative gain value. Curve controls interpolation
+// from this point to the next point.
+type AutomationPoint struct {
+	Offset Time
+	Value float64
+	Curve AutomationCurve
+}
+
 type Clip struct {
 	ID          string
 	MediaID     string
@@ -158,6 +173,19 @@ func (d Document) Validate() error {
 			if c.Start > Time(math.MaxInt64)-dur { return fmt.Errorf("clip %q end overflows", c.ID) }
 			if c.FadeIn < 0 || c.FadeOut < 0 || c.FadeIn > dur || c.FadeOut > dur || c.FadeIn > dur-c.FadeOut {
 				return fmt.Errorf("clip %q has invalid or overlapping fade durations", c.ID)
+			}
+			previousOffset := Time(-1)
+			for pointIndex, point := range c.GainEnvelope {
+				if point.Offset < 0 || point.Offset > dur || point.Offset <= previousOffset {
+					return fmt.Errorf("clip %q has invalid gain-envelope point %d offset", c.ID, pointIndex)
+				}
+				if !finite(point.Value) || point.Value < 0 {
+					return fmt.Errorf("clip %q has invalid gain-envelope point %d value", c.ID, pointIndex)
+				}
+				if point.Curve > AutomationHold {
+					return fmt.Errorf("clip %q has invalid gain-envelope point %d curve", c.ID, pointIndex)
+				}
+				previousOffset = point.Offset
 			}
 		}
 	}
