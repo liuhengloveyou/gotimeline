@@ -93,7 +93,7 @@ func Build(mediaID string, revision uint64, sampleRate uint32, channels [][]floa
 		base.channels[channelIndex] = make([]Peak, count)
 		for peakIndex := uint64(0); peakIndex < count; peakIndex++ {
 			start := peakIndex * baseSamplesPerPeak
-			end := min(start+baseSamplesPerPeak, uint64(total))
+			end := start + min(baseSamplesPerPeak, uint64(total)-start)
 			minimum, maximum := samples[start], samples[start]
 			for i := start + 1; i < end; i++ {
 				if samples[i] < minimum { minimum = samples[i] }
@@ -195,6 +195,9 @@ func (p *Pyramid) ChooseLevel(samplesPerPixel float64) (uint64, error) {
 func (p *Pyramid) ReadPeaks(ctx context.Context, request Request) (Block, error) {
 	if p == nil || len(p.levels) == 0 {
 		return Block{}, errors.New("waveform pyramid is empty")
+	}
+	if ctx == nil {
+		return Block{}, errors.New("waveform request context is nil")
 	}
 	if err := ctx.Err(); err != nil {
 		return Block{}, err
