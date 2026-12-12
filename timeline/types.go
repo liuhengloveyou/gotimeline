@@ -131,7 +131,7 @@ func (c Clip) GainAt(offset Time) (float64, error) {
 	if offset >= last.Offset { return c.Gain * last.Value, nil }
 	for i := 0; i+1 < len(points); i++ {
 		left, right := points[i], points[i+1]
-		if offset > right.Offset { continue }
+		if offset >= right.Offset { continue }
 		if left.Curve == AutomationHold { return c.Gain * left.Value, nil }
 		span := float64(right.Offset-left.Offset)
 		ratio := float64(offset-left.Offset)/span
