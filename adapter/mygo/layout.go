@@ -54,3 +54,14 @@ func trackHeightList(doc timeline.Document) []float64 {
 func clampTrackHeight(height float32) float32 {
 	return float32(math.Max(timeline.MinTrackHeight,math.Min(timeline.MaxTrackHeight,float64(height))))
 }
+
+func trackIndexNearBottom(doc timeline.Document,y,scroll,ruler,tolerance float32) int {
+	contentY:=y+scroll-ruler
+	top:=float32(0)
+	for i:=range doc.Tracks {
+		bottom:=top+effectiveTrackHeight(doc.Tracks[i])
+		if math.Abs(float64(contentY-bottom))<=float64(tolerance) { return i }
+		top=bottom
+	}
+	return -1
+}
