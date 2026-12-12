@@ -61,15 +61,17 @@ func Begin(doc timeline.Document, viewport engine.Viewport, layout engine.HitLay
 	case engine.HitClip, engine.HitClipStart, engine.HitClipEnd:
 		clip, ok := findClip(doc, hit.TrackID, hit.ClipID)
 		if !ok { return Gesture{}, errors.New("hit-test returned an unknown clip") }
-		if trackIsLocked(doc, hit.TrackID) {
-			return Gesture{}, errors.New("cannot edit a clip on a locked track")
-		}
 		end, err := clip.End()
 		if err != nil { return Gesture{}, err }
 		g.TrackID, g.ClipID = hit.TrackID, hit.ClipID
 		g.AnchorTime = at
 		g.OriginalStart, g.OriginalEnd = clip.Start, end
 		g.PreviewStart, g.PreviewEnd = clip.Start, end
+		if trackIsLocked(doc, hit.TrackID) {
+			// Keep the hit reference so the UI can still select locked clips,
+			// but leave the gesture idle so no arrangement edit can begin.
+			return g, nil
+		}
 		switch hit.Kind {
 		case engine.HitClipStart: g.Mode = ModeTrimStart
 		case engine.HitClipEnd: g.Mode = ModeTrimEnd
