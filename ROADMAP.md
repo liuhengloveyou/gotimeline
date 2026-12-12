@@ -57,7 +57,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Bounded async worker queue, request cancellation, and orderly shutdown
 - [x] Per-track mute toggle with document history and host change notification
 - [x] Core track-volume editing command with validation and tests
-- [ ] Track solo/pan/lock/visibility controls and native volume UI
+- [x] Native track-volume slider with linear-gain mapping, dB readout, preview, and history commit
+- [ ] Track solo/pan/lock/visibility controls
 - [x] Selected-clip fade-in/fade-out handles with constrained drag preview, single history commit, and cancel rollback
 - [ ] Clip gain controls and automation envelopes
 - [ ] Exact numeric property editing
