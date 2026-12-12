@@ -11,6 +11,7 @@ import (
 	"github.com/liuhengloveyou/gotimeline/engine"
 	"github.com/liuhengloveyou/gotimeline/interaction"
 	"github.com/liuhengloveyou/gotimeline/timeline"
+	"github.com/liuhengloveyou/gotimeline/waveform"
 )
 
 // State contains the document and viewport signals shared with the host app.
@@ -19,6 +20,7 @@ type State struct {
 	Document *ui.Store[timeline.Document]
 	Viewport *ui.Signal[engine.Viewport]
 	TrackScroll *ui.Signal[float32]
+	WaveformWidth *ui.Signal[float32]
 	Playhead *ui.Signal[timeline.Time]
 	Selection *ui.Store[editing.Selection]
 	history   *editing.History
@@ -33,6 +35,7 @@ func NewState(doc timeline.Document, viewport engine.Viewport) *State {
 		Document: ui.NewStore(doc),
 		Viewport: ui.NewSignal(viewport),
 		TrackScroll: ui.NewSignal(float32(0)),
+		WaveformWidth: ui.NewSignal(float32(0)),
 		Playhead: ui.NewSignal(timeline.Time(0)),
 		Selection: ui.NewStore(editing.Selection{}),
 		history: history,
@@ -101,6 +104,7 @@ type Options struct {
 	OnPlayheadChange func(timeline.Time)
 	OnDocumentChange func(timeline.Document)
 	OnSelectionChange func(editing.Selection)
+	WaveformProvider waveform.Provider
 }
 
 // View builds a native custom-painted, interactive timeline editor.
@@ -132,17 +136,31 @@ func View(state *State, options Options) ui.Element {
 	var marqueeStartX, marqueeStartY, marqueeCurrentX, marqueeCurrentY float32
 	var surfaceWidth, surfaceHeight float32
 
+	var waveforms *ui.Async[[]ClipWaveform]
+	if options.WaveformProvider != nil {
+		waveforms = newWaveformAsync(state, options.WaveformProvider, float64(headerWidth))
+	}
+
 	el := ui.Box().
 		Style(s.Width(s.Fill), s.Height(260), s.Background(s.Palette.Surface)).
 		Focusable()
 
 	el = el.Draw(func(p *ui.Painter, r ui.Rect) {
 		surfaceWidth, surfaceHeight = r.W, r.H
+		if math.Abs(float64(state.WaveformWidth.Peek()-r.W)) > 1 {
+			state.WaveformWidth.Set(r.W)
+		}
 		doc := state.Document.Peek()
 		viewport := state.Viewport.Peek()
 		trackScroll := state.TrackScroll.Peek()
 		playhead := state.Playhead.Peek()
 		selection := state.Selection.Peek()
+		waveformByClip := make(map[string]ClipWaveform)
+		if waveforms != nil {
+			for _, result := range waveforms.Peek() {
+				waveformByClip[result.TrackID+"\\x00"+result.ClipID] = result
+			}
+		}
 	
 		if gesture != nil {
 			if gesture.Mode == interaction.ModeScrub {
@@ -226,6 +244,13 @@ func View(state *State, options Options) ui.Element {
 				}
 				p.Fill(rect, fill, 4)
 				p.Border(rect, border, 1.5, 4)
+				if !track.Muted && !clip.Muted && waveforms != nil {
+					if result, ok := waveformByClip[track.ID+"\\x00"+clip.ID]; ok && result.Err == "" {
+						if media, found := mediaByID(doc, clip.MediaID); found {
+							drawClipWaveform(p, viewport, clip, start, media.SampleRate, result.Block, rect, r.X+headerWidth, s.Palette.TextMuted.Alpha(0.9))
+						}
+					}
+				}
 				name := p.ShapeText(clip.ID, s.FontSize(10), 0)
 				p.Text(name, left+6, y+29, s.Palette.Text)
 			}
@@ -458,6 +483,7 @@ func View(state *State, options Options) ui.Element {
 		state.TrackScroll.Get()
 		state.Playhead.Get()
 		state.Selection.Get()
+		if waveforms != nil { waveforms.Get() }
 		el.Repaint()
 	})
 	return el
