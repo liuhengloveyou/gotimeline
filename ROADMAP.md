@@ -1,71 +1,73 @@
 # Roadmap
 
-The roadmap is ordered around a usable, testable editor rather than a large up-front package tree. Items are plans, not claims that the feature already exists.
+The roadmap tracks verified implementation status. A feature is marked complete only when its core behavior has tests and, where applicable, the MyGo adapter exposes it.
 
 ## Phase 0 — Repository and design foundation
 
 - [x] Establish project scope and non-goals
-- [x] Record initial architecture and reference projects
-- [x] Preserve the MIT license already present in the repository
-- [ ] Add contribution and CI conventions
-- [ ] Verify MyGo API version and create a minimal native drawing/input spike
+- [x] Record architecture and reference projects
+- [x] MIT license, contribution guide, and CI conventions
+- [x] Verify and pin MyGo API version; establish native drawing/input adapter
+- [x] Publish [feature parity and acceptance specification](docs/FEATURE_PARITY.md)
 
 ## Phase 1 — Framework-independent core
 
-- [ ] Document, track, media, and clip model
-- [ ] Validation and stable identifiers
-- [ ] Time and source-frame conversion helpers
-- [x] Viewport and coordinate transforms
-- [x] Timeline hit testing (visible-range query optimization still pending)
-- [ ] Unit tests for boundaries, overflow, and conversion rounding
+- [x] Document, track, media, and clip model
+- [x] Document validation and stable IDs
+- [x] Nanosecond time and rational playback-rate model
+- [x] Viewport coordinate transforms
+- [x] Pointer-anchored zoom, horizontal pan, visible-range query, and fit-range helper
+- [x] Timeline clip hit testing
+- [ ] Visible-range indexed hit testing and large-document profiling
 
 ## Phase 2 — Editing engine
 
-- [x] Framework-independent clip selection model (single, additive, toggle, range, prune); UI selection binding remains pending
-- [ ] Playhead state
-- [x] Move and left/right trim operations with constraints
-- [ ] Split and clip duplication
+- [x] Single, additive, toggle, range, and pruned clip selection model
+- [x] Move and left/right trim operations with source-range constraints
+- [x] Atomic multi-clip delete with locked-track and stale-reference validation
+- [x] Split clip with contiguous source/timeline ranges and fresh-ID validation
 - [x] Snap candidates and configurable pixel tolerance
-- [x] Bounded document snapshot history (one commit per completed gesture)
-- [x] Undo/redo, redo-branch invalidation, history bounds, and no-op commit tests
+- [x] Bounded document snapshot history, undo/redo, redo-branch invalidation, and no-op suppression
+- [ ] Batch multi-clip move/trim
+- [ ] Duplicate, clipboard, ripple editing, and command transactions
 
-## Phase 3 — Native UI prototype
+## Phase 3 — Native MyGo editor
 
-- [x] MyGo custom-painted surface prototype with ruler, track rows, clip blocks, and playhead scrub
-- [ ] Dedicated track-header column and synchronized horizontal viewport
-- [x] Pointer capture for playhead scrubbing
-- [ ] Clip pointer capture and drag previews
-- [x] Clip move, edge trim, playhead scrub, and snapping
-- [ ] Persistent clip selection and marquee selection
-- [ ] Zoom and horizontal scrolling
-- [ ] Keyboard shortcuts and context actions
-- [ ] Runnable audio-timeline example
+- [x] Custom-painted ruler, track rows, clip blocks, and playhead
+- [x] Playhead scrubbing, clip move preview, and edge trim preview
+- [x] Persistent selected-clip state and selected styling
+- [x] Command/Control toggle selection and Shift range selection
+- [x] Pointer interaction and snapping
+- [ ] Marquee selection and drag-to-select
+- [ ] Fixed track-header column and synchronized ruler/body scrolling
+- [ ] UI-integrated zoom, horizontal/vertical scrolling, and touchpad gestures
+- [ ] Keyboard command map, context menus, and UI-integrated undo/redo
+- [ ] Complete runnable audio-editor example
 
 ## Phase 4 — Waveform and track editing
 
 - [ ] Peak provider interface
-- [ ] Multiresolution min/max peak data
+- [ ] Multiresolution min/max peak data and channel layout
 - [ ] Visible-range waveform rendering
-- [ ] Async loading and cache policy
-- [ ] Track mute/volume and clip fades
+- [ ] Async loading, cancellation, cache, and invalidation
+- [ ] Track mute/solo/volume/pan/lock/visibility controls
+- [ ] Clip fade handles, gain, and automation envelopes
 - [ ] Exact numeric property editing
 
 ## Phase 5 — Quality and integration
 
-- [ ] Accessibility and keyboard-only operation review
-- [ ] DPI, touchpad, and multi-platform interaction review
-- [ ] Benchmarks for large track/clip counts
-- [ ] Integration example for a host-provided playback clock
+- [ ] Property-based and regression tests for editing invariants
+- [ ] DPI, touchpad, keyboard-only, and multi-platform interaction review
+- [ ] Benchmarks for large track/clip counts and visible-range rendering
+- [ ] Host playback-clock and transport integration example
 - [ ] API stability review and tagged pre-release
 
-## Later
+## Later extensibility
 
-- Multi-select and batch operations
-- Track reordering, locking, and resizable heights
-- Clipboard, ripple editing, and automation envelopes
-- Video, subtitle, marker, and annotation track types
+- Video, subtitle, marker, annotation, and automation track types
+- Custom temporal layers and shapes
 - Advanced waveform/spectrogram visualizations
 
 ## Acceptance principles
 
-A feature is not complete because it renders once. It needs tests for model semantics, correct interaction behavior, undo/redo, and a working example where applicable. Performance claims require reproducible benchmarks on named hardware and platform versions.
+A feature is not complete because it renders once. It needs tested model semantics, correct interaction behavior, cancellation/commit behavior, undo/redo integration where applicable, and a working example. Performance claims require reproducible benchmarks on named hardware and platform versions.
