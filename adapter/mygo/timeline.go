@@ -293,6 +293,18 @@ func View(state *State, options Options) ui.Element {
 			}
 		}
 
+		for _, marker := range doc.Markers {
+			x,err:=viewport.XAt(marker.Position)
+			if err!=nil || x<0 || x>float64(r.W-headerWidth) { continue }
+			px:=r.X+headerWidth+float32(x)
+			p.Line(px,r.Y+rulerHeight,px,r.Y+r.H,1,s.Palette.Warning.Alpha(0.75))
+			p.Fill(ui.Rect{X:px-3,Y:r.Y+2,W:6,H:6},s.Palette.Warning,2)
+			labelText:=marker.Name
+			if labelText=="" { labelText=marker.ID }
+			label:=p.ShapeText(labelText,s.FontSize(9),0)
+			p.Text(label,px+4,r.Y+4,s.Palette.Warning)
+		}
+
 		if marqueeActive && marqueeMoved {
 			left := min(marqueeStartX, marqueeCurrentX)
 			top := min(marqueeStartY, marqueeCurrentY)
@@ -818,6 +830,9 @@ func fitTimelineRange(state *State, start, end timeline.Time, width float64) {
 
 func snapCandidates(doc timeline.Document, playhead timeline.Time, gesture *interaction.Gesture) []engine.SnapPoint {
 	points := []engine.SnapPoint{{Time: playhead, Kind: engine.SnapPlayhead, ID: "playhead"}}
+	for _,marker:=range doc.Markers {
+		points=append(points,engine.SnapPoint{Time:marker.Position,Kind:engine.SnapMarker,ID:marker.ID})
+	}
 	for _, track := range doc.Tracks {
 		for _, clip := range track.Clips {
 			if gesture != nil {
