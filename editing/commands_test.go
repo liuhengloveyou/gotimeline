@@ -64,3 +64,23 @@ func TestDeleteClipsNoopReturnsEquivalentDocument(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if !reflect.DeepEqual(got, doc) { t.Fatal("empty delete changed document") }
 }
+
+func TestSetTrackMutedChangesOnlyTargetTrack(t *testing.T) {
+	doc := sampleDocument()
+	doc.Tracks = append(doc.Tracks, timeline.Track{ID: "track-2", Kind: timeline.TrackAudio, Volume: 1})
+	doc.Tracks[0].Locked = true
+
+	updated, err := SetTrackMuted(doc, "track", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !updated.Tracks[0].Muted || updated.Tracks[1].Muted {
+		t.Fatalf("unexpected mute states: %+v", updated.Tracks)
+	}
+	if doc.Tracks[0].Muted {
+		t.Fatal("input document was mutated")
+	}
+	if _, err := SetTrackMuted(doc, "missing", true); err == nil {
+		t.Fatal("expected unknown track error")
+	}
+}
