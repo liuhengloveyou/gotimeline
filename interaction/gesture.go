@@ -61,6 +61,9 @@ func Begin(doc timeline.Document, viewport engine.Viewport, layout engine.HitLay
 	case engine.HitClip, engine.HitClipStart, engine.HitClipEnd:
 		clip, ok := findClip(doc, hit.TrackID, hit.ClipID)
 		if !ok { return Gesture{}, errors.New("hit-test returned an unknown clip") }
+		if trackIsLocked(doc, hit.TrackID) {
+			return Gesture{}, errors.New("cannot edit a clip on a locked track")
+		}
 		end, err := clip.End()
 		if err != nil { return Gesture{}, err }
 		g.TrackID, g.ClipID = hit.TrackID, hit.ClipID
@@ -89,6 +92,9 @@ func BeginSelected(doc timeline.Document, viewport engine.Viewport, layout engin
 	}
 	previews := make([]ClipPreview, 0, len(selection.Clips))
 	for _, ref := range selection.Clips {
+		if trackIsLocked(doc, ref.TrackID) {
+			return Gesture{}, errors.New("cannot move a selection containing a locked track")
+		}
 		clip, ok := findClip(doc, ref.TrackID, ref.ClipID)
 		if !ok { return Gesture{}, errors.New("selection contains a stale clip reference") }
 		end, err := clip.End()
@@ -202,4 +208,13 @@ func addTime(t timeline.Time, delta *big.Int) (timeline.Time, error) {
 	result := new(big.Int).Add(big.NewInt(int64(t)), delta)
 	if !result.IsInt64() { return 0, errors.New("gesture time overflows int64") }
 	return timeline.Time(result.Int64()), nil
+}
+
+func trackIsLocked(doc timeline.Document, trackID string) bool {
+	for _, track := range doc.Tracks {
+		if track.ID == trackID {
+			return track.Locked
+		}
+	}
+	return false
 }
