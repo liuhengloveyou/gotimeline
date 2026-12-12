@@ -212,8 +212,16 @@ func View(state *State, options Options) ui.Element {
 				rect := ui.Rect{X: left, Y: y+float32(clipTop), W: right-left, H: float32(clipHeight)}
 				fill := s.Palette.Accent.Alpha(0.24)
 				border := s.Palette.Accent
+				if track.Muted || clip.Muted {
+					fill = s.Palette.TextMuted.Alpha(0.10)
+					border = s.Palette.TextMuted
+				}
 				if selection.Contains(editing.ClipRef{TrackID: track.ID, ClipID: clip.ID}) {
-					fill = s.Palette.Accent.Alpha(0.42)
+					if track.Muted || clip.Muted {
+						fill = s.Palette.TextMuted.Alpha(0.20)
+					} else {
+						fill = s.Palette.Accent.Alpha(0.42)
+					}
 					border = s.Palette.Text
 				}
 				p.Fill(rect, fill, 4)
