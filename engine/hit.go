@@ -11,6 +11,7 @@ import (
 type HitLayout struct {
 	RulerHeight   float64
 	TrackHeight   float64
+	TrackHeights []float64
 	ClipTop       float64
 	ClipHeight    float64
 	EdgeTolerance float64
@@ -68,4 +69,21 @@ func HitTestIndexed(doc timeline.Document,index *HitIndex,viewport Viewport,x,y 
 		return hit,nil
 	}
 	return Hit{Kind:HitTrack,TrackID:track.ID},nil
+}
+
+
+// trackAtY resolves variable-height track rows. TrackHeight remains the
+// fallback for callers that use a uniform layout.
+func trackAtY(y float64,layout HitLayout)(int,float64) {
+	if len(layout.TrackHeights)==0 {
+		index:=int(y/layout.TrackHeight)
+		return index,math.Mod(y,layout.TrackHeight)
+	}
+	top:=0.0
+	for i,height:=range layout.TrackHeights {
+		if height<=0 { return -1,0 }
+		if y<top+height { return i,y-top }
+		top+=height
+	}
+	return -1,0
 }
