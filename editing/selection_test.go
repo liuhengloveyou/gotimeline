@@ -3,6 +3,8 @@ package editing
 import (
 	"reflect"
 	"testing"
+
+	"github.com/liuhengloveyou/gotimeline/timeline"
 )
 
 func TestSelectionSingleAddAndToggle(t *testing.T) {
