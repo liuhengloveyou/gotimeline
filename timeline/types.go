@@ -69,7 +69,10 @@ type Track struct {
 	ID      string
 	Name    string
 	Muted   bool
+	Solo    bool
+	Hidden  bool
 	Volume  float64
+	Pan     float64
 	Clips   []Clip
 	Locked  bool
 	Kind    TrackKind
@@ -139,6 +142,7 @@ func (d Document) Validate() error {
 		trackIDs[t.ID] = struct{}{}
 		if t.Kind < TrackAudio || t.Kind > TrackMarker { return fmt.Errorf("track %q has invalid kind", t.ID) }
 		if !finite(t.Volume) || t.Volume < 0 { return fmt.Errorf("track %q has invalid volume", t.ID) }
+		if !finite(t.Pan) || t.Pan < -1 || t.Pan > 1 { return fmt.Errorf("track %q has invalid pan", t.ID) }
 		for _, c := range t.Clips {
 			if c.ID == "" { return fmt.Errorf("track %q contains clip without ID", t.ID) }
 			if _, exists := clipIDs[c.ID]; exists { return fmt.Errorf("duplicate clip ID %q", c.ID) }
