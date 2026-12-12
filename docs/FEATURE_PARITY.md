@@ -23,7 +23,7 @@ The host application owns media import and decoding, playback scheduling and clo
 | Document | Ordered tracks, media assets, clips, stable IDs, typed track/layer metadata | Validation rejects duplicate IDs, invalid ranges, missing media, overflow, and invalid properties; edits are atomic |
 | Time model | Integer nanoseconds, rational playback rate, source/timeline mapping | Round-trip and boundary tests; repeated edits do not accumulate floating-point drift |
 | Timeline viewport | Horizontal scroll, zoom, fit, zoom-to-selection, zoom around pointer | Anchor time remains under the pointer during zoom; scroll and zoom never mutate document time |
-| Vertical viewport | Track scrolling, variable row heights, resize, reorder | Track header and content stay aligned; off-screen rows are not painted |
+| Vertical viewport | Track scrolling, variable row heights, resize, reorder | Track header and content share cumulative row geometry; variable-height hit testing and resize preview/commit/cancel are covered by tests; visible rows are culled |
 | Frozen panes | Fixed ruler and fixed track-header/control column; independently scrolling timeline body | Horizontal scroll never moves track headers or ruler; vertical scroll keeps headers aligned with rows |
 | Ruler | Adaptive time ticks/labels, major/minor ticks, optional time formats | Tick density remains legible across zoom levels; no overflow at long project times |
 | Selection | Single select, additive/toggle multi-select, range select, marquee select, select all, clear | Selection is stable by IDs, independent of paint order; empty-space drag creates a range/marquee |
@@ -44,7 +44,7 @@ The host application owns media import and decoding, playback scheduling and clo
 | Context actions | Track and clip context menus, duplicate, split, delete, properties | Adapter exposes semantic actions; core operations remain testable without UI |
 | Drag/drop | Reorder tracks, move clips, host-provided media drop/import hooks | Drop targets and previews are explicit; file decoding remains host-owned |
 | History | Transaction grouping, undo/redo, redo invalidation, bounded memory | A gesture is one history entry; no-op does not add history; abort leaves document unchanged |
-| Rendering | Visible-range culling, cached geometry, stable layer ordering | Rendering is read-only; 10k-clip benchmarks and profiling guide optimization |
+| Rendering | Visible-range culling, cached geometry, stable layer ordering | Clip interval index serves visible-range rendering and hit tests; 10k-clip query/build benchmarks exist; full renderer profiling remains required |
 | Input | Mouse, pen/touch, touchpad pan/zoom, high-DPI coordinates | Pointer capture/cancel, gesture arbitration, and DPI behavior are tested |
 | Integration | Host playback clock, document change events, serialization boundary | Example demonstrates host-controlled playback synchronization without embedding an audio engine |
 | Quality | Unit/property tests, adapter tests, examples, docs, CI | Every public operation has semantic tests; every UI gesture has interaction tests and a runnable demo |
