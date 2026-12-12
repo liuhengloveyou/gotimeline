@@ -65,6 +65,9 @@ func (s *State) ReplaceDocument(doc timeline.Document) error {
 	s.history = history
 	s.Document.Set(doc)
 	s.Selection.Set(editing.Selection{})
+	if s.TrackScroll != nil {
+		s.TrackScroll.Set(0)
+	}
 	return nil
 }
 
