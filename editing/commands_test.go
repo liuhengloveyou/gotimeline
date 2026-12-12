@@ -260,3 +260,14 @@ func TestClipGainEnvelopeRejectsInvalidPoints(t *testing.T) {
 		t.Fatal("locked track should reject envelope edit")
 	}
 }
+
+func TestDocumentCloneDeepCopiesGainEnvelope(t *testing.T) {
+	doc:=sampleDocument()
+	doc.Tracks[0].Clips[0].GainEnvelope=[]timeline.AutomationPoint{{Offset:timeline.Second,Value:0.5}}
+	updated,err:=SetTrackMuted(doc,"track",true)
+	if err!=nil { t.Fatal(err) }
+	updated.Tracks[0].Clips[0].GainEnvelope[0].Value=0.25
+	if doc.Tracks[0].Clips[0].GainEnvelope[0].Value!=0.5 {
+		t.Fatal("editing a copied envelope mutated the original document")
+	}
+}
