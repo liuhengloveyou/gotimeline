@@ -752,8 +752,12 @@ func View(state *State, options Options) ui.Element {
 		}
 	}
 	el = el.
-		OnShortcut(ui.Cmd, ui.KeyC, copySelected).\n\t\tOnShortcut(ui.Cmd, ui.KeyX, cutSelected).\n\t\tOnShortcut(ui.Cmd, ui.KeyV, pasteClipboard).\n\t\tOnShortcut(0, ui.KeyBackspace, deleteSelected).
-		OnShortcut(0, ui.KeyDelete, deleteSelected).\n		OnShortcut(ui.Cmd, ui.KeyD, duplicateSelected).
+		OnShortcut(ui.Cmd, ui.KeyC, copySelected).
+		OnShortcut(ui.Cmd, ui.KeyX, cutSelected).
+		OnShortcut(ui.Cmd, ui.KeyV, pasteClipboard).
+		OnShortcut(0, ui.KeyBackspace, deleteSelected).
+		OnShortcut(0, ui.KeyDelete, deleteSelected).
+		OnShortcut(ui.Cmd, ui.KeyD, duplicateSelected).
 		OnShortcut(ui.Cmd, ui.KeyZ, undo).
 		OnShortcut(ui.Cmd|ui.Shift, ui.KeyZ, redo).
 		OnShortcut(ui.Cmd, ui.KeyY, redo)
