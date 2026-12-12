@@ -675,6 +675,7 @@ func View(state *State, options Options) ui.Element {
 	})
 
 	duplicateSelected := func() {
+		automationPointSelection = nil
 		selection := state.Selection.Peek()
 		if len(selection.Clips)==0 { return }
 		updated,refs,err:=duplicateSelectedClips(state.Document.Peek(),selection.Clips)
@@ -708,12 +709,14 @@ func View(state *State, options Options) ui.Element {
 		el.Repaint()
 	}
 	undo := func() {
+		automationPointSelection = nil
 		if doc, ok := state.Undo(); ok {
 			if options.OnDocumentChange != nil { options.OnDocumentChange(doc) }
 			el.Repaint()
 		}
 	}
 	redo := func() {
+		automationPointSelection = nil
 		if doc, ok := state.Redo(); ok {
 			if options.OnDocumentChange != nil { options.OnDocumentChange(doc) }
 			el.Repaint()
