@@ -104,3 +104,13 @@ func TestClipGainAtHoldChangesAtNextPoint(t *testing.T) {
 	if err!=nil { t.Fatal(err) }
 	if before!=0.25 || at!=0.75 { t.Fatalf("hold boundary values before=%v at=%v",before,at) }
 }
+
+func TestDocumentValidatesMarkerIDsAndPositions(t *testing.T) {
+	doc:=sampleDocumentForTimeline()
+	doc.Markers=[]Marker{{ID:"marker-a",Position:Second,Name:"Verse"}}
+	if err:=doc.Validate();err!=nil { t.Fatal(err) }
+	doc.Markers=append(doc.Markers,Marker{ID:"marker-a",Position:2*Second})
+	if err:=doc.Validate();err==nil { t.Fatal("duplicate marker ID should fail") }
+	doc.Markers=[]Marker{{ID:"negative",Position:-1}}
+	if err:=doc.Validate();err==nil { t.Fatal("negative marker position should fail") }
+}
