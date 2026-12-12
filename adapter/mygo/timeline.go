@@ -24,6 +24,7 @@ type State struct {
 	Playhead *ui.Signal[timeline.Time]
 	Selection *ui.Store[editing.Selection]
 	history   *editing.History
+	hitIndex *engine.HitIndex
 }
 
 func NewState(doc timeline.Document, viewport engine.Viewport) *State {
@@ -98,7 +99,14 @@ func (s *State) Redo() (timeline.Document, bool) {
 	return doc, ok
 }
 
-// Options configures host notifications from the editor.
+
+// cachedHitIndex returns the immutable spatial index for the current document.
+// All document edits should go through CommitDocument or ReplaceDocument.
+func (s *State) cachedHitIndex(doc timeline.Document) *engine.HitIndex {
+	if s.hitIndex==nil { s.hitIndex=engine.BuildHitIndex(doc) }
+	return s.hitIndex
+}
+\n// Options configures host notifications from the editor.
 type Options struct {
 	SnapPixels       float64
 	OnPlayheadChange func(timeline.Time)
@@ -501,7 +509,7 @@ func View(state *State, options Options) ui.Element {
 				}
 			hitY := ev.Y
 			if hitY >= rulerHeight { hitY += state.TrackScroll.Peek() }
-			g, err := interaction.Begin(doc, state.Viewport.Peek(), layout, float64(pointerX), float64(hitY))
+			g, err := interaction.BeginIndexed(doc, state.cachedHitIndex(doc), state.Viewport.Peek(), layout, float64(pointerX), float64(hitY))
 			if err != nil { return }
 			if g.ClipID == "" {
 				if g.Mode == interaction.ModeIdle && ev.Y >= float32(layout.RulerHeight) {
@@ -532,7 +540,7 @@ func View(state *State, options Options) ui.Element {
 					if !selected.Contains(ref) {
 						g = interaction.Gesture{Mode: interaction.ModeIdle}
 					} else if (g.Mode == interaction.ModeMove || g.Mode == interaction.ModeTrimStart || g.Mode == interaction.ModeTrimEnd) && len(selected.Clips) > 1 {
-						if grouped, groupErr := interaction.BeginSelected(doc, state.Viewport.Peek(), layout, float64(pointerX), float64(hitY), selected); groupErr == nil {
+						if grouped, groupErr := interaction.BeginSelectedIndexed(doc, state.cachedHitIndex(doc), state.Viewport.Peek(), layout, float64(pointerX), float64(hitY), selected); groupErr == nil {
 							g = grouped
 						} else {
 							g = interaction.Gesture{Mode: interaction.ModeIdle}
