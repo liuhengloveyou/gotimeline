@@ -68,10 +68,11 @@ func hitClipGainHandle(doc timeline.Document, selection editing.Selection, viewp
 	return nil, false
 }
 
-func drawClipGain(p *ui.Painter, rect ui.Rect, gain float64, color style.Color) {
+func drawClipGain(p *ui.Painter, rect ui.Rect, handleX float32, gain float64, color style.Color) {
 	if rect.W < 12 || rect.H <= 10 { return }
 	y := float32(clipGainY(gain, float64(rect.Y), float64(rect.H)))
-	center := rect.X+rect.W/2
 	p.Line(rect.X+4, y, rect.X+rect.W-4, y, 1.5, color.Alpha(0.9))
-	p.Fill(ui.Rect{X:center-4,Y:y-4,W:8,H:8}, color, 4)
+	if handleX >= rect.X && handleX <= rect.X+rect.W {
+		p.Fill(ui.Rect{X:handleX-4,Y:y-4,W:8,H:8}, color, 4)
+	}
 }
