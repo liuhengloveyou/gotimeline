@@ -158,6 +158,7 @@ func View(state *State, options Options) ui.Element {
 	var markerDrag *markerDragState
 	var selectedMarkerID string
 	var trackReorder *trackReorderDragState
+	var trackResize *trackResizeDragState
 
 	var waveforms *ui.Async[[]ClipWaveform]
 	if options.WaveformProvider != nil {
@@ -215,14 +216,15 @@ func View(state *State, options Options) ui.Element {
 
 		hitIndex:=state.cachedHitIndex(doc)
 		visibleStart,visibleEnd,visibleErr:=viewport.VisibleRange(0,float64(r.W-headerWidth))
-		firstTrack:=int(math.Floor(float64(trackScroll)/float64(trackHeight)))
+		firstTrack:=trackIndexAtY(doc,0,trackScroll,rulerHeight,trackResize)
 		if firstTrack<0 { firstTrack=0 }
 		if firstTrack>len(doc.Tracks) { firstTrack=len(doc.Tracks) }
 		for i:=firstTrack;i<len(doc.Tracks);i++ {
 			track:=doc.Tracks[i]
-			y:=r.Y+rulerHeight+float32(i)*trackHeight-trackScroll
+			y:=r.Y+trackTopFor(doc,i,trackScroll,rulerHeight,trackResize)
+			rowHeight:=trackHeightFor(doc,i,trackResize)
 			if y>=r.Y+r.H { break }
-			if y+trackHeight<r.Y { continue }
+			if y+rowHeight<r.Y { continue }
 			p.Line(r.X, y, r.X+r.W, y, 1, s.Palette.Border)
 			labelColor := s.Palette.Text
 			if track.Muted || track.Locked {
@@ -332,7 +334,7 @@ func View(state *State, options Options) ui.Element {
 		}
 
 		if trackReorder!=nil {
-			targetY:=r.Y+rulerHeight+float32(trackReorder.TargetIndex)*trackHeight-trackScroll
+			targetY:=r.Y+trackTopFor(doc,trackReorder.TargetIndex,trackScroll,rulerHeight,trackResize)
 			p.Line(r.X,targetY,r.X+r.W,targetY,2,s.Palette.Accent)
 		}
 
@@ -382,11 +384,18 @@ func View(state *State, options Options) ui.Element {
 				if ev.Y < rulerHeight {
 					return
 				}
-				trackIndex := int(math.Floor((float64(ev.Y-rulerHeight)+float64(state.TrackScroll.Peek()))/float64(trackHeight)))
+				trackIndex := trackIndexAtY(doc,ev.Y,state.TrackScroll.Peek(),rulerHeight,nil)
 				if trackIndex < 0 || trackIndex >= len(doc.Tracks) {
 					return
 				}
-				rowY := rulerHeight + float32(trackIndex)*trackHeight - state.TrackScroll.Peek()
+				rowY := trackTopFor(doc,trackIndex,state.TrackScroll.Peek(),rulerHeight,nil)
+				if math.Abs(float64(ev.Y-(rowY+effectiveTrackHeight(doc.Tracks[trackIndex]))) )<=5 {
+					trackResize=&trackResizeDragState{TrackID:doc.Tracks[trackIndex].ID,Index:trackIndex,Original:effectiveTrackHeight(doc.Tracks[trackIndex]),Preview:effectiveTrackHeight(doc.Tracks[trackIndex])}
+					dragging=true
+					gesture=nil
+					el.Repaint()
+					return
+				}
 				if ev.X>65 && ev.X<headerWidth-84 {
 					trackReorder=&trackReorderDragState{TrackID:doc.Tracks[trackIndex].ID,SourceIndex:trackIndex,TargetIndex:trackIndex}
 					dragging=true
@@ -445,6 +454,7 @@ func View(state *State, options Options) ui.Element {
 				}
 				return
 			}
+			layout.TrackHeights=trackHeightList(doc)
 			pointerX := ev.X - headerWidth
 			if hit,ok:=hitTimelineMarker(doc,float64(pointerX),state.Viewport.Peek());ok {
 				selectedMarkerID=hit.ID
@@ -488,10 +498,10 @@ func View(state *State, options Options) ui.Element {
 			}
 			if ev.Mods&ui.Cmd != 0 && ev.Mods&ui.Shift != 0 {
 				at, timeErr := state.Viewport.Peek().TimeAt(float64(pointerX))
-				trackIndex := int(math.Floor((float64(ev.Y-rulerHeight)+float64(state.TrackScroll.Peek()))/float64(trackHeight)))
+				trackIndex := trackIndexAtY(doc,ev.Y,state.TrackScroll.Peek(),rulerHeight,nil)
 				if timeErr == nil && trackIndex >= 0 && trackIndex < len(doc.Tracks) {
 					track := doc.Tracks[trackIndex]
-					rowY := rulerHeight + float32(trackIndex)*trackHeight - state.TrackScroll.Peek()
+					rowY := trackTopFor(doc,trackIndex,state.TrackScroll.Peek(),rulerHeight,nil)
 					if !track.Hidden && !track.Locked && ev.Y >= rowY+float32(clipTop) && ev.Y <= rowY+float32(clipTop+clipHeight) {
 						for _, clip := range track.Clips {
 							ref := editing.ClipRef{TrackID:track.ID,ClipID:clip.ID}
@@ -584,8 +594,15 @@ func View(state *State, options Options) ui.Element {
 				el.Repaint()
 				return
 			}
+			if trackResize!=nil {
+				doc:=state.Document.Peek()
+				rowY:=trackTopFor(doc,trackResize.Index,state.TrackScroll.Peek(),rulerHeight,nil)
+				trackResize.Preview=clampTrackHeight(ev.Y-rowY)
+				el.Repaint()
+				return
+			}
 			if trackReorder!=nil {
-				target:=int(math.Floor((float64(ev.Y-rulerHeight)+float64(state.TrackScroll.Peek())+float64(trackHeight)/2)/float64(trackHeight)))
+				target:=trackIndexAtY(state.Document.Peek(),ev.Y,state.TrackScroll.Peek(),rulerHeight,nil)
 				if target<0 { target=0 }
 				if target>=len(state.Document.Peek().Tracks) { target=len(state.Document.Peek().Tracks)-1 }
 				trackReorder.TargetIndex=target
@@ -643,8 +660,8 @@ func View(state *State, options Options) ui.Element {
 						if startTime < 0 { startTime = 0 }
 						if endTime < 0 { endTime = 0 }
 						scrollY := float64(state.TrackScroll.Peek())
-						firstTrack := int(math.Floor((float64(top)+scrollY-layout.RulerHeight)/layout.TrackHeight))
-						lastTrack := int(math.Floor((float64(bottom)+scrollY-layout.RulerHeight)/layout.TrackHeight))
+						firstTrack := trackIndexAtY(doc,float32(top),float32(scrollY),rulerHeight,nil)
+						lastTrack := trackIndexAtY(doc,float32(bottom),float32(scrollY),rulerHeight,nil)
 						if firstTrack < 0 { firstTrack = 0 }
 						if lastTrack >= len(doc.Tracks) { lastTrack = len(doc.Tracks)-1 }
 						trackIDs := make([]string, 0)
@@ -659,6 +676,18 @@ func View(state *State, options Options) ui.Element {
 					setSelection(state, options, editing.Selection{})
 				}
 				marqueeActive, marqueeMoved, dragging = false, false, false
+				el.Repaint()
+				return
+			}
+			if trackResize!=nil {
+				drag:=trackResize
+				trackResize=nil
+				dragging=false
+				if drag.Preview!=drag.Original {
+					if updated,err:=editing.SetTrackHeight(state.Document.Peek(),drag.TrackID,float64(drag.Preview));err==nil && state.CommitDocument(updated)==nil {
+						if options.OnDocumentChange!=nil { options.OnDocumentChange(updated) }
+					}
+				}
 				el.Repaint()
 				return
 			}
@@ -756,6 +785,7 @@ func View(state *State, options Options) ui.Element {
 			gesture, dragging = nil, false
 			el.Repaint()
 		case ui.PointerCancel:
+			trackResize = nil
 			trackReorder = nil
 			markerDrag = nil
 			volumeDrag = nil
@@ -798,7 +828,7 @@ func View(state *State, options Options) ui.Element {
 			}
 		}
 		if dy != 0 {
-			maxScroll := math.Max(0, float64(len(state.Document.Peek().Tracks))*float64(trackHeight)-float64(surfaceHeight-rulerHeight))
+			maxScroll := math.Max(0, float64(totalTrackHeight(state.Document.Peek(),nil))-float64(surfaceHeight-rulerHeight))
 			next := math.Max(0, math.Min(float64(state.TrackScroll.Peek())+float64(dy), maxScroll))
 			state.TrackScroll.Set(float32(next))
 		}
