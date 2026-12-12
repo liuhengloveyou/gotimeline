@@ -143,6 +143,7 @@ func View(state *State, options Options) ui.Element {
 	var clipboard *editing.Clipboard
 	var markerDrag *markerDragState
 	var selectedMarkerID string
+	var trackReorder *trackReorderDragState
 
 	var waveforms *ui.Async[[]ClipWaveform]
 	if options.WaveformProvider != nil {
@@ -295,6 +296,11 @@ func View(state *State, options Options) ui.Element {
 			}
 		}
 
+		if trackReorder!=nil {
+			targetY:=r.Y+rulerHeight+float32(trackReorder.TargetIndex)*trackHeight-trackScroll
+			p.Line(r.X,targetY,r.X+r.W,targetY,2,s.Palette.Accent)
+		}
+
 		for _, marker := range doc.Markers {
 			position:=marker.Position
 			if markerDrag!=nil && markerDrag.ID==marker.ID { position=markerDrag.Preview }
@@ -346,6 +352,13 @@ func View(state *State, options Options) ui.Element {
 					return
 				}
 				rowY := rulerHeight + float32(trackIndex)*trackHeight - state.TrackScroll.Peek()
+				if ev.X>65 && ev.X<headerWidth-84 {
+					trackReorder=&trackReorderDragState{TrackID:doc.Tracks[trackIndex].ID,SourceIndex:trackIndex,TargetIndex:trackIndex}
+					dragging=true
+					gesture=nil
+					el.Repaint()
+					return
+				}
 				if ev.X >= 8 && ev.X <= 60 && ev.Y >= rowY+25 && ev.Y <= rowY+39 {
 					track := doc.Tracks[trackIndex]
 					volumeDrag = &trackVolumeDragState{TrackID: track.ID, Original: track.Volume, Preview: track.Volume}
@@ -536,6 +549,14 @@ func View(state *State, options Options) ui.Element {
 				el.Repaint()
 				return
 			}
+			if trackReorder!=nil {
+				target:=int(math.Floor((float64(ev.Y-rulerHeight)+float64(state.TrackScroll.Peek())+float64(trackHeight)/2)/float64(trackHeight)))
+				if target<0 { target=0 }
+				if target>=len(state.Document.Peek().Tracks) { target=len(state.Document.Peek().Tracks)-1 }
+				trackReorder.TargetIndex=target
+				el.Repaint()
+				return
+			}
 			if markerDrag!=nil {
 				if at,err:=state.Viewport.Peek().TimeAt(float64(ev.X-headerWidth));err==nil {
 					if at<0 { at=0 }
@@ -603,6 +624,18 @@ func View(state *State, options Options) ui.Element {
 					setSelection(state, options, editing.Selection{})
 				}
 				marqueeActive, marqueeMoved, dragging = false, false, false
+				el.Repaint()
+				return
+			}
+			if trackReorder!=nil {
+				drag:=trackReorder
+				trackReorder=nil
+				dragging=false
+				if drag.TargetIndex!=drag.SourceIndex {
+					if updated,err:=editing.MoveTrack(state.Document.Peek(),drag.TrackID,drag.TargetIndex);err==nil && state.CommitDocument(updated)==nil {
+						if options.OnDocumentChange!=nil { options.OnDocumentChange(updated) }
+					}
+				}
 				el.Repaint()
 				return
 			}
@@ -688,6 +721,7 @@ func View(state *State, options Options) ui.Element {
 			gesture, dragging = nil, false
 			el.Repaint()
 		case ui.PointerCancel:
+			trackReorder = nil
 			markerDrag = nil
 			volumeDrag = nil
 			gainDrag = nil
