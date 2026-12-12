@@ -50,7 +50,12 @@ type Gesture struct {
 
 // Begin identifies the operation at the pointer-down location.
 func Begin(doc timeline.Document, viewport engine.Viewport, layout engine.HitLayout, x, y float64) (Gesture, error) {
-	hit, err := engine.HitTest(doc, viewport, x, y, layout)
+	return BeginIndexed(doc,engine.BuildHitIndex(doc),viewport,layout,x,y)
+}
+
+// BeginIndexed reuses a document's prebuilt clip index for pointer-down hit testing.
+func BeginIndexed(doc timeline.Document,index *engine.HitIndex,viewport engine.Viewport,layout engine.HitLayout,x,y float64)(Gesture,error) {
+	hit, err := engine.HitTestIndexed(doc,index,viewport,x,y,layout)
 	if err != nil { return Gesture{}, err }
 	at, err := viewport.TimeAt(x)
 	if err != nil { return Gesture{}, err }
@@ -84,7 +89,12 @@ func Begin(doc timeline.Document, viewport engine.Viewport, layout engine.HitLay
 // BeginSelected extends a move gesture to the current multi-selection when the
 // pointer starts on one of its selected clips. Trim gestures remain single-clip.
 func BeginSelected(doc timeline.Document, viewport engine.Viewport, layout engine.HitLayout, x, y float64, selection editing.Selection) (Gesture, error) {
-	g, err := Begin(doc, viewport, layout, x, y)
+	return BeginSelectedIndexed(doc,engine.BuildHitIndex(doc),viewport,layout,x,y,selection)
+}
+
+// BeginSelectedIndexed reuses a prebuilt clip index for group gestures.
+func BeginSelectedIndexed(doc timeline.Document,index *engine.HitIndex,viewport engine.Viewport,layout engine.HitLayout,x,y float64,selection editing.Selection)(Gesture,error) {
+	g, err := BeginIndexed(doc,index,viewport,layout,x,y)
 	if err != nil || (g.Mode != ModeMove && g.Mode != ModeTrimStart && g.Mode != ModeTrimEnd) || len(selection.Clips) < 2 {
 		return g, err
 	}
