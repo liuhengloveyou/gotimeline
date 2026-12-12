@@ -48,7 +48,7 @@ func updateClipGainPreview(drag *clipGainDragState, y float32) {
 func hitClipGainHandle(doc timeline.Document, selection editing.Selection, viewport engine.Viewport, x, y, scrollY, rulerHeight, trackHeight, clipTop, clipHeight float32) (*clipGainDragState, bool) {
 	for ti, track := range doc.Tracks {
 		if track.Hidden || track.Locked { continue }
-		rowY := rulerHeight + float32(ti)*trackHeight - scrollY
+		rowY := trackTopFor(doc,ti,scrollY,rulerHeight,nil)
 		top := rowY + clipTop
 		for _, clip := range track.Clips {
 			if !selection.Contains(editing.ClipRef{TrackID:track.ID, ClipID:clip.ID}) { continue }
