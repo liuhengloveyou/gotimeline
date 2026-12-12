@@ -3,6 +3,7 @@ package interaction
 import (
 	"testing"
 
+	"github.com/liuhengloveyou/gotimeline/editing"
 	"github.com/liuhengloveyou/gotimeline/engine"
 	"github.com/liuhengloveyou/gotimeline/timeline"
 )
