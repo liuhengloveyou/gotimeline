@@ -1,0 +1,160 @@
+// Package timeline defines GoTimeline's framework-independent document model.
+package timeline
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"math/big"
+)
+
+// Time is an absolute timeline or media time in nanoseconds.
+type Time int64
+
+const (
+	Zero Time = 0
+	Nanosecond Time = 1
+	Millisecond Time = 1_000_000
+	Second Time = 1_000_000_000
+)
+
+// Rate is a positive rational playback rate. 1/1 is normal speed.
+// Rational values avoid accumulating floating-point drift in edit operations.
+type Rate struct {
+	Numerator   uint32
+	Denominator uint32
+}
+
+func NormalRate() Rate { return Rate{Numerator: 1, Denominator: 1} }
+
+func (r Rate) Validate() error {
+	if r.Numerator == 0 || r.Denominator == 0 {
+		return errors.New("playback rate numerator and denominator must be positive")
+	}
+	return nil
+}
+
+// TimelineDuration returns the timeline duration for a source interval.
+// The result is rounded up to the next nanosecond so the source interval is
+// never shortened by conversion.
+func (r Rate) TimelineDuration(sourceDuration Time) (Time, error) {
+	if err := r.Validate(); err != nil {
+		return 0, err
+	}
+	if sourceDuration < 0 {
+		return 0, errors.New("source duration cannot be negative")
+	}
+	n := new(big.Int).Mul(big.NewInt(int64(sourceDuration)), new(big.Int).SetUint64(uint64(r.Denominator)))
+	d := new(big.Int).SetUint64(uint64(r.Numerator))
+	q, rem := new(big.Int), new(big.Int)
+	q.QuoRem(n, d, rem)
+	if rem.Sign() != 0 {
+		q.Add(q, big.NewInt(1))
+	}
+	if !q.IsInt64() {
+		return 0, errors.New("timeline duration overflows int64")
+	}
+	return Time(q.Int64()), nil
+}
+
+type Media struct {
+	ID         string
+	Duration   Time
+	SampleRate uint32
+	Channels   uint16
+}
+
+type Track struct {
+	ID      string
+	Name    string
+	Muted   bool
+	Volume  float64
+	Clips   []Clip
+	Locked  bool
+	Kind    TrackKind
+	AllowOverlap bool
+}
+
+type TrackKind uint8
+
+const (
+	TrackAudio TrackKind = iota + 1
+	TrackVideo
+	TrackSubtitle
+	TrackMarker
+)
+
+type Clip struct {
+	ID          string
+	MediaID     string
+	Start       Time
+	SourceIn    Time
+	SourceOut   Time
+	Rate        Rate
+	Gain        float64
+	Muted       bool
+	FadeIn      Time
+	FadeOut     Time
+}
+
+func (c Clip) SourceDuration() Time { return c.SourceOut - c.SourceIn }
+
+func (c Clip) Duration() (Time, error) {
+	if c.SourceOut < c.SourceIn {
+		return 0, errors.New("source out precedes source in")
+	}
+	return c.Rate.TimelineDuration(c.SourceDuration())
+}
+
+func (c Clip) End() (Time, error) {
+	d, err := c.Duration()
+	if err != nil { return 0, err }
+	if (d > 0 && c.Start > Time(math.MaxInt64)-d) || (d < 0 && c.Start < Time(math.MinInt64)-d) {
+		return 0, errors.New("clip end overflows int64")
+	}
+	return c.Start + d, nil
+}
+
+type Document struct {
+	ID     string
+	Tracks []Track
+	Media  []Media
+}
+
+func (d Document) Validate() error {
+	if d.ID == "" { return errors.New("document ID is required") }
+	media := make(map[string]Media, len(d.Media))
+	for _, m := range d.Media {
+		if m.ID == "" { return errors.New("media ID is required") }
+		if _, exists := media[m.ID]; exists { return fmt.Errorf("duplicate media ID %q", m.ID) }
+		if m.Duration < 0 { return fmt.Errorf("media %q has negative duration", m.ID) }
+		media[m.ID] = m
+	}
+	trackIDs := make(map[string]struct{}, len(d.Tracks))
+	clipIDs := make(map[string]struct{})
+	for _, t := range d.Tracks {
+		if t.ID == "" { return errors.New("track ID is required") }
+		if _, exists := trackIDs[t.ID]; exists { return fmt.Errorf("duplicate track ID %q", t.ID) }
+		trackIDs[t.ID] = struct{}{}
+		if t.Kind < TrackAudio || t.Kind > TrackMarker { return fmt.Errorf("track %q has invalid kind", t.ID) }
+		if !finite(t.Volume) || t.Volume < 0 { return fmt.Errorf("track %q has invalid volume", t.ID) }
+		for _, c := range t.Clips {
+			if c.ID == "" { return fmt.Errorf("track %q contains clip without ID", t.ID) }
+			if _, exists := clipIDs[c.ID]; exists { return fmt.Errorf("duplicate clip ID %q", c.ID) }
+			clipIDs[c.ID] = struct{}{}
+			m, ok := media[c.MediaID]
+			if !ok { return fmt.Errorf("clip %q references unknown media %q", c.ID, c.MediaID) }
+			if c.Start < 0 || c.SourceIn < 0 || c.SourceOut <= c.SourceIn { return fmt.Errorf("clip %q has invalid time range", c.ID) }
+			if m.Duration > 0 && c.SourceOut > m.Duration { return fmt.Errorf("clip %q exceeds media duration", c.ID) }
+			if err := c.Rate.Validate(); err != nil { return fmt.Errorf("clip %q: %w", c.ID, err) }
+			if !finite(c.Gain) || c.Gain < 0 { return fmt.Errorf("clip %q has invalid gain", c.ID) }
+			dur, err := c.Duration()
+			if err != nil { return fmt.Errorf("clip %q: %w", c.ID, err) }
+			if c.Start > Time(math.MaxInt64)-dur { return fmt.Errorf("clip %q end overflows", c.ID) }
+			if c.FadeIn < 0 || c.FadeOut < 0 || c.FadeIn > dur || c.FadeOut > dur { return fmt.Errorf("clip %q has invalid fade duration", c.ID) }
+		}
+	}
+	return nil
+}
+
+func finite(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
