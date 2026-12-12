@@ -127,12 +127,14 @@ func View(state *State, options Options) ui.Element {
 	marqueeActive := false
 	marqueeMoved := false
 	var marqueeStartX, marqueeStartY, marqueeCurrentX, marqueeCurrentY float32
+	var surfaceWidth, surfaceHeight float32
 
 	el := ui.Box().
 		Style(s.Width(s.Fill), s.Height(260), s.Background(s.Palette.Surface)).
 		Focusable()
 
 	el = el.Draw(func(p *ui.Painter, r ui.Rect) {
+		surfaceWidth, surfaceHeight = r.W, r.H
 		doc := state.Document.Peek()
 		viewport := state.Viewport.Peek()
 		trackScroll := state.TrackScroll.Peek()
@@ -350,12 +352,10 @@ func View(state *State, options Options) ui.Element {
 		// Ctrl/Cmd + wheel zooms around the pointer; ordinary wheel and
 		// touchpad gestures pan horizontally and scroll track rows vertically.
 		if ev.Mods&(ui.Ctrl|ui.Super) != 0 && dy != 0 {
-			bodyWidth := float64(max(float32(1), float32(260))) // replaced below by the live viewport bounds
-			anchorX := float64(ev.X - headerWidth)
-			if anchorX < 0 { anchorX = 0 }
+			bodyWidth := math.Max(1, float64(surfaceWidth-headerWidth))
+			anchorX := math.Max(0, math.Min(float64(ev.X-headerWidth), bodyWidth))
 			scale := state.Viewport.Peek().PixelsPerSecond * math.Exp(float64(-dy)*0.002)
 			scale = math.Max(5, math.Min(scale, 2000))
-			_ = bodyWidth
 			if next, err := state.Viewport.Peek().ZoomAt(anchorX, scale); err == nil {
 				state.Viewport.Set(next)
 			}
@@ -368,7 +368,7 @@ func View(state *State, options Options) ui.Element {
 			}
 		}
 		if dy != 0 {
-			maxScroll := math.Max(0, float64(len(state.Document.Peek().Tracks))*float64(trackHeight)-float64(260-rulerHeight))
+			maxScroll := math.Max(0, float64(len(state.Document.Peek().Tracks))*float64(trackHeight)-float64(surfaceHeight-rulerHeight))
 			next := math.Max(0, math.Min(float64(state.TrackScroll.Peek())+float64(dy), maxScroll))
 			state.TrackScroll.Set(float32(next))
 		}
