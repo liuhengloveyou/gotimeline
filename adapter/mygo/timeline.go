@@ -20,6 +20,7 @@ type State struct {
 	Viewport *ui.Signal[engine.Viewport]
 	Playhead *ui.Signal[timeline.Time]
 	Selection *ui.Store[editing.Selection]
+	history   *editing.History
 }
 
 func NewState(doc timeline.Document, viewport engine.Viewport) *State {
@@ -261,9 +262,10 @@ func View(state *State, options Options) ui.Element {
 					if options.OnPlayheadChange != nil { options.OnPlayheadChange(playhead) }
 				} else if gesture.Mode != interaction.ModeIdle &&
 					(gesture.PreviewStart != gesture.OriginalStart || gesture.PreviewEnd != gesture.OriginalEnd) {
-					state.Document.Set(updated)
-					setSelection(state, options, state.Selection.Peek().Prune(updated))
-					if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+					if commitErr := state.CommitDocument(updated); commitErr == nil {
+						setSelection(state, options, state.Selection.Peek().Prune(updated))
+						if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+					}
 				}
 			}
 			gesture, dragging = nil, false
@@ -274,6 +276,35 @@ func View(state *State, options Options) ui.Element {
 			el.Repaint()
 		}
 	})
+
+	deleteSelected := func() {
+		selection := state.Selection.Peek()
+		if len(selection.Clips) == 0 { return }
+		updated, err := editing.DeleteClips(state.Document.Peek(), selection.Clips)
+		if err != nil { return }
+		if err := state.CommitDocument(updated); err != nil { return }
+		setSelection(state, options, editing.Selection{})
+		if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+		el.Repaint()
+	}
+	undo := func() {
+		if doc, ok := state.Undo(); ok {
+			if options.OnDocumentChange != nil { options.OnDocumentChange(doc) }
+			el.Repaint()
+		}
+	}
+	redo := func() {
+		if doc, ok := state.Redo(); ok {
+			if options.OnDocumentChange != nil { options.OnDocumentChange(doc) }
+			el.Repaint()
+		}
+	}
+	el = el.
+		OnShortcut(0, ui.KeyBackspace, deleteSelected).
+		OnShortcut(0, ui.KeyDelete, deleteSelected).
+		OnShortcut(ui.Cmd, ui.KeyZ, undo).
+		OnShortcut(ui.Cmd|ui.Shift, ui.KeyZ, redo).
+		OnShortcut(ui.Cmd, ui.KeyY, redo)
 
 	ui.Effect(func() {
 		state.Document.Get()
