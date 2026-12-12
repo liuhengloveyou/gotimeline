@@ -53,7 +53,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Multiresolution min/max peak pyramid with per-channel data and LOD selection
 - [x] Exact visible clip-to-source sample-range mapping with playback-rate-aware samples-per-pixel calculation
 - [x] Byte-bounded thread-safe LRU cache with media/revision invalidation
-- [ ] Visible-range waveform rendering in MyGo
+- [x] Visible-range asynchronous multichannel waveform rendering in MyGo and runnable synthetic-PCM example
 - [x] Bounded async worker queue, request cancellation, and orderly shutdown
 - [x] Per-track mute toggle with document history and host change notification
 - [x] Core track-volume editing command with validation and tests
