@@ -28,14 +28,14 @@ Navigation supports:
 - Mouse-wheel vertical track scrolling
 - Ctrl/Cmd + wheel pointer-anchored zoom
 
-The adapter keeps a bounded document history. A completed edit is recorded once at gesture commit; preview updates do not enter history. Replacing the document resets selection, track scroll, and undo history.
+The adapter keeps a bounded document history. A completed edit is recorded once at gesture commit; preview updates do not enter history. Replacing the document resets selection, track scroll, and undo history. Track headers include a mute toggle; mute changes are validated editing commands, undoable, and reported through the document-change callback.
 
 The host owns the document and receives committed document, playhead, and selection callbacks. The adapter remains an actively developed editor component, not yet a complete professional timeline.
 
 ## Not yet implemented
 
 - Visible-range waveform rendering and asynchronous waveform request orchestration in the MyGo view
-- Track mute/solo/volume/pan/lock/visibility controls
+- Track solo/volume/pan/lock/visibility controls
 - Clip fade handles, gain envelopes, and automation editing
 - Complete keyboard command map, context menus, and track/clip property panels
 - Complete audio-editor demonstration with a host playback clock
