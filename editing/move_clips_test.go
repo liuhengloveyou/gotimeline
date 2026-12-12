@@ -21,11 +21,11 @@ func TestMoveClipsPreservesRelativeTimingAcrossTracks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Tracks[0].Clips[0].Start != doc.Tracks[0].Clips[0].Start+12*timeline.Second {
-		t.Fatal("first clip did not move by the requested delta")
+	if gotStart := clipStart(got.Tracks[0], "a"); gotStart != doc.Tracks[0].Clips[0].Start+12*timeline.Second {
+		t.Fatalf("first clip start = %d", gotStart)
 	}
-	if got.Tracks[1].Clips[0].Start != doc.Tracks[1].Clips[0].Start+12*timeline.Second {
-		t.Fatal("second clip did not move by the requested delta")
+	if gotStart := clipStart(got.Tracks[1], "c"); gotStart != doc.Tracks[1].Clips[0].Start+12*timeline.Second {
+		t.Fatalf("second clip start = %d", gotStart)
 	}
 	if !reflect.DeepEqual(doc.Tracks[0].Clips, sampleDocument().Tracks[0].Clips) {
 		t.Fatal("input document was mutated")
