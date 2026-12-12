@@ -17,5 +17,5 @@ func TestVariableTrackLayoutCoordinates(t *testing.T) {
 	if got:=trackIndexAtY(doc,225,10,28,nil);got!=2 { t.Fatalf("track at y=225 = %d, want 2",got) }
 	resize:=&trackResizeDragState{TrackID:"b",Index:1,Preview:160}
 	if got:=trackTopFor(doc,2,10,28,resize);got!=250 { t.Fatalf("preview third row top = %v, want 250",got) }
-	if got:=trackIndexNearBottom(doc,198,10,28,5);got!=1 { t.Fatalf("resize boundary index = %d, want 1",got) }
+	if got:=trackIndexNearBottom(doc,210,10,28,5);got!=1 { t.Fatalf("resize boundary index = %d, want 1",got) }
 }
