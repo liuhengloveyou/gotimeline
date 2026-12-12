@@ -83,3 +83,15 @@ func TestSelectionSkipsHiddenTracks(t *testing.T) {
 		t.Fatalf("region selection included hidden clips: %+v",region.Clips)
 	}
 }
+
+func TestSelectionBoundsAcrossTracks(t *testing.T) {
+	doc:=sampleDocument()
+	selection:=Selection{Clips:[]ClipRef{{TrackID:"track",ClipID:"a"},{TrackID:"track",ClipID:"b"}}}
+	start,end,ok,err:=selection.Bounds(doc)
+	if err!=nil { t.Fatal(err) }
+	if !ok || start!=0 || end!=11*timeline.Second { t.Fatalf("bounds = %v,%v,%v",start,end,ok) }
+	emptyStart,emptyEnd,emptyOK,err:=(Selection{}).Bounds(doc)
+	if err!=nil || emptyOK || emptyStart!=0 || emptyEnd!=0 { t.Fatalf("empty bounds = %v,%v,%v,%v",emptyStart,emptyEnd,emptyOK,err) }
+	doc.Tracks[0].Hidden=true
+	if _,_,ok,err:=selection.Bounds(doc);err!=nil || ok { t.Fatalf("hidden selection bounds = ok:%v err:%v",ok,err) }
+}
