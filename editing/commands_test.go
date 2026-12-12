@@ -66,6 +66,27 @@ func TestDeleteClipsNoopReturnsEquivalentDocument(t *testing.T) {
 	if !reflect.DeepEqual(got, doc) { t.Fatal("empty delete changed document") }
 }
 
+func TestSetTrackLockedCanLockAndUnlock(t *testing.T) {
+	doc := sampleDocument()
+	locked, err := SetTrackLocked(doc, "track", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !locked.Tracks[0].Locked || doc.Tracks[0].Locked {
+		t.Fatal("track lock state was not updated immutably")
+	}
+	unlocked, err := SetTrackLocked(locked, "track", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if unlocked.Tracks[0].Locked {
+		t.Fatal("track should be unlocked")
+	}
+	if _, err := SetTrackLocked(doc, "missing", true); err == nil {
+		t.Fatal("expected missing track error")
+	}
+}
+
 func TestSetTrackMutedChangesOnlyTargetTrack(t *testing.T) {
 	doc := sampleDocument()
 	doc.Tracks = append(doc.Tracks, timeline.Track{ID: "track-2", Kind: timeline.TrackAudio, Volume: 1})
