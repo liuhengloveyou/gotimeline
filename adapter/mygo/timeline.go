@@ -216,7 +216,7 @@ func View(state *State, options Options) ui.Element {
 
 		hitIndex:=state.cachedHitIndex(doc)
 		visibleStart,visibleEnd,visibleErr:=viewport.VisibleRange(0,float64(r.W-headerWidth))
-		firstTrack:=trackIndexAtY(doc,0,trackScroll,rulerHeight,trackResize)
+		firstTrack:=trackIndexAtY(doc,rulerHeight,trackScroll,rulerHeight,trackResize)
 		if firstTrack<0 { firstTrack=0 }
 		if firstTrack>len(doc.Tracks) { firstTrack=len(doc.Tracks) }
 		for i:=firstTrack;i<len(doc.Tracks);i++ {
@@ -661,7 +661,7 @@ func View(state *State, options Options) ui.Element {
 						if endTime < 0 { endTime = 0 }
 						scrollY := float64(state.TrackScroll.Peek())
 						firstTrack := trackIndexAtY(doc,float32(top),float32(scrollY),rulerHeight,nil)
-						lastTrack := trackIndexAtY(doc,float32(bottom),float32(scrollY),rulerHeight,nil)
+						lastTrack := trackIndexAtY(doc,float32(math.Max(float64(top),float64(bottom)-0.01)),float32(scrollY),rulerHeight,nil)
 						if firstTrack < 0 { firstTrack = 0 }
 						if lastTrack >= len(doc.Tracks) { lastTrack = len(doc.Tracks)-1 }
 						trackIDs := make([]string, 0)
