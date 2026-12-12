@@ -479,7 +479,7 @@ func View(state *State, options Options) ui.Element {
 					setSelection(state, options, selected)
 					if !selected.Contains(ref) {
 						g = interaction.Gesture{Mode: interaction.ModeIdle}
-					} else if g.Mode == interaction.ModeMove && len(selected.Clips) > 1 {
+					} else if (g.Mode == interaction.ModeMove || g.Mode == interaction.ModeTrimStart || g.Mode == interaction.ModeTrimEnd) && len(selected.Clips) > 1 {
 						if grouped, groupErr := interaction.BeginSelected(doc, state.Viewport.Peek(), layout, float64(pointerX), float64(hitY), selected); groupErr == nil {
 							g = grouped
 						}
