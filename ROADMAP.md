@@ -21,7 +21,8 @@ The roadmap is ordered around a usable, testable editor rather than a large up-f
 
 ## Phase 2 — Editing engine
 
-- [ ] Selection and playhead state
+- [x] Framework-independent clip selection model (single, additive, toggle, range, prune); UI selection binding remains pending
+- [ ] Playhead state
 - [x] Move and left/right trim operations with constraints
 - [ ] Split and clip duplication
 - [x] Snap candidates and configurable pixel tolerance
