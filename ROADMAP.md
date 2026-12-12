@@ -60,7 +60,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Native track-volume slider with linear-gain mapping, dB readout, preview, and history commit
 - [x] Track solo, normalized stereo pan, and clip visibility controls
 - [x] Selected-clip fade-in/fade-out handles with constrained drag preview, single history commit, and cancel rollback
-- [ ] Clip gain controls and automation envelopes
+- [x] Selected-clip gain handle with dB-scaled vertical drag, preview, and single history commit
+- [ ] Automation envelopes and editable multi-point gain curves
 - [ ] Exact numeric property editing
 
 ## Phase 5 — Quality and integration
