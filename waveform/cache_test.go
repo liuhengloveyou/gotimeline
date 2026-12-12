@@ -2,7 +2,6 @@ package waveform
 
 import (
 	"context"
-	"errors"
 	"testing"
 )
 
@@ -130,15 +129,10 @@ func TestNewCachedProviderRequiresProviderAndPositiveLimit(t *testing.T) {
 
 type staticProvider struct {
 	block Block
-	err error
 }
 
 func (p staticProvider) ReadPeaks(context.Context, Request) (Block, error) {
-	if p.err != nil {
-		return Block{}, p.err
-	}
 	return p.block, nil
 }
 
 var _ Provider = staticProvider{}
-var _ = errors.New
