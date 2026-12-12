@@ -106,7 +106,7 @@ func TestClipGainAtHoldChangesAtNextPoint(t *testing.T) {
 }
 
 func TestDocumentValidatesMarkerIDsAndPositions(t *testing.T) {
-	doc:=sampleDocumentForTimeline()
+	doc:=Document{ID:"doc"}
 	doc.Markers=[]Marker{{ID:"marker-a",Position:Second,Name:"Verse"}}
 	if err:=doc.Validate();err!=nil { t.Fatal(err) }
 	doc.Markers=append(doc.Markers,Marker{ID:"marker-a",Position:2*Second})
