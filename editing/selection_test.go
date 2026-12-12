@@ -68,3 +68,18 @@ func TestSelectionRejectsUnknownClip(t *testing.T) {
 		t.Fatal("expected unknown clip error")
 	}
 }
+
+func TestSelectionSkipsHiddenTracks(t *testing.T) {
+	doc := selectionDocument()
+	doc.Tracks[0].Hidden = true
+	all := (Selection{}).SelectAll(doc)
+	if len(all.Clips) != 0 { t.Fatalf("SelectAll included hidden clips: %+v",all.Clips) }
+	if _, err := (Selection{}).SelectRange(doc, ClipRef{TrackID:"track",ClipID:"a"}, ClipRef{TrackID:"track",ClipID:"b"}); err == nil {
+		t.Fatal("range selection should not select hidden track clips")
+	}
+	if region, err := (Selection{}).SelectInRegion(doc,0,10*timeline.Second,nil); err != nil {
+		t.Fatal(err)
+	} else if len(region.Clips) != 0 {
+		t.Fatalf("region selection included hidden clips: %+v",region.Clips)
+	}
+}
