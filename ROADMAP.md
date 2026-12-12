@@ -66,7 +66,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Selected-clip gain handle with dB-scaled vertical drag, preview, and single history commit
 - [x] Clip-relative gain envelopes with linear/hold interpolation, point insertion, drag, deletion, and history
 - [x] Timeline marker model, validation, add/move/delete core commands, ruler/track rendering, snapping, add-at-playhead shortcut, and drag preview/commit/cancel
-- [ ] Marker selection/delete UI and exact numeric property editing
+- [ ] Exact numeric property editing
 
 ## Phase 5 — Quality and integration
 
