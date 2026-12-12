@@ -59,6 +59,10 @@ func TestLoaderRejectsFullQueueWithoutBlocking(t *testing.T) {
 	request := Request{MediaID: "voice", Revision: 1, SamplesPerPeak: 1, StartSample: 0, EndSample: 1}
 	first, err := loader.TryRequest(context.Background(), request)
 	if err != nil { t.Fatal(err) }
+	select {
+	case <-provider.started:
+	case <-time.After(time.Second): t.Fatal("worker did not take first request")
+	}
 	second, err := loader.TryRequest(context.Background(), request)
 	if err != nil { t.Fatal(err) }
 	_, err = loader.TryRequest(context.Background(), request)
@@ -102,4 +106,30 @@ func TestNewLoaderValidatesConfiguration(t *testing.T) {
 	if _, err := NewLoader(nil, 1, 1); err == nil { t.Fatal("expected nil provider error") }
 	if _, err := NewLoader(&blockingProvider{}, 0, 1); err == nil { t.Fatal("expected worker error") }
 	if _, err := NewLoader(&blockingProvider{}, 1, 0); err == nil { t.Fatal("expected queue error") }
+}
+
+func TestLoaderCloseCompletesQueuedRequests(t *testing.T) {
+	provider := &blockingProvider{started: make(chan struct{}, 1)}
+	loader, err := NewLoader(provider, 1, 2)
+	if err != nil { t.Fatal(err) }
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	first, err := loader.TryRequest(ctx, Request{MediaID:"voice", Revision:1, SamplesPerPeak:1, StartSample:0, EndSample:1})
+	if err != nil { t.Fatal(err) }
+	select {
+	case <-provider.started:
+	case <-time.After(time.Second): t.Fatal("worker did not start")
+	}
+	second, err := loader.TryRequest(context.Background(), Request{MediaID:"voice", Revision:1, SamplesPerPeak:1, StartSample:1, EndSample:2})
+	if err != nil { t.Fatal(err) }
+	loader.Close()
+	for name, result := range map[string]<-chan Result{"in-flight":first, "queued":second} {
+		select {
+		case got, ok := <-result:
+			if !ok { t.Fatalf("%s result channel closed without a result", name) }
+			if got.Err == nil { t.Fatalf("%s request should be cancelled by Close", name) }
+		case <-time.After(time.Second):
+			t.Fatalf("%s request did not complete during Close", name)
+		}
+	}
 }
