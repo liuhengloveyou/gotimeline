@@ -3,6 +3,7 @@ package mygo
 import (
 	"testing"
 
+	"github.com/liuhengloveyou/gotimeline/editing"
 	"github.com/liuhengloveyou/gotimeline/engine"
 	"github.com/liuhengloveyou/gotimeline/timeline"
 )
@@ -35,7 +36,7 @@ func TestHitFadeHandles(t *testing.T) {
 		{name: "fade out", x: 900, fadeIn: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			drag, ok := hitFadeHandle(doc, viewport, tc.x, 55, 0, 28, 56, 22, 27)
+			drag, ok := hitFadeHandle(doc, editing.Selection{Clips: []editing.ClipRef{{TrackID: "voice-track", ClipID: "clip"}}}, viewport, tc.x, 55, 0, 28, 56, 22, 27)
 			if !ok {
 				t.Fatal("expected fade handle hit")
 			}
@@ -43,6 +44,13 @@ func TestHitFadeHandles(t *testing.T) {
 				t.Fatalf("FadeIn = %v, want %v", drag.FadeIn, tc.fadeIn)
 			}
 		})
+	}
+}
+
+func TestHitFadeHandlesRequiresSelection(t *testing.T) {
+	doc := fadeTestDocument()
+	if _, ok := hitFadeHandle(doc, editing.Selection{}, engine.Viewport{PixelsPerSecond: 100}, 400, 55, 0, 28, 56, 22, 27); ok {
+		t.Fatal("unselected clips must not expose fade handles")
 	}
 }
 
@@ -68,7 +76,7 @@ func TestFadePreviewClampsToOtherFade(t *testing.T) {
 func TestHitFadeHandlesIgnoresLockedTracks(t *testing.T) {
 	doc := fadeTestDocument()
 	doc.Tracks[0].Locked = true
-	if _, ok := hitFadeHandle(doc, engine.Viewport{PixelsPerSecond: 100}, 400, 55, 0, 28, 56, 22, 27); ok {
+	if _, ok := hitFadeHandle(doc, editing.Selection{Clips: []editing.ClipRef{{TrackID: "voice-track", ClipID: "clip"}}}, engine.Viewport{PixelsPerSecond: 100}, 400, 55, 0, 28, 56, 22, 27); ok {
 		t.Fatal("locked track must not expose editable fade handles")
 	}
 }
