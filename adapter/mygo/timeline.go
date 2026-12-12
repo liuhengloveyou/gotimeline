@@ -398,7 +398,7 @@ func View(state *State, options Options) ui.Element {
 				return
 			}
 			pointerX := ev.X - headerWidth
-			if hit,ok:=hitTimelineMarker(doc,state.Viewport.Peek(),float64(pointerX));ok {
+			if hit,ok:=hitTimelineMarker(doc,float64(pointerX),state.Viewport.Peek());ok {
 				selectedMarkerID=hit.ID
 				if ev.Mods&ui.Cmd!=0 {
 					markerDrag=nil
