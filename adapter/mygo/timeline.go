@@ -19,13 +19,16 @@ type State struct {
 	Document *ui.Store[timeline.Document]
 	Viewport *ui.Signal[engine.Viewport]
 	Playhead *ui.Signal[timeline.Time]
+	Selection *ui.Store[editing.Selection]
 }
 
 func NewState(doc timeline.Document, viewport engine.Viewport) *State {
 	return &State{
 		Document: ui.NewStore(doc),
 		Viewport: ui.NewSignal(viewport),
-		Playhead: ui.NewSignal(timeline.Time(0)),\n\t\tSelection: ui.NewStore(editing.Selection{}),
+		Playhead: ui.NewSignal(timeline.Time(0)),
+		Selection: ui.NewStore(editing.Selection{}),
+	\tSelection: ui.NewStore(editing.Selection{}),
 	}
 }
 
@@ -34,6 +37,7 @@ type Options struct {
 	SnapPixels       float64
 	OnPlayheadChange func(timeline.Time)
 	OnDocumentChange func(timeline.Document)
+	OnSelectionChange func(editing.Selection)
 }
 
 // View builds a native custom-painted, interactive timeline editor.
@@ -67,7 +71,9 @@ func View(state *State, options Options) ui.Element {
 	el = el.Draw(func(p *ui.Painter, r ui.Rect) {
 		doc := state.Document.Peek()
 		viewport := state.Viewport.Peek()
-		playhead := state.Playhead.Peek()\n\t\tselection := state.Selection.Peek()
+		playhead := state.Playhead.Peek()
+		selection := state.Selection.Peek()
+	\tselection := state.Selection.Peek()
 		if gesture != nil {
 			if gesture.Mode == interaction.ModeScrub {
 				playhead = gesture.Playhead
@@ -115,8 +121,14 @@ func View(state *State, options Options) ui.Element {
 				right := min(r.X+r.W, r.X+float32(x1))
 				if right <= left { continue }
 				rect := ui.Rect{X: left, Y: y+float32(clipTop), W: right-left, H: float32(clipHeight)}
-				p.Fill(rect, s.Palette.Accent.Alpha(0.24), 4)
-				p.Border(rect, s.Palette.Accent, 1, 4)
+				fill := s.Palette.Accent.Alpha(0.24)
+				border := s.Palette.Accent
+				if selection.Contains(editing.ClipRef{TrackID: track.ID, ClipID: clip.ID}) {
+					fill = s.Palette.Accent.Alpha(0.42)
+					border = s.Palette.Text
+				}
+				p.Fill(rect, fill, 4)
+				p.Border(rect, border, 1.5, 4)
 				name := p.ShapeText(clip.ID, s.FontSize(10), 0)
 				p.Text(name, left+6, y+29, s.Palette.Text)
 			}
@@ -136,6 +148,13 @@ func View(state *State, options Options) ui.Element {
 			if ev.Button != 0 { return }
 			g, err := interaction.Begin(state.Document.Peek(), state.Viewport.Peek(), layout, float64(ev.X), float64(ev.Y))
 			if err != nil || g.Mode == interaction.ModeIdle { return }
+			if g.ClipID != "" {
+				ref := editing.ClipRef{TrackID: g.TrackID, ClipID: g.ClipID}
+				if selected, selectErr := state.Selection.Peek().Select(state.Document.Peek(), ref); selectErr == nil {
+					state.Selection.Set(selected)
+					if options.OnSelectionChange != nil { options.OnSelectionChange(selected) }
+				}
+			}
 			gesture, dragging = &g, true
 		case ui.PointerMove:
 			if !dragging || gesture == nil { return }
@@ -171,6 +190,7 @@ func View(state *State, options Options) ui.Element {
 		state.Document.Get()
 		state.Viewport.Get()
 		state.Playhead.Get()
+		state.Selection.Get()
 		el.Repaint()
 	})
 	return el
