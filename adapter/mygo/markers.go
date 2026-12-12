@@ -3,6 +3,7 @@ package mygo
 import (
 	"fmt"
 
+	"github.com/liuhengloveyou/gotimeline/engine"
 	"github.com/liuhengloveyou/gotimeline/timeline"
 )
 
@@ -21,7 +22,7 @@ type markerDragState struct {
 	Preview timeline.Time
 }
 
-func hitTimelineMarker(doc timeline.Document, viewportX float64, viewport interface{ XAt(timeline.Time)(float64,error) }) (*markerDragState,bool) {
+func hitTimelineMarker(doc timeline.Document, viewportX float64, viewport engine.Viewport) (*markerDragState,bool) {
 	const radius=7.0
 	var best *markerDragState
 	bestDistance:=radius+1
