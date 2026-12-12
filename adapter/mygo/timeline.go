@@ -23,8 +23,26 @@ type State struct {
 	WaveformWidth *ui.Signal[float32]
 	Playhead *ui.Signal[timeline.Time]
 	Selection *ui.Store[editing.Selection]
+	LoopRegion *ui.Signal[timeline.TimeRange]
+	LoopEnabled *ui.Signal[bool]
 	history   *editing.History
 	hitIndex *engine.HitIndex
+}
+
+type loopRegionDragMode uint8
+const (
+	loopRegionCreate loopRegionDragMode = iota + 1
+	loopRegionResizeStart
+	loopRegionResizeEnd
+	loopRegionMove
+)
+
+type loopRegionDragState struct {
+	Mode loopRegionDragMode
+	Anchor timeline.Time
+	Original timeline.TimeRange
+	Preview timeline.TimeRange
+	HasOriginal bool
 }
 
 func NewState(doc timeline.Document, viewport engine.Viewport) *State {
@@ -39,6 +57,8 @@ func NewState(doc timeline.Document, viewport engine.Viewport) *State {
 		WaveformWidth: ui.NewSignal(float32(0)),
 		Playhead: ui.NewSignal(timeline.Time(0)),
 		Selection: ui.NewStore(editing.Selection{}),
+		LoopRegion: ui.NewSignal(timeline.TimeRange{}),
+		LoopEnabled: ui.NewSignal(false),
 		history: history,
 	}
 }
@@ -117,6 +137,8 @@ type Options struct {
 	OnPlayheadChange func(timeline.Time)
 	OnDocumentChange func(timeline.Document)
 	OnSelectionChange func(editing.Selection)
+	OnLoopRegionChange func(timeline.TimeRange)
+	OnLoopEnabledChange func(bool)
 	OnPlayPause func()
 	WaveformProvider waveform.Provider
 }
@@ -159,6 +181,7 @@ func View(state *State, options Options) ui.Element {
 	var selectedMarkerID string
 	var trackReorder *trackReorderDragState
 	var trackResize *trackResizeDragState
+	var loopRegionDrag *loopRegionDragState
 
 	var waveforms *ui.Async[[]ClipWaveform]
 	if options.WaveformProvider != nil {
@@ -197,6 +220,26 @@ func View(state *State, options Options) ui.Element {
 		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: rulerHeight}, s.Palette.Surface, 0)
 		p.Line(r.X+headerWidth, r.Y+rulerHeight, r.X+r.W, r.Y+rulerHeight, 1, s.Palette.Border)
 		p.Line(r.X+headerWidth, r.Y, r.X+headerWidth, r.Y+r.H, 1, s.Palette.Border)
+
+		region := state.LoopRegion.Peek()
+		if loopRegionDrag != nil { region = loopRegionDrag.Preview }
+		if region.Valid() {
+			x0, e0 := viewport.XAt(region.Start)
+			x1, e1 := viewport.XAt(region.End)
+			if e0 == nil && e1 == nil {
+				left := r.X+headerWidth+float32(x0)
+				right := r.X+headerWidth+float32(x1)
+				if right > r.X+headerWidth && left < r.X+r.W {
+					left = max(left,r.X+headerWidth)
+					right = min(right,r.X+r.W)
+					p.Fill(ui.Rect{X:left,Y:r.Y,W:right-left,H:rulerHeight},s.Palette.Accent.Alpha(0.18),0)
+					p.Line(r.X+headerWidth+float32(x0),r.Y,r.X+headerWidth+float32(x0),r.Y+r.H,1.5,s.Palette.Accent)
+					p.Line(r.X+headerWidth+float32(x1),r.Y,r.X+headerWidth+float32(x1),r.Y+r.H,1.5,s.Palette.Accent)
+					p.Fill(ui.Rect{X:r.X+headerWidth+float32(x0)-3,Y:r.Y,W:6,H:rulerHeight},s.Palette.Accent,2)
+					p.Fill(ui.Rect{X:r.X+headerWidth+float32(x1)-3,Y:r.Y,W:6,H:rulerHeight},s.Palette.Accent,2)
+				}
+			}
+		}
 
 		step := tickStep(viewport.PixelsPerSecond)
 		if first, err := viewport.TimeAt(0); err == nil {
@@ -387,7 +430,32 @@ func View(state *State, options Options) ui.Element {
 			automationPointSelection = nil
 			selectedMarkerID = ""
 			doc := state.Document.Peek()
-			if ev.Y>=rulerHeight {
+			if ev.X >= headerWidth && ev.Y <= rulerHeight {
+				viewport := state.Viewport.Peek()
+				at, timeErr := viewport.TimeAt(float64(ev.X-headerWidth))
+				if timeErr == nil {
+					if at < 0 { at = 0 }
+					current := state.LoopRegion.Peek()
+					mode := loopRegionDragMode(0)
+					if current.Valid() {
+						x0, e0 := viewport.XAt(current.Start)
+						x1, e1 := viewport.XAt(current.End)
+						x := float64(ev.X-headerWidth)
+						if e0 == nil && math.Abs(x-x0) <= 7 { mode = loopRegionResizeStart
+						} else if e1 == nil && math.Abs(x-x1) <= 7 { mode = loopRegionResizeEnd
+						} else if ev.Mods&ui.Shift != 0 && e0 == nil && e1 == nil && x > x0 && x < x1 { mode = loopRegionMove }
+					}
+					if mode == 0 && ev.Mods&ui.Shift != 0 { mode = loopRegionCreate }
+					if mode != 0 {
+						drag := &loopRegionDragState{Mode:mode,Anchor:at,Original:current,Preview:current,HasOriginal:current.Valid()}
+						if mode == loopRegionCreate { drag.Preview = timeline.TimeRange{Start:at,End:at+1} }
+						loopRegionDrag = drag
+						dragging = true
+						gesture = nil
+						el.Repaint()
+						return
+					}
+				}
 			}
 			if ev.X < headerWidth {
 				if ev.Y < rulerHeight {
@@ -595,6 +663,30 @@ func View(state *State, options Options) ui.Element {
 			}
 			gesture, dragging = &g, true
 		case ui.PointerMove:
+			if loopRegionDrag != nil {
+				at, err := state.Viewport.Peek().TimeAt(float64(ev.X-headerWidth))
+				if err == nil {
+					if at < 0 { at = 0 }
+					drag := loopRegionDrag
+					switch drag.Mode {
+					case loopRegionCreate:
+						if at < drag.Anchor { drag.Preview = timeline.TimeRange{Start:at,End:drag.Anchor} } else { drag.Preview = timeline.TimeRange{Start:drag.Anchor,End:at} }
+					case loopRegionResizeStart:
+						if at < drag.Preview.End { drag.Preview.Start = at }
+					case loopRegionResizeEnd:
+						if at > drag.Preview.Start { drag.Preview.End = at }
+					case loopRegionMove:
+						delta := at-drag.Anchor
+						length := drag.Original.End-drag.Original.Start
+						start := drag.Original.Start+delta
+						if start < 0 { start = 0 }
+						drag.Preview = timeline.TimeRange{Start:start,End:start+length}
+					}
+					if !drag.Preview.Valid() && drag.Preview.Start < timeline.Time(math.MaxInt64) { drag.Preview.End = drag.Preview.Start+1 }
+				}
+				el.Repaint()
+				return
+			}
 			if marqueeActive {
 				marqueeCurrentX, marqueeCurrentY = ev.X-headerWidth, ev.Y
 				if math.Abs(float64(marqueeCurrentX-marqueeStartX)) >= 3 || math.Abs(float64(marqueeCurrentY-marqueeStartY)) >= 3 {
@@ -655,6 +747,21 @@ func View(state *State, options Options) ui.Element {
 			if err := gesture.Update(state.Viewport.Peek(), float64(ev.X-headerWidth), candidates, tolerance); err != nil { return }
 			el.Repaint()
 		case ui.PointerRelease:
+			if loopRegionDrag != nil {
+				drag := loopRegionDrag
+				loopRegionDrag = nil
+				dragging = false
+				if drag.Preview.Valid() {
+					state.LoopRegion.Set(drag.Preview)
+					if options.OnLoopRegionChange != nil { options.OnLoopRegionChange(drag.Preview) }
+				} else if drag.HasOriginal {
+					state.LoopRegion.Set(drag.Original)
+				} else {
+					state.LoopRegion.Set(timeline.TimeRange{})
+				}
+				el.Repaint()
+				return
+			}
 			if marqueeActive {
 				if marqueeMoved {
 					doc := state.Document.Peek()
@@ -796,6 +903,10 @@ func View(state *State, options Options) ui.Element {
 			gesture, dragging = nil, false
 			el.Repaint()
 		case ui.PointerCancel:
+			if loopRegionDrag != nil {
+				if loopRegionDrag.HasOriginal { state.LoopRegion.Set(loopRegionDrag.Original) } else { state.LoopRegion.Set(timeline.TimeRange{}) }
+				loopRegionDrag = nil
+			}
 			trackResize = nil
 			trackReorder = nil
 			markerDrag = nil
@@ -897,6 +1008,19 @@ func View(state *State, options Options) ui.Element {
 	nudgeRightLarge := func() { nudgeSelected(timeline.Second) }
 	playPause := func() {
 		if options.OnPlayPause!=nil { options.OnPlayPause() }
+	}
+	toggleLoop := func() {
+		if !state.LoopRegion.Peek().Valid() { return }
+		next := !state.LoopEnabled.Peek()
+		state.LoopEnabled.Set(next)
+		if options.OnLoopEnabledChange != nil { options.OnLoopEnabledChange(next) }
+	}
+	clearLoopRegion := func() {
+		state.LoopRegion.Set(timeline.TimeRange{})
+		state.LoopEnabled.Set(false)
+		if options.OnLoopRegionChange != nil { options.OnLoopRegionChange(timeline.TimeRange{}) }
+		if options.OnLoopEnabledChange != nil { options.OnLoopEnabledChange(false) }
+		el.Repaint()
 	}
 	addMarkerAtPlayhead := func() {
 		doc:=state.Document.Peek()
@@ -1013,6 +1137,8 @@ func View(state *State, options Options) ui.Element {
 		OnShortcut(ui.Shift, ui.KeyLeft, nudgeLeftLarge).
 		OnShortcut(ui.Shift, ui.KeyRight, nudgeRightLarge).
 		OnShortcut(0, ui.KeySpace, playPause).
+		OnShortcut(0, ui.KeyL, toggleLoop).
+		OnShortcut(ui.Cmd|ui.Shift, ui.KeyL, clearLoopRegion).
 		OnShortcut(ui.Cmd, ui.KeyB, splitSelectedAtPlayhead).
 		OnShortcut(ui.Cmd, ui.KeyC, copySelected).
 		OnShortcut(ui.Cmd|ui.Shift, ui.KeyF, fitSelection).
@@ -1033,6 +1159,8 @@ func View(state *State, options Options) ui.Element {
 		state.TrackScroll.Get()
 		state.Playhead.Get()
 		state.Selection.Get()
+		state.LoopRegion.Get()
+		state.LoopEnabled.Get()
 		if waveforms != nil { waveforms.Get() }
 		el.Repaint()
 	})
