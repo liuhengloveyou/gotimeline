@@ -48,6 +48,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] UI-integrated pointer-anchored zoom, horizontal pan, vertical track scrolling, and touchpad/wheel navigation
 - [x] UI-integrated Select All, Escape, 10 ms/1 s keyboard nudge, split, delete/ripple, copy/paste, duplicate, marker, loop-region, and Undo/Redo shortcuts; Space delegates transport to host
 - [x] Ruler loop region with Shift-drag creation, boundary resize, region move, preview/commit/cancel, host callbacks, and loop toggle intent
+- [x] Atomic clip timing command for start/source-in/source-out/rational rate, plus clip mute and track rename commands
 - [ ] Configurable keyboard command map and track/clip context menus
 - [ ] Complete runnable audio-editor example
 
