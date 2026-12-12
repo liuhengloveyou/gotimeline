@@ -41,7 +41,7 @@ The root module has no third-party dependencies. The MyGo adapter is isolated in
 ## Current implementation
 
 - Document, media, track, clip, nanosecond time, and rational playback-rate model
-- Viewport coordinate transforms, pan, pointer-anchored zoom, fit range, and immutable interval-tree clip hit testing (cached until document edits; 10k-clip query/build benchmarks)
+- Viewport coordinate transforms, pan, pointer-anchored zoom, fit range, and immutable interval-tree clip hit testing plus visible-range clip culling (cached until document edits; 10k-clip query/build benchmarks)
 - Clip move, edge trim, atomic selected-group left/right trim, split at playhead with Cmd+B, atomic multi-clip delete, atomic multi-clip move, and atomic multi-clip duplicate, multi-track clipboard copy/cut/paste
 - Single, additive, toggle, range, select-all, and time-region selection models
 - Snapping and bounded snapshot undo/redo history
