@@ -47,10 +47,10 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 
 ## Phase 4 — Waveform and track editing
 
-- [ ] Peak provider interface
-- [ ] Multiresolution min/max peak data and channel layout
-- [ ] Visible-range waveform rendering
-- [ ] Async loading, cancellation, cache, and invalidation
+- [x] Context-aware peak provider contract with sample-range requests
+- [x] Multiresolution min/max peak pyramid with per-channel data and LOD selection
+- [ ] Visible-range waveform rendering in MyGo
+- [ ] Async request orchestration, cancellation across queued work, cache, and invalidation
 - [ ] Track mute/solo/volume/pan/lock/visibility controls
 - [ ] Clip fade handles, gain, and automation envelopes
 - [ ] Exact numeric property editing
