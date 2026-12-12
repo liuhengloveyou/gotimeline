@@ -125,6 +125,7 @@ func drawClipWaveform(
 	sampleRate uint32,
 	block waveform.Block,
 	rect ui.Rect,
+	contentOriginX float32,
 	color style.Color,
 ) {
 	if sampleRate == 0 || block.SamplesPerPeak == 0 || len(block.Channels) == 0 {
@@ -156,7 +157,7 @@ func drawClipWaveform(
 			if err != nil || math.IsNaN(x) || math.IsInf(x, 0) {
 				continue
 			}
-			px := rect.X + float32(x)
+			px := contentOriginX + float32(x)
 			if px < rect.X || px > rect.X+rect.W {
 				continue
 			}
@@ -167,4 +168,13 @@ func drawClipWaveform(
 			p.Line(px, y0, px, y1, 1, color)
 		}
 	}
+}
+
+func mediaByID(doc timeline.Document, id string) (timeline.Media, bool) {
+	for _, media := range doc.Media {
+		if media.ID == id {
+			return media, true
+		}
+	}
+	return timeline.Media{}, false
 }
