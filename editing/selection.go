@@ -77,6 +77,7 @@ func (s Selection) SelectRange(doc timeline.Document, from, to ClipRef) (Selecti
 	flat := make([]ClipRef, 0)
 	fromIndex, toIndex := -1, -1
 	for _, track := range doc.Tracks {
+		if track.Hidden { continue }
 		for _, clip := range track.Clips {
 			ref := ClipRef{TrackID: track.ID, ClipID: clip.ID}
 			if ref == from { fromIndex = len(flat) }
