@@ -12,7 +12,6 @@ type HitLayout struct {
 	RulerHeight   float64
 	TrackHeight   float64
 	TrackHeights []float64
-	TrackHeights []float64
 	ClipTop       float64
 	ClipHeight    float64
 	EdgeTolerance float64
