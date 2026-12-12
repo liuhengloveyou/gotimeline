@@ -88,3 +88,19 @@ func TestClipGainAtWithoutEnvelopeUsesBaseGain(t *testing.T) {
 	if err!=nil { t.Fatal(err) }
 	if got!=0.75 { t.Fatalf("GainAt()=%v want 0.75",got) }
 }
+
+func TestClipGainAtHoldChangesAtNextPoint(t *testing.T) {
+	clip:=Clip{
+		SourceIn:0,SourceOut:2*Second,Rate:NormalRate(),Gain:1,
+		GainEnvelope:[]AutomationPoint{
+			{Offset:0,Value:0.25,Curve:AutomationHold},
+			{Offset:Second,Value:0.75,Curve:AutomationLinear},
+			{Offset:2*Second,Value:1,Curve:AutomationLinear},
+		},
+	}
+	before,err:=clip.GainAt(Second-Nanosecond)
+	if err!=nil { t.Fatal(err) }
+	at,err:=clip.GainAt(Second)
+	if err!=nil { t.Fatal(err) }
+	if before!=0.25 || at!=0.75 { t.Fatalf("hold boundary values before=%v at=%v",before,at) }
+}
