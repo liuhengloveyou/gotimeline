@@ -1,6 +1,7 @@
 # MyGo Native UI adapter investigation
 
 **Reviewed:** 2026-12-12  
+**Pinned adapter dependency:** MyGo v1.0.0-beta.6 (matches the host application's current toolchain)  
 **Upstream:** https://github.com/egoist/mygo  
 **Documentation reviewed:** Native UI, custom widgets, input, drawing.
 
