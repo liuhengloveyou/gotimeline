@@ -140,6 +140,7 @@ func View(state *State, options Options) ui.Element {
 	marqueeMoved := false
 	var marqueeStartX, marqueeStartY, marqueeCurrentX, marqueeCurrentY float32
 	var surfaceWidth, surfaceHeight float32
+	var clipboard *editing.Clipboard
 
 	var waveforms *ui.Async[[]ClipWaveform]
 	if options.WaveformProvider != nil {
@@ -674,6 +675,34 @@ func View(state *State, options Options) ui.Element {
 		return true
 	})
 
+	copySelected := func() {
+		selection:=state.Selection.Peek()
+		if len(selection.Clips)==0 { return }
+		copied,err:=editing.CopyClips(state.Document.Peek(),selection.Clips)
+		if err==nil { clipboard=&copied }
+	}
+	cutSelected := func() {
+		selection:=state.Selection.Peek()
+		if len(selection.Clips)==0 { return }
+		updated,copied,err:=editing.CutClips(state.Document.Peek(),selection.Clips)
+		if err!=nil || state.CommitDocument(updated)!=nil { return }
+		clipboard=&copied
+		setSelection(state,options,editing.Selection{})
+		if options.OnDocumentChange!=nil { options.OnDocumentChange(updated) }
+		el.Repaint()
+	}
+	pasteClipboard := func() {
+		if clipboard==nil { return }
+		updated,refs,err:=pasteTimelineClipboard(state.Document.Peek(),*clipboard,state.Playhead.Peek())
+		if err!=nil || state.CommitDocument(updated)!=nil { return }
+		next:=editing.Selection{}
+		for _,ref:=range refs {
+			if selected,err:=next.Add(updated,ref);err==nil { next=selected }
+		}
+		setSelection(state,options,next)
+		if options.OnDocumentChange!=nil { options.OnDocumentChange(updated) }
+		el.Repaint()
+	}
 	duplicateSelected := func() {
 		automationPointSelection = nil
 		selection := state.Selection.Peek()
@@ -723,7 +752,7 @@ func View(state *State, options Options) ui.Element {
 		}
 	}
 	el = el.
-		OnShortcut(0, ui.KeyBackspace, deleteSelected).
+		OnShortcut(ui.Cmd, ui.KeyC, copySelected).\n\t\tOnShortcut(ui.Cmd, ui.KeyX, cutSelected).\n\t\tOnShortcut(ui.Cmd, ui.KeyV, pasteClipboard).\n\t\tOnShortcut(0, ui.KeyBackspace, deleteSelected).
 		OnShortcut(0, ui.KeyDelete, deleteSelected).\n		OnShortcut(ui.Cmd, ui.KeyD, duplicateSelected).
 		OnShortcut(ui.Cmd, ui.KeyZ, undo).
 		OnShortcut(ui.Cmd|ui.Shift, ui.KeyZ, redo).
