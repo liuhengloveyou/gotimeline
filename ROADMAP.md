@@ -56,7 +56,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [ ] Visible-range waveform rendering in MyGo
 - [x] Bounded async worker queue, request cancellation, and orderly shutdown
 - [x] Per-track mute toggle with document history and host change notification
-- [ ] Track solo/volume/pan/lock/visibility controls
+- [x] Core track-volume editing command with validation and tests
+- [ ] Track solo/pan/lock/visibility controls and native volume UI
 - [ ] Clip fade handles, gain, and automation envelopes
 - [ ] Exact numeric property editing
 
