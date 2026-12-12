@@ -11,6 +11,10 @@ import (
 )
 
 func main() {
+	waveformProvider, err := newDemoWaveformProvider()
+	if err != nil {
+		log.Fatal(err)
+	}
 	doc := timeline.Document{
 		ID: "demo",
 		Media: []timeline.Media{
@@ -38,7 +42,7 @@ func main() {
 				if state == nil {
 					state = timelineui.NewState(doc, engine.Viewport{PixelsPerSecond: 80})
 				}
-				timelineui.View(state, timelineui.Options{})
+				timelineui.View(state, timelineui.Options{WaveformProvider: waveformProvider})
 			}),
 		})
 	})
