@@ -114,6 +114,7 @@ type Clip struct {
 	Muted       bool
 	FadeIn      Time
 	FadeOut     Time
+	GainEnvelope []AutomationPoint
 }
 
 func (c Clip) SourceDuration() Time { return c.SourceOut - c.SourceIn }
