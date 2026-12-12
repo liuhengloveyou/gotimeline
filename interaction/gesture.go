@@ -85,7 +85,7 @@ func Begin(doc timeline.Document, viewport engine.Viewport, layout engine.HitLay
 // pointer starts on one of its selected clips. Trim gestures remain single-clip.
 func BeginSelected(doc timeline.Document, viewport engine.Viewport, layout engine.HitLayout, x, y float64, selection editing.Selection) (Gesture, error) {
 	g, err := Begin(doc, viewport, layout, x, y)
-	if err != nil || g.Mode != ModeMove || len(selection.Clips) < 2 {
+	if err != nil || (g.Mode != ModeMove && g.Mode != ModeTrimStart && g.Mode != ModeTrimEnd) || len(selection.Clips) < 2 {
 		return g, err
 	}
 	primary := editing.ClipRef{TrackID: g.TrackID, ClipID: g.ClipID}
@@ -95,7 +95,7 @@ func BeginSelected(doc timeline.Document, viewport engine.Viewport, layout engin
 	previews := make([]ClipPreview, 0, len(selection.Clips))
 	for _, ref := range selection.Clips {
 		if trackIsLocked(doc, ref.TrackID) {
-			return Gesture{}, errors.New("cannot move a selection containing a locked track")
+			return Gesture{}, errors.New("cannot edit a selection containing a locked track")
 		}
 		clip, ok := findClip(doc, ref.TrackID, ref.ClipID)
 		if !ok { return Gesture{}, errors.New("selection contains a stale clip reference") }
@@ -162,10 +162,32 @@ func (g *Gesture) Update(viewport engine.Viewport, x float64, candidates []engin
 		if at < 0 { at = 0 }
 		if at >= g.OriginalEnd { return errors.New("trim start must remain before clip end") }
 		g.PreviewStart, g.PreviewEnd = at, g.OriginalEnd
+		if len(g.MultiClips)>0 {
+			delta:=new(big.Int).Sub(big.NewInt(int64(at)),big.NewInt(int64(g.OriginalStart)))
+			if !delta.IsInt64() { return errors.New("group trim delta overflows") }
+			g.MoveDelta=timeline.Time(delta.Int64())
+			for i:=range g.MultiClips {
+				preview:=&g.MultiClips[i]
+				preview.Start,err=addTime(preview.OriginalStart,delta)
+				if err!=nil || preview.Start<0 || preview.Start>=preview.OriginalEnd { return errors.New("group trim start would create an invalid clip range") }
+				preview.End=preview.OriginalEnd
+			}
+		}
 	case ModeTrimEnd:
 		if snap, ok := engine.Snap(at, tolerance, candidates); ok { at = snap.Time }
 		if at <= g.OriginalStart { return errors.New("trim end must remain after clip start") }
 		g.PreviewStart, g.PreviewEnd = g.OriginalStart, at
+		if len(g.MultiClips)>0 {
+			delta:=new(big.Int).Sub(big.NewInt(int64(at)),big.NewInt(int64(g.OriginalEnd)))
+			if !delta.IsInt64() { return errors.New("group trim delta overflows") }
+			g.MoveDelta=timeline.Time(delta.Int64())
+			for i:=range g.MultiClips {
+				preview:=&g.MultiClips[i]
+				preview.Start=preview.OriginalStart
+				preview.End,err=addTime(preview.OriginalEnd,delta)
+				if err!=nil || preview.End<=preview.OriginalStart { return errors.New("group trim end would create an invalid clip range") }
+			}
+		}
 	}
 	return nil
 }
@@ -187,9 +209,21 @@ func (g Gesture) Commit(doc timeline.Document) (updated timeline.Document, playh
 			updated, err = editing.MoveClip(doc, g.TrackID, g.ClipID, g.PreviewStart)
 		}
 	case ModeTrimStart:
-		updated, err = editing.TrimClipStart(doc, g.TrackID, g.ClipID, g.PreviewStart)
+		if len(g.MultiClips)>0 {
+			refs:=make([]editing.ClipRef,0,len(g.MultiClips))
+			for _,clip:=range g.MultiClips { refs=append(refs,clip.Ref) }
+			updated,err=editing.TrimClipsStart(doc,refs,g.MoveDelta)
+		} else {
+			updated, err = editing.TrimClipStart(doc, g.TrackID, g.ClipID, g.PreviewStart)
+		}
 	case ModeTrimEnd:
-		updated, err = editing.TrimClipEnd(doc, g.TrackID, g.ClipID, g.PreviewEnd)
+		if len(g.MultiClips)>0 {
+			refs:=make([]editing.ClipRef,0,len(g.MultiClips))
+			for _,clip:=range g.MultiClips { refs=append(refs,clip.Ref) }
+			updated,err=editing.TrimClipsEnd(doc,refs,g.MoveDelta)
+		} else {
+			updated, err = editing.TrimClipEnd(doc, g.TrackID, g.ClipID, g.PreviewEnd)
+		}
 	default:
 		err = errors.New("unknown gesture mode")
 	}
