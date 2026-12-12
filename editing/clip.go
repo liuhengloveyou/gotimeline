@@ -26,6 +26,35 @@ func MoveClip(doc timeline.Document, trackID, clipID string, newStart timeline.T
 // TrimClipEnd returns an edited copy with the clip's right edge moved to newEnd.
 // The source out-point is quantized to the nearest nanosecond using the clip's
 // rational playback rate; the resulting end can therefore differ by <1 ns.
+// TrimClipStart returns an edited copy with the clip's left edge moved to newStart.
+// The source in-point moves by the corresponding amount at the clip's playback
+// rate; the right edge remains fixed within one nanosecond of quantization.
+func TrimClipStart(doc timeline.Document, trackID, clipID string, newStart timeline.Time) (timeline.Document, error) {
+	out := cloneDocument(doc)
+	track, clip, err := findClip(&out, trackID, clipID)
+	if err != nil { return timeline.Document{}, err }
+	if track.Locked { return timeline.Document{}, fmt.Errorf("track %q is locked", trackID) }
+	if newStart < 0 { return timeline.Document{}, errors.New("clip start cannot be negative") }
+	oldEnd, err := clip.End()
+	if err != nil { return timeline.Document{}, err }
+	if newStart >= oldEnd { return timeline.Document{}, errors.New("trim would remove the entire clip") }
+	if err := clip.Rate.Validate(); err != nil { return timeline.Document{}, err }
+
+	delta := int64(newStart - clip.Start)
+	n := new(big.Int).Mul(big.NewInt(delta), new(big.Int).SetUint64(uint64(clip.Rate.Numerator)))
+	d := new(big.Int).SetUint64(uint64(clip.Rate.Denominator))
+	sourceDelta := roundQuotient(n, d)
+	sourceIn := new(big.Int).Add(big.NewInt(int64(clip.SourceIn)), sourceDelta)
+	if !sourceIn.IsInt64() || sourceIn.Sign() < 0 || sourceIn.Cmp(big.NewInt(int64(clip.SourceOut))) >= 0 {
+		return timeline.Document{}, errors.New("trim produces an invalid source in-point")
+	}
+	clip.Start = newStart
+	clip.SourceIn = timeline.Time(sourceIn.Int64())
+	if err := out.Validate(); err != nil { return timeline.Document{}, err }
+	if err := validateTrackOverlap(*track); err != nil { return timeline.Document{}, err }
+	return out, nil
+}
+
 func TrimClipEnd(doc timeline.Document, trackID, clipID string, newEnd timeline.Time) (timeline.Document, error) {
 	out := cloneDocument(doc)
 	track, clip, err := findClip(&out, trackID, clipID)
@@ -52,7 +81,10 @@ func TrimClipEnd(doc timeline.Document, trackID, clipID string, newEnd timeline.
 func roundQuotient(n, d *big.Int) *big.Int {
 	q, r := new(big.Int), new(big.Int)
 	q.QuoRem(n, d, r)
-	if new(big.Int).Lsh(r, 1).Cmp(d) >= 0 { q.Add(q, big.NewInt(1)) }
+	absR := new(big.Int).Abs(new(big.Int).Set(r))
+	if new(big.Int).Lsh(absR, 1).Cmp(d) >= 0 {
+		if n.Sign() < 0 { q.Sub(q, big.NewInt(1)) } else { q.Add(q, big.NewInt(1)) }
+	}
 	return q
 }
 
