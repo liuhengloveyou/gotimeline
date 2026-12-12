@@ -3,6 +3,7 @@ package mygo
 import (
 	"math"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/liuhengloveyou/gotimeline/engine"
 	"github.com/liuhengloveyou/gotimeline/timeline"
@@ -99,7 +100,7 @@ func updateFadePreview(drag *fadeDragState, doc timeline.Document, viewport engi
 	}
 }
 
-func drawClipFades(p *ui.Painter, viewport engine.Viewport, start, end, fadeIn, fadeOut timeline.Time, rect ui.Rect, bodyX float32, color ui.Color) {
+func drawClipFades(p *ui.Painter, viewport engine.Viewport, start, end, fadeIn, fadeOut timeline.Time, rect ui.Rect, bodyX float32, color style.Color) {
 	if fadeIn > 0 {
 		fadeEnd, err := viewport.XAt(start + fadeIn)
 		if err == nil {
