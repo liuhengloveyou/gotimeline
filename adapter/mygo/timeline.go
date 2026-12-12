@@ -62,6 +62,9 @@ func View(state *State, options Options) ui.Element {
 
 	var gesture *interaction.Gesture
 	dragging := false
+	marqueeActive := false
+	marqueeMoved := false
+	var marqueeStartX, marqueeStartY, marqueeCurrentX, marqueeCurrentY float32
 
 	el := ui.Box().
 		Style(s.Width(s.Fill), s.Height(260), s.Background(s.Palette.Surface)).
@@ -135,6 +138,16 @@ func View(state *State, options Options) ui.Element {
 			}
 		}
 
+		if marqueeActive && marqueeMoved {
+			left := min(marqueeStartX, marqueeCurrentX)
+			top := min(marqueeStartY, marqueeCurrentY)
+			width := float32(math.Abs(float64(marqueeCurrentX - marqueeStartX)))
+			height := float32(math.Abs(float64(marqueeCurrentY - marqueeStartY)))
+			selectionRect := ui.Rect{X: r.X + left, Y: r.Y + top, W: width, H: height}
+			p.Fill(selectionRect, s.Palette.Accent.Alpha(0.14), 2)
+			p.Border(selectionRect, s.Palette.Accent, 1, 2)
+		}
+
 		px, err := viewport.XAt(playhead)
 		if err == nil && px >= 0 && px <= float64(r.W) {
 			x := r.X + float32(px)
@@ -152,7 +165,11 @@ func View(state *State, options Options) ui.Element {
 			if err != nil { return }
 			if g.ClipID == "" {
 				if g.Mode == interaction.ModeIdle && ev.Y >= float32(layout.RulerHeight) {
-					setSelection(state, options, editing.Selection{})
+					marqueeActive, marqueeMoved = true, false
+					marqueeStartX, marqueeStartY = ev.X, ev.Y
+					marqueeCurrentX, marqueeCurrentY = ev.X, ev.Y
+					gesture, dragging = nil, true
+					return
 				}
 				if g.Mode == interaction.ModeIdle { return }
 			} else {
@@ -183,6 +200,14 @@ func View(state *State, options Options) ui.Element {
 			}
 			gesture, dragging = &g, true
 		case ui.PointerMove:
+			if marqueeActive {
+				marqueeCurrentX, marqueeCurrentY = ev.X, ev.Y
+				if math.Abs(float64(marqueeCurrentX-marqueeStartX)) >= 3 || math.Abs(float64(marqueeCurrentY-marqueeStartY)) >= 3 {
+					marqueeMoved = true
+				}
+				el.Repaint()
+				return
+			}
 			if !dragging || gesture == nil { return }
 			candidates := snapCandidates(state.Document.Peek(), state.Playhead.Peek(), gesture)
 			snapPixels := options.SnapPixels
@@ -192,6 +217,38 @@ func View(state *State, options Options) ui.Element {
 			if err := gesture.Update(state.Viewport.Peek(), float64(ev.X), candidates, tolerance); err != nil { return }
 			el.Repaint()
 		case ui.PointerRelease:
+			if marqueeActive {
+				if marqueeMoved {
+					doc := state.Document.Peek()
+					viewport := state.Viewport.Peek()
+					left := min(marqueeStartX, marqueeCurrentX)
+					right := max(marqueeStartX, marqueeCurrentX)
+					top := min(marqueeStartY, marqueeCurrentY)
+					bottom := max(marqueeStartY, marqueeCurrentY)
+					startTime, startErr := viewport.TimeAt(float64(left))
+					endTime, endErr := viewport.TimeAt(float64(right))
+					if startErr == nil && endErr == nil {
+						if startTime < 0 { startTime = 0 }
+						if endTime < 0 { endTime = 0 }
+						firstTrack := int(math.Floor((float64(top)-layout.RulerHeight)/layout.TrackHeight))
+						lastTrack := int(math.Floor((float64(bottom)-layout.RulerHeight)/layout.TrackHeight))
+						if firstTrack < 0 { firstTrack = 0 }
+						if lastTrack >= len(doc.Tracks) { lastTrack = len(doc.Tracks)-1 }
+						trackIDs := make([]string, 0)
+						for i := firstTrack; i <= lastTrack && i < len(doc.Tracks); i++ {
+							if i >= 0 { trackIDs = append(trackIDs, doc.Tracks[i].ID) }
+						}
+						if selected, err := (editing.Selection{}).SelectInRegion(doc, startTime, endTime, trackIDs); err == nil {
+							setSelection(state, options, selected)
+						}
+					}
+				} else {
+					setSelection(state, options, editing.Selection{})
+				}
+				marqueeActive, marqueeMoved, dragging = false, false, false
+				el.Repaint()
+				return
+			}
 			if !dragging || gesture == nil { return }
 			updated, playhead, hasPlayhead, err := gesture.Commit(state.Document.Peek())
 			if err == nil {
@@ -209,6 +266,7 @@ func View(state *State, options Options) ui.Element {
 			el.Repaint()
 		case ui.PointerCancel:
 			gesture, dragging = nil, false
+			marqueeActive, marqueeMoved = false, false
 			el.Repaint()
 		}
 	})
