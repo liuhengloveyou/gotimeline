@@ -20,6 +20,18 @@ const (
 	ModeTrimEnd
 )
 
+// ClipPreview is the immutable-origin preview for one member of a group move.
+type ClipPreview struct {
+	Ref ClipRef
+	OriginalStart timeline.Time
+	OriginalEnd timeline.Time
+	Start timeline.Time
+	End timeline.Time
+}
+
+// ClipRef aliases the editing package reference for convenient interaction APIs.
+type ClipRef = editing.ClipRef
+
 // Gesture is one pointer gesture. Begin captures its anchor and original clip
 // bounds; Update changes only the preview; Commit applies one atomic edit.
 type Gesture struct {
@@ -32,6 +44,8 @@ type Gesture struct {
 	PreviewStart timeline.Time
 	PreviewEnd timeline.Time
 	Playhead timeline.Time
+	MoveDelta timeline.Time
+	MultiClips []ClipPreview
 }
 
 // Begin identifies the operation at the pointer-down location.
@@ -40,7 +54,7 @@ func Begin(doc timeline.Document, viewport engine.Viewport, layout engine.HitLay
 	if err != nil { return Gesture{}, err }
 	at, err := viewport.TimeAt(x)
 	if err != nil { return Gesture{}, err }
-	g := Gesture{Mode:ModeIdle, Playhead:at}
+	g := Gesture{Mode: ModeIdle, Playhead: at}
 	switch hit.Kind {
 	case engine.HitRuler:
 		g.Mode = ModeScrub
@@ -60,6 +74,42 @@ func Begin(doc timeline.Document, viewport engine.Viewport, layout engine.HitLay
 		}
 	}
 	return g, nil
+}
+
+// BeginSelected extends a move gesture to the current multi-selection when the
+// pointer starts on one of its selected clips. Trim gestures remain single-clip.
+func BeginSelected(doc timeline.Document, viewport engine.Viewport, layout engine.HitLayout, x, y float64, selection editing.Selection) (Gesture, error) {
+	g, err := Begin(doc, viewport, layout, x, y)
+	if err != nil || g.Mode != ModeMove || len(selection.Clips) < 2 {
+		return g, err
+	}
+	primary := editing.ClipRef{TrackID: g.TrackID, ClipID: g.ClipID}
+	if !selection.Contains(primary) {
+		return g, nil
+	}
+	previews := make([]ClipPreview, 0, len(selection.Clips))
+	for _, ref := range selection.Clips {
+		clip, ok := findClip(doc, ref.TrackID, ref.ClipID)
+		if !ok { return Gesture{}, errors.New("selection contains a stale clip reference") }
+		end, err := clip.End()
+		if err != nil { return Gesture{}, err }
+		previews = append(previews, ClipPreview{Ref: ref, OriginalStart: clip.Start, OriginalEnd: end, Start: clip.Start, End: end})
+	}
+	g.MultiClips = previews
+	return g, nil
+}
+
+// PreviewFor returns the current timeline bounds for a clip in this gesture.
+func (g Gesture) PreviewFor(trackID, clipID string) (start, end timeline.Time, ok bool) {
+	for _, clip := range g.MultiClips {
+		if clip.Ref.TrackID == trackID && clip.Ref.ClipID == clipID {
+			return clip.Start, clip.End, true
+		}
+	}
+	if g.TrackID == trackID && g.ClipID == clipID && g.Mode != ModeIdle {
+		return g.PreviewStart, g.PreviewEnd, true
+	}
+	return 0, 0, false
 }
 
 // Update recalculates a preview from the original gesture anchor. Candidates
@@ -83,9 +133,22 @@ func (g *Gesture) Update(viewport engine.Viewport, x float64, candidates []engin
 			start = snap.Time
 		}
 		shift := new(big.Int).Sub(big.NewInt(int64(start)), big.NewInt(int64(g.OriginalStart)))
+		if !shift.IsInt64() { return errors.New("move delta overflows int64") }
+		g.MoveDelta = timeline.Time(shift.Int64())
 		end, err := addTime(g.OriginalEnd, shift)
 		if err != nil { return err }
 		g.PreviewStart, g.PreviewEnd = start, end
+		if len(g.MultiClips) > 0 {
+			for i := range g.MultiClips {
+				preview := &g.MultiClips[i]
+				preview.Start, err = addTime(preview.OriginalStart, shift)
+				if err != nil || preview.Start < 0 {
+					return errors.New("group move would place a clip before timeline zero or overflow")
+				}
+				preview.End, err = addTime(preview.OriginalEnd, shift)
+				if err != nil { return err }
+			}
+		}
 	case ModeTrimStart:
 		if snap, ok := engine.Snap(at, tolerance, candidates); ok { at = snap.Time }
 		if at < 0 { at = 0 }
@@ -108,7 +171,13 @@ func (g Gesture) Commit(doc timeline.Document) (updated timeline.Document, playh
 	case ModeScrub:
 		return doc, g.Playhead, true, nil
 	case ModeMove:
-		updated, err = editing.MoveClip(doc, g.TrackID, g.ClipID, g.PreviewStart)
+		if len(g.MultiClips) > 0 {
+			refs := make([]editing.ClipRef, 0, len(g.MultiClips))
+			for _, clip := range g.MultiClips { refs = append(refs, clip.Ref) }
+			updated, err = editing.MoveClips(doc, refs, g.MoveDelta)
+		} else {
+			updated, err = editing.MoveClip(doc, g.TrackID, g.ClipID, g.PreviewStart)
+		}
 	case ModeTrimStart:
 		updated, err = editing.TrimClipStart(doc, g.TrackID, g.ClipID, g.PreviewStart)
 	case ModeTrimEnd:
