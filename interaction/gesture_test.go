@@ -58,3 +58,39 @@ func TestBeginKeepsLockedClipSelectableButIdle(t *testing.T) {
 		t.Fatalf("locked clip gesture = %+v, want selectable idle gesture", g)
 	}
 }
+
+func TestSelectedGroupTrimStartPreviewsAndCommitsAtomically(t *testing.T) {
+	doc:=gestureDocument()
+	doc.Tracks=append(doc.Tracks,timeline.Track{ID:"track-2",Kind:timeline.TrackAudio,Volume:1,Clips:[]timeline.Clip{
+		{ID:"clip-2",MediaID:"media",Start:8*timeline.Second,SourceIn:0,SourceOut:4*timeline.Second,Rate:timeline.NormalRate(),Gain:1},
+	}})
+	selection:=editing.Selection{Clips:[]editing.ClipRef{{TrackID:"track",ClipID:"clip"},{TrackID:"track-2",ClipID:"clip-2"}}}
+	vp:=engine.Viewport{PixelsPerSecond:100}
+	layout:=engine.HitLayout{RulerHeight:24,TrackHeight:60,ClipTop:12,ClipHeight:32,EdgeTolerance:4}
+	g,err:=BeginSelected(doc,vp,layout,201,45,selection)
+	if err!=nil { t.Fatal(err) }
+	if g.Mode!=ModeTrimStart || len(g.MultiClips)!=2 { t.Fatalf("group trim gesture = %+v",g) }
+	if err:=g.Update(vp,301,nil,0);err!=nil { t.Fatal(err) }
+	if g.MultiClips[0].Start!=3*timeline.Second || g.MultiClips[1].Start!=9*timeline.Second { t.Fatalf("group trim preview = %+v",g.MultiClips) }
+	updated,_,_,err:=g.Commit(doc)
+	if err!=nil { t.Fatal(err) }
+	if updated.Tracks[0].Clips[0].SourceIn!=timeline.Second || updated.Tracks[1].Clips[0].SourceIn!=timeline.Second { t.Fatal("group trim did not update both source in-points") }
+}
+
+func TestSelectedGroupTrimEndPreviewsAndCommitsAtomically(t *testing.T) {
+	doc:=gestureDocument()
+	doc.Tracks=append(doc.Tracks,timeline.Track{ID:"track-2",Kind:timeline.TrackAudio,Volume:1,Clips:[]timeline.Clip{
+		{ID:"clip-2",MediaID:"media",Start:8*timeline.Second,SourceIn:0,SourceOut:4*timeline.Second,Rate:timeline.NormalRate(),Gain:1},
+	}})
+	selection:=editing.Selection{Clips:[]editing.ClipRef{{TrackID:"track",ClipID:"clip"},{TrackID:"track-2",ClipID:"clip-2"}}}
+	vp:=engine.Viewport{PixelsPerSecond:100}
+	layout:=engine.HitLayout{RulerHeight:24,TrackHeight:60,ClipTop:12,ClipHeight:32,EdgeTolerance:4}
+	g,err:=BeginSelected(doc,vp,layout,599,45,selection)
+	if err!=nil { t.Fatal(err) }
+	if g.Mode!=ModeTrimEnd || len(g.MultiClips)!=2 { t.Fatalf("group trim gesture = %+v",g) }
+	if err:=g.Update(vp,499,nil,0);err!=nil { t.Fatal(err) }
+	if g.MultiClips[0].End!=5*timeline.Second || g.MultiClips[1].End!=11*timeline.Second { t.Fatalf("group trim preview = %+v",g.MultiClips) }
+	updated,_,_,err:=g.Commit(doc)
+	if err!=nil { t.Fatal(err) }
+	if updated.Tracks[0].Clips[0].SourceOut!=3*timeline.Second || updated.Tracks[1].Clips[0].SourceOut!=3*timeline.Second { t.Fatal("group trim did not update both source out-points") }
+}
