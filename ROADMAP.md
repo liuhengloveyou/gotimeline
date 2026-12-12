@@ -29,7 +29,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Split clip with contiguous source/timeline ranges and fresh-ID validation
 - [x] Snap candidates and configurable pixel tolerance
 - [x] Bounded document snapshot history, undo/redo, redo-branch invalidation, and no-op suppression
-- [ ] Batch multi-clip trim
+- [x] Atomic batch left/right trim and selected-group trim gestures across tracks
 - [x] Atomic multi-clip duplication with stable caller-provided IDs and native Cmd+D shortcut
 - [x] Multi-track clipboard copy/cut/paste with destination track mapping and native Cmd+C/X/V shortcuts
 - [x] Atomic per-track ripple delete for selected clips; rejects ambiguous overlaps with unselected clips
