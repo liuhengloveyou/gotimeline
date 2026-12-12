@@ -132,6 +132,8 @@ func View(state *State, options Options) ui.Element {
 	var gesture *interaction.Gesture
 	var fadeDrag *fadeDragState
 	var gainDrag *clipGainDragState
+	var automationDrag *automationPointDragState
+	var automationPointSelection *automationPointRef
 	var volumeDrag *trackVolumeDragState
 	dragging := false
 	marqueeActive := false
@@ -263,10 +265,19 @@ func View(state *State, options Options) ui.Element {
 					fadeIn, fadeOut = fadeDrag.PreviewIn, fadeDrag.PreviewOut
 				}
 				drawClipFades(p, viewport, start, end, fadeIn, fadeOut, rect, r.X+headerWidth, s.Palette.Text, selection.Contains(editing.ClipRef{TrackID: track.ID, ClipID: clip.ID}) || (fadeDrag != nil && fadeDrag.TrackID == track.ID && fadeDrag.ClipID == clip.ID))
-				gain := clip.Gain
-				if gainDrag != nil && gainDrag.TrackID == track.ID && gainDrag.ClipID == clip.ID { gain = gainDrag.Preview }
-				if selection.Contains(editing.ClipRef{TrackID: track.ID, ClipID: clip.ID}) || gainDrag != nil && gainDrag.TrackID == track.ID && gainDrag.ClipID == clip.ID {
-					drawClipGain(p, rect, r.X+headerWidth+float32((x0+x1)/2), gain, s.Palette.Warning)
+				points := clip.GainEnvelope
+				if automationDrag != nil && automationDrag.Ref.TrackID == track.ID && automationDrag.Ref.ClipID == clip.ID {
+					points = append([]timeline.AutomationPoint(nil), clip.GainEnvelope...)
+					if automationDrag.Ref.Index >= 0 && automationDrag.Ref.Index < len(points) { points[automationDrag.Ref.Index] = automationDrag.Preview }
+				}
+				if len(points) > 0 && (selection.Contains(editing.ClipRef{TrackID: track.ID, ClipID: clip.ID}) || automationDrag != nil && automationDrag.Ref.TrackID == track.ID && automationDrag.Ref.ClipID == clip.ID) {
+					drawClipGainEnvelope(p, viewport, clip, rect, r.X+headerWidth, points, s.Palette.Warning)
+				} else {
+					gain := clip.Gain
+					if gainDrag != nil && gainDrag.TrackID == track.ID && gainDrag.ClipID == clip.ID { gain = gainDrag.Preview }
+					if selection.Contains(editing.ClipRef{TrackID: track.ID, ClipID: clip.ID}) || gainDrag != nil && gainDrag.TrackID == track.ID && gainDrag.ClipID == clip.ID {
+						drawClipGain(p, rect, r.X+headerWidth+float32((x0+x1)/2), gain, s.Palette.Warning)
+					}
 				}
 
 				if !track.Muted && !clip.Muted && waveforms != nil {
@@ -365,6 +376,51 @@ func View(state *State, options Options) ui.Element {
 				return
 			}
 			pointerX := ev.X - headerWidth
+			if hit, ok := hitAutomationPoint(doc, state.Selection.Peek(), state.Viewport.Peek(), pointerX, ev.Y, state.TrackScroll.Peek(), rulerHeight, trackHeight, clipTop, clipHeight); ok {
+				automationPointSelection = &hit.Ref
+				if ev.Mods&ui.Cmd != 0 && ev.Mods&ui.Shift != 0 {
+					for _, track := range doc.Tracks {
+						if track.ID != hit.Ref.TrackID { continue }
+						for _, clip := range track.Clips {
+							if clip.ID != hit.Ref.ClipID { continue }
+							points := append([]timeline.AutomationPoint(nil), clip.GainEnvelope...)
+							if points[hit.Ref.Index].Curve == timeline.AutomationLinear { points[hit.Ref.Index].Curve = timeline.AutomationHold } else { points[hit.Ref.Index].Curve = timeline.AutomationLinear }
+							if updated, err := editing.SetClipGainEnvelope(doc, track.ID, clip.ID, points); err == nil && state.CommitDocument(updated) == nil {
+								if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+							}
+						}
+					}
+					el.Repaint()
+					return
+				}
+				automationDrag = hit
+				dragging, gesture, fadeDrag, gainDrag = true, nil, nil, nil
+				el.Repaint()
+				return
+			}
+			if ev.Mods&ui.Cmd != 0 && ev.Mods&ui.Shift != 0 {
+				at, timeErr := state.Viewport.Peek().TimeAt(float64(pointerX))
+				trackIndex := int(math.Floor((float64(ev.Y-rulerHeight)+float64(state.TrackScroll.Peek()))/float64(trackHeight)))
+				if timeErr == nil && trackIndex >= 0 && trackIndex < len(doc.Tracks) {
+					track := doc.Tracks[trackIndex]
+					rowY := rulerHeight + float32(trackIndex)*trackHeight - state.TrackScroll.Peek()
+					if !track.Hidden && !track.Locked && ev.Y >= rowY+float32(clipTop) && ev.Y <= rowY+float32(clipTop+clipHeight) {
+						for _, clip := range track.Clips {
+							ref := editing.ClipRef{TrackID:track.ID,ClipID:clip.ID}
+							end, endErr := clip.End()
+							if !state.Selection.Peek().Contains(ref) || endErr != nil || at <= clip.Start || at >= end { continue }
+							point := timeline.AutomationPoint{Offset:at-clip.Start,Value:clipGainFromY(float64(ev.Y),float64(rowY+float32(clipTop)),float64(clipHeight)),Curve:timeline.AutomationLinear}
+							if updated, err := editing.InsertClipGainPoint(doc,track.ID,clip.ID,point); err == nil && state.CommitDocument(updated) == nil {
+								automationPointSelection = &automationPointRef{TrackID:track.ID,ClipID:clip.ID,Index:0}
+								if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+							}
+							el.Repaint()
+							return
+						}
+					}
+				}
+			}
+			automationPointSelection = nil
 			if hit, ok := hitClipGainHandle(doc, state.Selection.Peek(), state.Viewport.Peek(), pointerX, ev.Y, state.TrackScroll.Peek(), rulerHeight, trackHeight, clipTop, clipHeight); ok {
 				gainDrag = hit
 				dragging, gesture, fadeDrag = true, nil, nil
@@ -430,6 +486,11 @@ func View(state *State, options Options) ui.Element {
 			}
 			if volumeDrag != nil {
 				if volumeDrag.IsPan { volumeDrag.Preview = trackPanFromX(float64(ev.X), 8, 52) } else { volumeDrag.Preview = trackVolumeFromX(float64(ev.X), 8, 52) }
+				el.Repaint()
+				return
+			}
+			if automationDrag != nil {
+				updateAutomationPointPreview(automationDrag,state.Viewport.Peek(),ev.X-headerWidth,ev.Y,state.Document.Peek())
 				el.Repaint()
 				return
 			}
@@ -501,6 +562,17 @@ func View(state *State, options Options) ui.Element {
 				el.Repaint()
 				return
 			}
+			if automationDrag != nil {
+				drag := automationDrag
+				automationDrag, dragging = nil, false
+				if drag.Preview != drag.Original {
+					if updated, err := editing.MoveClipGainPoint(state.Document.Peek(),drag.Ref.TrackID,drag.Ref.ClipID,drag.Ref.Index,drag.Preview.Offset,drag.Preview.Value); err == nil && state.CommitDocument(updated) == nil {
+						if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+					}
+				}
+				el.Repaint()
+				return
+			}
 			if gainDrag != nil {
 				drag := gainDrag
 				gainDrag, dragging = nil, false
@@ -546,6 +618,7 @@ func View(state *State, options Options) ui.Element {
 		case ui.PointerCancel:
 			volumeDrag = nil
 			gainDrag = nil
+			automationDrag = nil
 			fadeDrag = nil
 			gesture, dragging = nil, false
 			marqueeActive, marqueeMoved = false, false
@@ -591,6 +664,15 @@ func View(state *State, options Options) ui.Element {
 	})
 
 	deleteSelected := func() {
+		if automationPointSelection != nil {
+			ref := *automationPointSelection
+			automationPointSelection = nil
+			if updated, err := editing.DeleteClipGainPoint(state.Document.Peek(),ref.TrackID,ref.ClipID,ref.Index); err == nil && state.CommitDocument(updated) == nil {
+				if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+				el.Repaint()
+			}
+			return
+		}
 		selection := state.Selection.Peek()
 		if len(selection.Clips) == 0 { return }
 		updated, err := editing.DeleteClips(state.Document.Peek(), selection.Clips)
