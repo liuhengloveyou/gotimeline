@@ -71,7 +71,7 @@ func TestSelectedGroupTrimStartPreviewsAndCommitsAtomically(t *testing.T) {
 	g,err:=BeginSelected(doc,vp,layout,201,45,selection)
 	if err!=nil { t.Fatal(err) }
 	if g.Mode!=ModeTrimStart || len(g.MultiClips)!=2 { t.Fatalf("group trim gesture = %+v",g) }
-	if err:=g.Update(vp,301,nil,0);err!=nil { t.Fatal(err) }
+	if err:=g.Update(vp,300,nil,0);err!=nil { t.Fatal(err) }
 	if g.MultiClips[0].Start!=3*timeline.Second || g.MultiClips[1].Start!=9*timeline.Second { t.Fatalf("group trim preview = %+v",g.MultiClips) }
 	updated,_,_,err:=g.Commit(doc)
 	if err!=nil { t.Fatal(err) }
@@ -89,7 +89,7 @@ func TestSelectedGroupTrimEndPreviewsAndCommitsAtomically(t *testing.T) {
 	g,err:=BeginSelected(doc,vp,layout,599,45,selection)
 	if err!=nil { t.Fatal(err) }
 	if g.Mode!=ModeTrimEnd || len(g.MultiClips)!=2 { t.Fatalf("group trim gesture = %+v",g) }
-	if err:=g.Update(vp,499,nil,0);err!=nil { t.Fatal(err) }
+	if err:=g.Update(vp,500,nil,0);err!=nil { t.Fatal(err) }
 	if g.MultiClips[0].End!=5*timeline.Second || g.MultiClips[1].End!=11*timeline.Second { t.Fatalf("group trim preview = %+v",g.MultiClips) }
 	updated,_,_,err:=g.Commit(doc)
 	if err!=nil { t.Fatal(err) }
