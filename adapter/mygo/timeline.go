@@ -362,8 +362,13 @@ func View(state *State, options Options) ui.Element {
 			return true
 		}
 
-		if dx != 0 {
-			if next, err := state.Viewport.Peek().PanPixels(float64(dx)); err == nil {
+		panX := float64(dx)
+		if ev.Mods&ui.Shift != 0 && panX == 0 {
+			panX = float64(dy)
+			dy = 0
+		}
+		if panX != 0 {
+			if next, err := state.Viewport.Peek().PanPixels(panX); err == nil {
 				state.Viewport.Set(next)
 			}
 		}
