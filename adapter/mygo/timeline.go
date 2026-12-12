@@ -266,7 +266,7 @@ func View(state *State, options Options) ui.Element {
 				gain := clip.Gain
 				if gainDrag != nil && gainDrag.TrackID == track.ID && gainDrag.ClipID == clip.ID { gain = gainDrag.Preview }
 				if selection.Contains(editing.ClipRef{TrackID: track.ID, ClipID: clip.ID}) || gainDrag != nil && gainDrag.TrackID == track.ID && gainDrag.ClipID == clip.ID {
-					drawClipGain(p, rect, gain, s.Palette.Warning)
+					drawClipGain(p, rect, r.X+headerWidth+float32((x0+x1)/2), gain, s.Palette.Warning)
 				}
 
 				if !track.Muted && !clip.Muted && waveforms != nil {
