@@ -9,13 +9,12 @@ This optional Go module provides the first native UI adapter. It is intentionall
 
 ## Implemented prototype
 
-`View` draws a ruler, track rows, clip blocks, and a playhead on a native MyGo custom-painted element. Pointer input supports playhead scrubbing, clip movement, left/right edge trimming, snapping, and clip selection. Selection supports Command/Control toggle and Shift range selection. The host owns the document and receives committed document, playhead, and selection callbacks.
+`View` draws a ruler, track rows, clip blocks, and a playhead on a native MyGo custom-painted element. Pointer input supports playhead scrubbing, single-clip and selected-group movement, left/right edge trimming, snapping, modifier-key selection, and marquee drag-selection. Group moves preview all selected clips and commit through the core's atomic multi-clip operation.
 
-The adapter remains an early editor prototype. The core already has select-all, time-region selection, atomic multi-clip move/delete, split, and undo/redo primitives, but not all of them are connected to UI gestures yet.
+The host owns the document and receives committed document, playhead, and selection callbacks. The adapter remains an early editor prototype rather than a finished professional timeline.
 
 ## Not yet implemented in the adapter
 
-- Marquee drag-selection and group-move gesture preview/commit
 - Fixed track-header column with synchronized ruler/body scrolling
 - Horizontal/vertical scroll and zoom controls, including touchpad gestures
 - Keyboard command map, context menus, and undo/redo toolbar integration
