@@ -219,10 +219,13 @@ func View(state *State, options Options) ui.Element {
 		firstTrack:=trackIndexAtY(doc,rulerHeight,trackScroll,rulerHeight,trackResize)
 		if firstTrack<0 { firstTrack=0 }
 		if firstTrack>len(doc.Tracks) { firstTrack=len(doc.Tracks) }
+		trackY:=r.Y+rulerHeight-trackScroll
+		for i:=0;i<firstTrack;i++ { trackY+=trackHeightFor(doc,i,trackResize) }
 		for i:=firstTrack;i<len(doc.Tracks);i++ {
 			track:=doc.Tracks[i]
-			y:=r.Y+trackTopFor(doc,i,trackScroll,rulerHeight,trackResize)
+			y:=trackY
 			rowHeight:=trackHeightFor(doc,i,trackResize)
+			trackY+=rowHeight
 			if y>=r.Y+r.H { break }
 			if y+rowHeight<r.Y { continue }
 			p.Line(r.X, y, r.X+r.W, y, 1, s.Palette.Border)
@@ -331,6 +334,10 @@ func View(state *State, options Options) ui.Element {
 				name := p.ShapeText(clip.ID, s.FontSize(10), 0)
 				p.Text(name, left+6, y+29, s.Palette.Text)
 			}
+			borderColor:=s.Palette.Border
+			borderWidth:=float32(1)
+			if trackResize!=nil && trackResize.TrackID==track.ID { borderColor=s.Palette.Accent; borderWidth=2 }
+			p.Line(r.X,y+rowHeight,r.X+r.W,y+rowHeight,borderWidth,borderColor)
 		}
 
 		if trackReorder!=nil {
