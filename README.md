@@ -33,7 +33,7 @@ Host application
               ├── Document model and validation
               ├── Viewport, coordinate mapping, hit testing
               ├── Selection, interaction state, edit operations, history
-              └── Waveform peak provider and multiresolution data
+              └── Waveform peak provider, LOD pyramid, bounded cache
 ```
 
 The root module has no third-party dependencies. The MyGo adapter is isolated in its own Go module under `adapter/mygo`. UI adapters translate toolkit events into timeline intents and render editor state.
@@ -46,16 +46,16 @@ The root module has no third-party dependencies. The MyGo adapter is isolated in
 - Single, additive, toggle, range, select-all, and time-region selection models
 - Snapping and bounded snapshot undo/redo history
 - MyGo native editor with ruler, track rows, clip blocks, playhead, scrubbing, single/group move, trim, modifier-key selection, and marquee selection
-- `waveform` package with per-channel min/max peak pyramids, level-of-detail selection, context-aware range reads, and a provider interface
+- `waveform` package with per-channel min/max peak pyramids, LOD selection, context-aware range reads, a provider interface, and a byte-bounded thread-safe LRU cache with revision invalidation
 
-Waveform decoding, asynchronous request orchestration, caching, and waveform drawing are not yet implemented. The MyGo adapter also still needs fixed track headers, viewport controls, keyboard commands, fades, track controls, and a complete host playback example.
+Waveform decoding, asynchronous request orchestration, and waveform drawing are not yet implemented. The MyGo adapter also still needs fixed track headers, viewport controls, keyboard commands, fades, track controls, and a complete host playback example.
 
 ## Design references
 
 The project studies established timeline editors without copying their UI frameworks:
 
 - [waveform-playlist](https://github.com/naomiaro/waveform-playlist) — multi-track audio arrangement, editing operations, waveform presentation, and history behavior.
-- [waves-ui](https://github.com/wavesjs/waves-ui) — timeline/track/layer separation, viewport mapping, and interaction states.
+- [wavesjs/waves-ui](https://github.com/wavesjs/waves-ui) — timeline/track/layer separation, viewport mapping, and interaction states.
 - [MyGo Native UI](https://mygo.run/docs/ui) — native Go rendering and input adapter.
 
 See [docs/research/REFERENCES.md](docs/research/REFERENCES.md) for the source review and the limits of what is being adopted.
