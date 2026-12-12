@@ -29,12 +29,15 @@ func main() {
 	}
 
 	mygo.App.WhenReady(func() {
-		state := timelineui.NewState(doc, engine.Viewport{PixelsPerSecond: 80})
+		var state *timelineui.State
 		mygo.NewWindow(mygo.WindowOptions{
 			Title:  "GoTimeline — Audio Editor",
 			Width:  1100,
 			Height: 420,
 			Content: ui.View(func() {
+				if state == nil {
+					state = timelineui.NewState(doc, engine.Viewport{PixelsPerSecond: 80})
+				}
 				timelineui.View(state, timelineui.Options{})
 			}),
 		})
