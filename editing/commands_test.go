@@ -37,7 +37,8 @@ func TestSplitClipPreservesContiguousSourceAndTimelineRanges(t *testing.T) {
 	doc := sampleDocument()
 	updated, err := SplitClip(doc, "track", "a", 2*timeline.Second, "a-right")
 	if err != nil { t.Fatal(err) }
-	left, right := updated.Tracks[0].Clips[0], updated.Tracks[0].Clips[2]
+	var left, right timeline.Clip
+	for _,clip:=range updated.Tracks[0].Clips { if clip.ID=="a" { left=clip }; if clip.ID=="a-right" { right=clip } }
 	if left.SourceOut != 2*timeline.Second || right.SourceIn != 2*timeline.Second {
 		t.Fatalf("source ranges are not contiguous: left=%+v right=%+v", left, right)
 	}
@@ -269,5 +270,22 @@ func TestDocumentCloneDeepCopiesGainEnvelope(t *testing.T) {
 	updated.Tracks[0].Clips[0].GainEnvelope[0].Value=0.25
 	if doc.Tracks[0].Clips[0].GainEnvelope[0].Value!=0.5 {
 		t.Fatal("editing a copied envelope mutated the original document")
+	}
+}
+
+func TestSplitClipPreservesGainEnvelopeAcrossBoundary(t *testing.T) {
+	doc:=sampleDocument()
+	doc.Tracks[0].Clips[0].GainEnvelope=[]timeline.AutomationPoint{
+		{Offset:timeline.Second,Value:0.2,Curve:timeline.AutomationLinear},
+		{Offset:3*timeline.Second,Value:0.8,Curve:timeline.AutomationHold},
+	}
+	updated,err:=SplitClip(doc,"track","a",2*timeline.Second,"a-right")
+	if err!=nil { t.Fatal(err) }
+	var left,right timeline.Clip
+	for _,clip:=range updated.Tracks[0].Clips { if clip.ID=="a" { left=clip }; if clip.ID=="a-right" { right=clip } }
+	if len(left.GainEnvelope)!=2 || left.GainEnvelope[1].Offset!=2*timeline.Second { t.Fatalf("left envelope = %+v",left.GainEnvelope) }
+	if len(right.GainEnvelope)!=2 || right.GainEnvelope[0].Offset!=0 || right.GainEnvelope[1].Offset!=timeline.Second { t.Fatalf("right envelope = %+v",right.GainEnvelope) }
+	if left.GainEnvelope[1].Value<0.499999 || left.GainEnvelope[1].Value>0.500001 || right.GainEnvelope[0].Value<0.499999 || right.GainEnvelope[0].Value>0.500001 {
+		t.Fatalf("split boundary gain is discontinuous: left=%+v right=%+v",left.GainEnvelope,right.GainEnvelope)
 	}
 }
