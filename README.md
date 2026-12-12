@@ -4,7 +4,7 @@ A native multi-track timeline editor component for Go applications.
 
 GoTimeline is an embeddable timeline editor, not a full digital audio workstation or video editor. It provides the editing model and interaction surface that host applications can use to arrange time-based media.
 
-The first implementation targets audio timelines: tracks, clips, waveform peaks, precise editing, snapping, selection, and undo/redo. The core is framework-independent Go. The first UI integration is planned for [MyGo Native UI](https://mygo.run/docs/ui), with no WebView or JavaScript dependency.
+The first implementation targets audio timelines: tracks, clips, waveform peaks, precise editing, snapping, selection, and undo/redo. The core is framework-independent Go. An optional [MyGo Native UI adapter](adapter/mygo) is included as a separate module, with no WebView or JavaScript dependency. The framework-independent core remains in the root module.
 
 > **Status: early development.** Public APIs and package boundaries are not stable yet. The repository is being built in small, tested increments.
 
