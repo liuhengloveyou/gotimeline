@@ -130,6 +130,7 @@ func View(state *State, options Options) ui.Element {
 	}
 
 	var gesture *interaction.Gesture
+	var fadeDrag *fadeDragState
 	dragging := false
 	marqueeActive := false
 	marqueeMoved := false
@@ -244,6 +245,12 @@ func View(state *State, options Options) ui.Element {
 				}
 				p.Fill(rect, fill, 4)
 				p.Border(rect, border, 1.5, 4)
+				fadeIn, fadeOut := clip.FadeIn, clip.FadeOut
+				if fadeDrag != nil && fadeDrag.TrackID == track.ID && fadeDrag.ClipID == clip.ID {
+					fadeIn, fadeOut = fadeDrag.PreviewIn, fadeDrag.PreviewOut
+				}
+				drawClipFades(p, viewport, start, end, fadeIn, fadeOut, rect, r.X+headerWidth, s.Palette.Text)
+
 				if !track.Muted && !clip.Muted && waveforms != nil {
 					if result, ok := waveformByClip[track.ID+"\\x00"+clip.ID]; ok && result.Err == "" {
 						if media, found := mediaByID(doc, clip.MediaID); found {
@@ -297,6 +304,14 @@ func View(state *State, options Options) ui.Element {
 				return
 			}
 			pointerX := ev.X - headerWidth
+			if hit, ok := hitFadeHandle(doc, state.Viewport.Peek(), pointerX, ev.Y, state.TrackScroll.Peek(),
+				rulerHeight, trackHeight, clipTop, clipHeight); ok {
+					fadeDrag = hit
+					dragging = true
+					gesture = nil
+					el.Repaint()
+					return
+				}
 			hitY := ev.Y
 			if hitY >= rulerHeight { hitY += state.TrackScroll.Peek() }
 			g, err := interaction.Begin(doc, state.Viewport.Peek(), layout, float64(pointerX), float64(hitY))
@@ -346,6 +361,11 @@ func View(state *State, options Options) ui.Element {
 				el.Repaint()
 				return
 			}
+			if fadeDrag != nil {
+				updateFadePreview(fadeDrag, state.Document.Peek(), state.Viewport.Peek(), float64(ev.X-headerWidth))
+				el.Repaint()
+				return
+			}
 			if !dragging || gesture == nil { return }
 			candidates := snapCandidates(state.Document.Peek(), state.Playhead.Peek(), gesture)
 			snapPixels := options.SnapPixels
@@ -388,6 +408,19 @@ func View(state *State, options Options) ui.Element {
 				el.Repaint()
 				return
 			}
+			if fadeDrag != nil {
+				drag := fadeDrag
+				fadeDrag, dragging = nil, false
+				if drag.PreviewIn != drag.OriginalIn || drag.PreviewOut != drag.OriginalOut {
+					if updated, err := editing.SetClipFades(state.Document.Peek(), drag.TrackID, drag.ClipID, drag.PreviewIn, drag.PreviewOut); err == nil {
+						if err := state.CommitDocument(updated); err == nil && options.OnDocumentChange != nil {
+							options.OnDocumentChange(updated)
+						}
+					}
+				}
+				el.Repaint()
+				return
+			}
 			if !dragging || gesture == nil { return }
 			updated, playhead, hasPlayhead, err := gesture.Commit(state.Document.Peek())
 			if err == nil {
@@ -405,6 +438,7 @@ func View(state *State, options Options) ui.Element {
 			gesture, dragging = nil, false
 			el.Repaint()
 		case ui.PointerCancel:
+			fadeDrag = nil
 			gesture, dragging = nil, false
 			marqueeActive, marqueeMoved = false, false
 			el.Repaint()
