@@ -89,3 +89,28 @@ func BenchmarkBuildHitIndex10K(b *testing.B) {
 	b.ResetTimer()
 	for i:=0;i<b.N;i++ { _=BuildHitIndex(doc) }
 }
+
+func TestHitIndexVisibleClipsReturnsIntersectingClipsInPaintOrder(t *testing.T) {
+	doc:=timeline.Document{Tracks:[]timeline.Track{{ID:"track",Kind:timeline.TrackAudio,Clips:[]timeline.Clip{
+		{ID:"first",Start:timeline.Second,SourceIn:0,SourceOut:2*timeline.Second,Rate:timeline.NormalRate()},
+		{ID:"offscreen",Start:10*timeline.Second,SourceIn:0,SourceOut:timeline.Second,Rate:timeline.NormalRate()},
+		{ID:"overlap-top",Start:2*timeline.Second,SourceIn:0,SourceOut:2*timeline.Second,Rate:timeline.NormalRate()},
+	}}}}
+	index:=BuildHitIndex(doc)
+	got:=index.VisibleClips("track",2*timeline.Second,3*timeline.Second)
+	if len(got)!=2 || got[0].ID!="first" || got[1].ID!="overlap-top" {
+		t.Fatalf("visible clips = %+v",got)
+	}
+}
+
+func BenchmarkVisibleClipQuery10K(b *testing.B) {
+	clips:=make([]timeline.Clip,10000)
+	for i:=range clips {
+		start:=timeline.Time(i)*2*timeline.Second
+		clips[i]=timeline.Clip{ID:fmt.Sprintf("clip-%05d",i),Start:start,SourceIn:0,SourceOut:timeline.Second,Rate:timeline.NormalRate()}
+	}
+	doc:=timeline.Document{Tracks:[]timeline.Track{{ID:"track",Kind:timeline.TrackAudio,Clips:clips}}}
+	index:=BuildHitIndex(doc)
+	b.ResetTimer()
+	for i:=0;i<b.N;i++ { _=index.VisibleClips("track",19998*timeline.Second,19999*timeline.Second) }
+}
