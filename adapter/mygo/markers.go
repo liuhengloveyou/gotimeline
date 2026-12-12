@@ -14,3 +14,26 @@ func nextTimelineMarkerID(doc timeline.Document) string {
 		if _,exists:=used[id];!exists { return id }
 	}
 }
+
+type markerDragState struct {
+	ID string
+	Original timeline.Time
+	Preview timeline.Time
+}
+
+func hitTimelineMarker(doc timeline.Document, viewportX float64, viewport interface{ XAt(timeline.Time)(float64,error) }) (*markerDragState,bool) {
+	const radius=7.0
+	var best *markerDragState
+	bestDistance:=radius+1
+	for _,marker:=range doc.Markers {
+		x,err:=viewport.XAt(marker.Position)
+		if err!=nil { continue }
+		distance:=x-viewportX
+		if distance<0 { distance=-distance }
+		if distance<=radius && distance<bestDistance {
+			best=&markerDragState{ID:marker.ID,Original:marker.Position,Preview:marker.Position}
+			bestDistance=distance
+		}
+	}
+	return best,best!=nil
+}
