@@ -19,10 +19,10 @@ func sampleDocument() timeline.Document {
 
 func TestMoveClipDoesNotMutateInput(t *testing.T) {
 	doc := sampleDocument()
-	moved, err := MoveClip(doc, "track", "a", 10*timeline.Second)
+	moved, err := MoveClip(doc, "track", "a", 12*timeline.Second)
 	if err != nil { t.Fatal(err) }
 	if doc.Tracks[0].Clips[0].Start != 0 { t.Fatal("input document was mutated") }
-	if moved.Tracks[0].Clips[0].Start != 10*timeline.Second { t.Fatal("clip was not moved") }
+	if moved.Tracks[0].Clips[0].Start != 12*timeline.Second { t.Fatal("clip was not moved") }
 }
 
 func TestMoveClipRejectsOverlap(t *testing.T) {
