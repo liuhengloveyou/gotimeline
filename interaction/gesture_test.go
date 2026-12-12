@@ -44,3 +44,13 @@ func TestTrimEndGesture(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if updated.Tracks[0].Clips[0].SourceOut != 3*timeline.Second { t.Fatalf("source out = %d", updated.Tracks[0].Clips[0].SourceOut) }
 }
+
+func TestBeginRejectsLockedTrack(t *testing.T) {
+	doc := gestureDocument()
+	doc.Tracks[0].Locked = true
+	vp := engine.Viewport{PixelsPerSecond: 100}
+	layout := engine.HitLayout{RulerHeight: 24, TrackHeight: 60, ClipTop: 12, ClipHeight: 32, EdgeTolerance: 4}
+	if _, err := Begin(doc, vp, layout, 300, 45); err == nil {
+		t.Fatal("expected locked track to reject clip gesture")
+	}
+}
