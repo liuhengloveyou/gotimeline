@@ -213,9 +213,16 @@ func View(state *State, options Options) ui.Element {
 			}
 		}
 
-		for i, track := range doc.Tracks {
-			y := r.Y + rulerHeight + float32(i)*trackHeight - trackScroll
-			if y >= r.Y+r.H { break }
+		hitIndex:=state.cachedHitIndex(doc)
+		visibleStart,visibleEnd,visibleErr:=viewport.VisibleRange(0,float64(r.W-headerWidth))
+		firstTrack:=int(math.Floor(float64(trackScroll)/float64(trackHeight)))
+		if firstTrack<0 { firstTrack=0 }
+		if firstTrack>len(doc.Tracks) { firstTrack=len(doc.Tracks) }
+		for i:=firstTrack;i<len(doc.Tracks);i++ {
+			track:=doc.Tracks[i]
+			y:=r.Y+rulerHeight+float32(i)*trackHeight-trackScroll
+			if y>=r.Y+r.H { break }
+			if y+trackHeight<r.Y { continue }
 			p.Line(r.X, y, r.X+r.W, y, 1, s.Palette.Border)
 			labelColor := s.Palette.Text
 			if track.Muted || track.Locked {
@@ -245,7 +252,21 @@ func View(state *State, options Options) ui.Element {
 			controlButton(headerWidth-62, "S", track.Solo, s.Palette.Success)
 			controlButton(headerWidth-82, "H", track.Hidden, s.Palette.TextMuted)
 			if track.Hidden { continue }
-			for _, clip := range track.Clips {
+			visibleClips:=[]timeline.Clip(nil)
+			if visibleErr==nil { visibleClips=hitIndex.VisibleClips(track.ID,visibleStart,visibleEnd) }
+			visibleIDs:=make(map[string]bool,len(visibleClips))
+			for _,clip:=range visibleClips { visibleIDs[clip.ID]=true }
+			if gesture!=nil {
+				if gesture.TrackID==track.ID && gesture.ClipID!="" && !visibleIDs[gesture.ClipID] {
+					if clip,ok:=hitIndex.Clip(track.ID,gesture.ClipID);ok { visibleClips=append(visibleClips,clip);visibleIDs[clip.ID]=true }
+				}
+				for _,preview:=range gesture.MultiClips {
+					if preview.Ref.TrackID==track.ID && !visibleIDs[preview.Ref.ClipID] {
+						if clip,ok:=hitIndex.Clip(track.ID,preview.Ref.ClipID);ok { visibleClips=append(visibleClips,clip);visibleIDs[clip.ID]=true }
+					}
+				}
+			}
+			for _, clip := range visibleClips {
 				start, end := clip.Start, timeline.Time(0)
 				var err error
 				end, err = clip.End()
