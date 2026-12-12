@@ -16,7 +16,7 @@ func TestViewBuilds(t *testing.T) {
 			{ID:"clip-1", MediaID:"voice", Start:timeline.Second, SourceIn:0, SourceOut:4*timeline.Second, Rate:timeline.NormalRate(), Gain:1},
 		}}},
 	}
-	view := func() { View(doc, engine.Viewport{PixelsPerSecond:80}, Options{}) }
+	view := func() { View(NewState(doc, engine.Viewport{PixelsPerSecond:80}), Options{}) }
 	tester := ui.NewTester(view, 800, 260)
 	if tester == nil { t.Fatal("expected tester") }
 }
