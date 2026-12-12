@@ -46,7 +46,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Multi-clip move preview and atomic commit UI
 - [x] Fixed track-header column with ruler/body sharing one horizontal viewport
 - [x] UI-integrated pointer-anchored zoom, horizontal pan, vertical track scrolling, and touchpad/wheel navigation
-- [x] UI-integrated Delete/Backspace and Undo/Redo shortcuts
+- [x] UI-integrated Select All, Escape, 10 ms/1 s keyboard nudge, split, delete/ripple, copy/paste, duplicate, marker, and Undo/Redo shortcuts; Space delegates transport to host
 - [ ] Configurable keyboard command map and track/clip context menus
 - [ ] Complete runnable audio-editor example
 
