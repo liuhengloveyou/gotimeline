@@ -117,6 +117,29 @@ type Clip struct {
 	GainEnvelope []AutomationPoint
 }
 
+// GainAt returns the effective linear gain at a clip-relative timeline offset.
+// Envelope points multiply the clip's base Gain. Values outside the point range
+// use the nearest endpoint; an empty envelope uses the base gain unchanged.
+func (c Clip) GainAt(offset Time) (float64, error) {
+	duration, err := c.Duration()
+	if err != nil { return 0, err }
+	if offset < 0 || offset > duration { return 0, errors.New("gain offset is outside clip duration") }
+	if len(c.GainEnvelope) == 0 { return c.Gain, nil }
+	points := c.GainEnvelope
+	if offset <= points[0].Offset { return c.Gain * points[0].Value, nil }
+	last := points[len(points)-1]
+	if offset >= last.Offset { return c.Gain * last.Value, nil }
+	for i := 0; i+1 < len(points); i++ {
+		left, right := points[i], points[i+1]
+		if offset > right.Offset { continue }
+		if left.Curve == AutomationHold { return c.Gain * left.Value, nil }
+		span := float64(right.Offset-left.Offset)
+		ratio := float64(offset-left.Offset)/span
+		return c.Gain * (left.Value+(right.Value-left.Value)*ratio), nil
+	}
+	return c.Gain * last.Value, nil
+}
+
 func (c Clip) SourceDuration() Time { return c.SourceOut - c.SourceIn }
 
 func (c Clip) Duration() (Time, error) {
