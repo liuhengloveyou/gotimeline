@@ -96,6 +96,7 @@ func (s *State) Redo() (timeline.Document, bool) {
 	}
 	doc, ok := s.history.Redo()
 	if ok {
+		s.hitIndex = nil
 		s.Document.Set(doc)
 		s.Selection.Set(s.Selection.Peek().Prune(doc))
 	}
