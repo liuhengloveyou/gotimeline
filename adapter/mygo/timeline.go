@@ -724,7 +724,7 @@ func View(state *State, options Options) ui.Element {
 	}
 	el = el.
 		OnShortcut(0, ui.KeyBackspace, deleteSelected).
-		OnShortcut(0, ui.KeyDelete, deleteSelected).\n\t\tOnShortcut(ui.Cmd, ui.KeyD, duplicateSelected).
+		OnShortcut(0, ui.KeyDelete, deleteSelected).\n		OnShortcut(ui.Cmd, ui.KeyD, duplicateSelected).
 		OnShortcut(ui.Cmd, ui.KeyZ, undo).
 		OnShortcut(ui.Cmd|ui.Shift, ui.KeyZ, redo).
 		OnShortcut(ui.Cmd, ui.KeyY, redo)
