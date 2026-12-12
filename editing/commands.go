@@ -73,6 +73,8 @@ func SplitClip(doc timeline.Document, trackID, clipID string, at timeline.Time, 
 		return timeline.Document{}, errors.New("split position cannot produce two non-empty source ranges")
 	}
 
+	splitOffset:=at-clip.Start
+	originalEnvelope:=append([]timeline.AutomationPoint(nil),clip.GainEnvelope...)
 	right := *clip
 	right.ID = rightClipID
 	right.Start = at
@@ -80,7 +82,13 @@ func SplitClip(doc timeline.Document, trackID, clipID string, at timeline.Time, 
 	right.FadeIn = 0
 	clip.SourceOut = timeline.Time(sourceSplit.Int64())
 	clip.FadeOut = 0
+	if len(originalEnvelope)>0 {
+		leftPoints,rightPoints:=splitGainEnvelope(originalEnvelope,splitOffset)
+		clip.GainEnvelope=leftPoints
+		right.GainEnvelope=rightPoints
+	}
 	track.Clips = append(track.Clips, right)
+	sortTrackClips(track)
 	if err := out.Validate(); err != nil { return timeline.Document{}, err }
 	if err := validateTrackOverlap(*track); err != nil { return timeline.Document{}, err }
 	return out, nil
@@ -289,4 +297,52 @@ func SetTrackVolume(doc timeline.Document, trackID string, volume float64) (time
 		return out, nil
 	}
 	return timeline.Document{}, fmt.Errorf("track %q not found", trackID)
+}
+
+
+// splitGainEnvelope divides clip-relative automation at a split offset while
+// preserving the interpolated gain and outgoing curve on both sides.
+func splitGainEnvelope(points []timeline.AutomationPoint, offset timeline.Time) ([]timeline.AutomationPoint,[]timeline.AutomationPoint) {
+	value:=points[0].Value
+	curve:=points[0].Curve
+	if offset>=points[len(points)-1].Offset {
+		value=points[len(points)-1].Value
+		curve=points[len(points)-1].Curve
+	} else if offset>points[0].Offset {
+		for i:=0;i+1<len(points);i++ {
+			left,right:=points[i],points[i+1]
+			if offset>right.Offset { continue }
+			curve=left.Curve
+			if left.Curve==timeline.AutomationHold {
+				value=left.Value
+			} else {
+				ratio:=float64(offset-left.Offset)/float64(right.Offset-left.Offset)
+				value=left.Value+(right.Value-left.Value)*ratio
+			}
+			break
+		}
+	}
+	left:=make([]timeline.AutomationPoint,0,len(points)+1)
+	right:=make([]timeline.AutomationPoint,0,len(points)+1)
+	exact:=false
+	for _,point:=range points {
+		if point.Offset<offset { left=append(left,point) }
+		if point.Offset==offset {
+			exact=true
+			left=append(left,point)
+			copyPoint:=point
+			copyPoint.Offset=0
+			right=append(right,copyPoint)
+		}
+		if point.Offset>offset {
+			copyPoint:=point
+			copyPoint.Offset-=offset
+			right=append(right,copyPoint)
+		}
+	}
+	if !exact {
+		left=append(left,timeline.AutomationPoint{Offset:offset,Value:value,Curve:timeline.AutomationLinear})
+		right=append([]timeline.AutomationPoint{{Offset:0,Value:value,Curve:curve}},right...)
+	}
+	return left,right
 }
