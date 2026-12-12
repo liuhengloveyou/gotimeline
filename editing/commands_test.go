@@ -242,10 +242,11 @@ func TestClipGainEnvelopeRejectsInvalidPoints(t *testing.T) {
 			t.Fatalf("expected invalid envelope to fail: %+v",points)
 		}
 	}
-	if _,err:=InsertClipGainPoint(doc,"track","a",timeline.AutomationPoint{Offset:timeline.Second,Value:1}); err!=nil {
+	withPoint,err:=InsertClipGainPoint(doc,"track","a",timeline.AutomationPoint{Offset:timeline.Second,Value:1})
+	if err!=nil {
 		t.Fatalf("valid point insertion failed: %v",err)
 	}
-	if _,err:=InsertClipGainPoint(doc,"track","a",timeline.AutomationPoint{Offset:timeline.Second,Value:1}); err==nil {
+	if _,err:=InsertClipGainPoint(withPoint,"track","a",timeline.AutomationPoint{Offset:timeline.Second,Value:1}); err==nil {
 		t.Fatal("duplicate point offset should fail")
 	}
 	if _,err:=MoveClipGainPoint(doc,"track","a",9,timeline.Second,1); err==nil {
