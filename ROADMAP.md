@@ -49,6 +49,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 
 - [x] Context-aware peak provider contract with sample-range requests
 - [x] Multiresolution min/max peak pyramid with per-channel data and LOD selection
+- [x] Exact visible clip-to-source sample-range mapping with playback-rate-aware samples-per-pixel calculation
 - [x] Byte-bounded thread-safe LRU cache with media/revision invalidation
 - [ ] Visible-range waveform rendering in MyGo
 - [x] Bounded async worker queue, request cancellation, and orderly shutdown
