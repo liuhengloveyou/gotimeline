@@ -131,6 +131,7 @@ func View(state *State, options Options) ui.Element {
 
 	var gesture *interaction.Gesture
 	var fadeDrag *fadeDragState
+	var volumeDrag *trackVolumeDragState
 	dragging := false
 	marqueeActive := false
 	marqueeMoved := false
@@ -201,6 +202,11 @@ func View(state *State, options Options) ui.Element {
 			}
 			label := p.ShapeText(track.Name, s.FontSize(11), 0)
 			p.Text(label, r.X+8, y+7, labelColor)
+			volume := track.Volume
+			if volumeDrag != nil && volumeDrag.TrackID == track.ID {
+				volume = volumeDrag.Preview
+			}
+			drawTrackVolume(p, volume, r.X+8, y+37, r.X+96, r.X+101, s.Palette.Accent, s.Palette.TextMuted)
 			muteRect := ui.Rect{X: r.X + headerWidth - 27, Y: y + 5, W: 19, H: 19}
 			muteFill := s.Palette.Surface
 			muteText := s.Palette.TextMuted
@@ -287,11 +293,22 @@ func View(state *State, options Options) ui.Element {
 			if ev.Button != 0 { return }
 			doc := state.Document.Peek()
 			if ev.X < headerWidth {
-				if ev.Y < rulerHeight || ev.X < headerWidth-30 || ev.X > headerWidth-4 {
+				if ev.Y < rulerHeight {
 					return
 				}
 				trackIndex := int(math.Floor((float64(ev.Y-rulerHeight)+float64(state.TrackScroll.Peek()))/float64(trackHeight)))
 				if trackIndex < 0 || trackIndex >= len(doc.Tracks) {
+					return
+				}
+				rowY := rulerHeight + float32(trackIndex)*trackHeight - state.TrackScroll.Peek()
+				if ev.X >= 8 && ev.X <= 96 && ev.Y >= rowY+31 && ev.Y <= rowY+49 {
+					track := doc.Tracks[trackIndex]
+					volumeDrag = &trackVolumeDragState{TrackID: track.ID, Original: track.Volume, Preview: track.Volume}
+					dragging, gesture, fadeDrag = true, nil, nil
+					el.Repaint()
+					return
+				}
+				if ev.X < headerWidth-30 || ev.X > headerWidth-4 {
 					return
 				}
 				updated, muteErr := editing.SetTrackMuted(doc, doc.Tracks[trackIndex].ID, !doc.Tracks[trackIndex].Muted)
@@ -361,6 +378,11 @@ func View(state *State, options Options) ui.Element {
 				el.Repaint()
 				return
 			}
+			if volumeDrag != nil {
+				volumeDrag.Preview = trackVolumeFromX(float64(ev.X), 8, 88)
+				el.Repaint()
+				return
+			}
 			if fadeDrag != nil {
 				updateFadePreview(fadeDrag, state.Document.Peek(), state.Viewport.Peek(), float64(ev.X-headerWidth))
 				el.Repaint()
@@ -408,6 +430,19 @@ func View(state *State, options Options) ui.Element {
 				el.Repaint()
 				return
 			}
+			if volumeDrag != nil {
+				drag := volumeDrag
+				volumeDrag, dragging = nil, false
+				if math.Abs(drag.Preview-drag.Original) > 1e-9 {
+					if updated, err := editing.SetTrackVolume(state.Document.Peek(), drag.TrackID, drag.Preview); err == nil {
+						if err := state.CommitDocument(updated); err == nil && options.OnDocumentChange != nil {
+							options.OnDocumentChange(updated)
+						}
+					}
+				}
+				el.Repaint()
+				return
+			}
 			if fadeDrag != nil {
 				drag := fadeDrag
 				fadeDrag, dragging = nil, false
@@ -438,6 +473,7 @@ func View(state *State, options Options) ui.Element {
 			gesture, dragging = nil, false
 			el.Repaint()
 		case ui.PointerCancel:
+			volumeDrag = nil
 			fadeDrag = nil
 			gesture, dragging = nil, false
 			marqueeActive, marqueeMoved = false, false
