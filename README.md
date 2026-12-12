@@ -46,9 +46,9 @@ The root module has no third-party dependencies. The MyGo adapter is isolated in
 - Single, additive, toggle, range, select-all, and time-region selection models
 - Snapping and bounded snapshot undo/redo history
 - MyGo native editor with ruler, track rows, clip blocks, playhead, scrubbing, single/group move, trim, modifier-key selection, and marquee selection
-- `waveform` package with per-channel min/max peak pyramids, LOD selection, context-aware range reads, a provider interface, and a byte-bounded thread-safe LRU cache with revision invalidation
+- `waveform` package with per-channel min/max peak pyramids, LOD selection, context-aware range reads, a provider interface, a byte-bounded thread-safe LRU cache, and a bounded asynchronous worker loader with cancellation and orderly shutdown
 
-Waveform decoding, asynchronous request orchestration, and waveform drawing are not yet implemented. The MyGo adapter also still needs fixed track headers, viewport controls, keyboard commands, fades, track controls, and a complete host playback example.
+Waveform decoding and visible-range waveform drawing are not yet implemented. The asynchronous loader is available to host adapters, but the MyGo view does not yet request or render peaks. The MyGo adapter also still needs fixed track headers, viewport controls, keyboard commands, fades, track controls, and a complete host playback example.
 
 ## Design references
 
