@@ -141,6 +141,7 @@ func View(state *State, options Options) ui.Element {
 	var marqueeStartX, marqueeStartY, marqueeCurrentX, marqueeCurrentY float32
 	var surfaceWidth, surfaceHeight float32
 	var clipboard *editing.Clipboard
+	var markerDrag *markerDragState
 
 	var waveforms *ui.Async[[]ClipWaveform]
 	if options.WaveformProvider != nil {
@@ -294,7 +295,9 @@ func View(state *State, options Options) ui.Element {
 		}
 
 		for _, marker := range doc.Markers {
-			x,err:=viewport.XAt(marker.Position)
+			position:=marker.Position
+			if markerDrag!=nil && markerDrag.ID==marker.ID { position=markerDrag.Preview }
+			x,err:=viewport.XAt(position)
 			if err!=nil || x<0 || x>float64(r.W-headerWidth) { continue }
 			px:=r.X+headerWidth+float32(x)
 			p.Line(px,r.Y+rulerHeight,px,r.Y+r.H,1,s.Palette.Warning.Alpha(0.75))
@@ -390,6 +393,16 @@ func View(state *State, options Options) ui.Element {
 				return
 			}
 			pointerX := ev.X - headerWidth
+			if hit,ok:=hitTimelineMarker(doc,state.Viewport.Peek(),float64(pointerX));ok {
+				markerDrag=hit
+				dragging=true
+				gesture=nil
+				fadeDrag=nil
+				gainDrag=nil
+				automationDrag=nil
+				el.Repaint()
+				return
+			}
 			if hit, ok := hitAutomationPoint(doc, state.Selection.Peek(), state.Viewport.Peek(), pointerX, ev.Y, state.TrackScroll.Peek(), rulerHeight, trackHeight, clipTop, clipHeight); ok {
 				automationPointSelection = &hit.Ref
 				if ev.Mods&ui.Cmd != 0 && ev.Mods&ui.Shift != 0 {
@@ -510,6 +523,14 @@ func View(state *State, options Options) ui.Element {
 				el.Repaint()
 				return
 			}
+			if markerDrag!=nil {
+				if at,err:=state.Viewport.Peek().TimeAt(float64(ev.X-headerWidth));err==nil {
+					if at<0 { at=0 }
+					markerDrag.Preview=at
+				}
+				el.Repaint()
+				return
+			}
 			if volumeDrag != nil {
 				if volumeDrag.IsPan { volumeDrag.Preview = trackPanFromX(float64(ev.X), 8, 52) } else { volumeDrag.Preview = trackVolumeFromX(float64(ev.X), 8, 52) }
 				el.Repaint()
@@ -569,6 +590,18 @@ func View(state *State, options Options) ui.Element {
 					setSelection(state, options, editing.Selection{})
 				}
 				marqueeActive, marqueeMoved, dragging = false, false, false
+				el.Repaint()
+				return
+			}
+			if markerDrag!=nil {
+				drag:=markerDrag
+				markerDrag=nil
+				dragging=false
+				if drag.Preview!=drag.Original {
+					if updated,err:=editing.MoveMarker(state.Document.Peek(),drag.ID,drag.Preview);err==nil && state.CommitDocument(updated)==nil {
+						if options.OnDocumentChange!=nil { options.OnDocumentChange(updated) }
+					}
+				}
 				el.Repaint()
 				return
 			}
@@ -642,6 +675,7 @@ func View(state *State, options Options) ui.Element {
 			gesture, dragging = nil, false
 			el.Repaint()
 		case ui.PointerCancel:
+			markerDrag = nil
 			volumeDrag = nil
 			gainDrag = nil
 			automationDrag = nil
