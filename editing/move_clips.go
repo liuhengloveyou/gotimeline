@@ -39,6 +39,12 @@ func MoveClips(doc timeline.Document, refs []ClipRef, delta timeline.Time) (time
 		clip.Start = timeline.Time(start.Int64())
 		affected[ref.TrackID] = struct{}{}
 	}
+	for i := range out.Tracks {
+		if _, ok := affected[out.Tracks[i].ID]; !ok {
+			continue
+		}
+		sortTrackClips(&out.Tracks[i])
+	}
 	if err := out.Validate(); err != nil {
 		return timeline.Document{}, err
 	}
