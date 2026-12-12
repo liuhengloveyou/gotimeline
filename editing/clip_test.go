@@ -65,6 +65,16 @@ func TestTrimClipStartPreservesRightEdge(t *testing.T) {
 	if doc.Tracks[0].Clips[0].SourceIn != 0 { t.Fatal("input document was mutated") }
 }
 
+func TestTrimClipStartCanExtendEarlierIntoSource(t *testing.T) {
+	doc := sampleDocument()
+	doc.Tracks[0].Clips[0].Start = timeline.Second
+	doc.Tracks[0].Clips[0].SourceIn = timeline.Second
+	trimmed, err := TrimClipStart(doc, "track", "a", 0)
+	if err != nil { t.Fatal(err) }
+	clip := trimmed.Tracks[0].Clips[0]
+	if clip.Start != 0 || clip.SourceIn != 0 { t.Fatalf("unexpected earlier trim: %+v", clip) }
+}
+
 func TestTrimClipStartRejectsInvalidSourceIn(t *testing.T) {
 	doc := sampleDocument()
 	if _, err := TrimClipStart(doc, "track", "a", -timeline.Second); err == nil {
