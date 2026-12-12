@@ -50,7 +50,7 @@ func TestSelectedMoveGesturePreviewsAndCommitsGroupAtomically(t *testing.T) {
 	}
 }
 
-func TestBeginSelectedRejectsLockedTrackInSelection(t *testing.T) {
+func TestBeginSelectedDoesNotStartMoveForLockedSelection(t *testing.T) {
 	doc := gestureDocument()
 	doc.Tracks[0].Clips = append(doc.Tracks[0].Clips, timeline.Clip{
 		ID: "clip-2", MediaID: "media", Start: 7 * timeline.Second,
@@ -61,7 +61,11 @@ func TestBeginSelectedRejectsLockedTrackInSelection(t *testing.T) {
 	selection := (editing.Selection{}).SelectAll(doc)
 	vp := engine.Viewport{PixelsPerSecond: 100}
 	layout := engine.HitLayout{RulerHeight: 24, TrackHeight: 60, ClipTop: 12, ClipHeight: 32, EdgeTolerance: 4}
-	if _, err := BeginSelected(doc, vp, layout, 300, 45, selection); err == nil {
-		t.Fatal("expected locked track to reject group move")
+	g, err := BeginSelected(doc, vp, layout, 300, 45, selection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.Mode != ModeIdle || len(g.MultiClips) != 0 {
+		t.Fatalf("locked group gesture = %+v, want idle non-group gesture", g)
 	}
 }
