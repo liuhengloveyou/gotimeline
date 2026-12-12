@@ -114,3 +114,13 @@ func TestDocumentValidatesMarkerIDsAndPositions(t *testing.T) {
 	doc.Markers=[]Marker{{ID:"negative",Position:-1}}
 	if err:=doc.Validate();err==nil { t.Fatal("negative marker position should fail") }
 }
+
+func TestDocumentRejectsInvalidTrackHeight(t *testing.T) {
+	doc:=validDocument()
+	for _,height:=range []float64{-1,MinTrackHeight-0.1,MaxTrackHeight+0.1,math.NaN(),math.Inf(1)} {
+		doc.Tracks[0].Height=height
+		if err:=doc.Validate();err==nil { t.Fatalf("height %v should be rejected",height) }
+	}
+	doc.Tracks[0].Height=0
+	if err:=doc.Validate();err!=nil { t.Fatalf("zero height should use default: %v",err) }
+}
