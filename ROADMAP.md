@@ -38,8 +38,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Playhead scrubbing, single-clip move preview, and edge trim preview
 - [x] Persistent selected-clip state and selected styling
 - [x] Command/Control toggle selection and Shift range selection
-- [ ] Marquee selection and drag-to-select UI
-- [ ] Multi-clip move preview and atomic commit UI
+- [x] Marquee selection and drag-to-select UI
+- [x] Multi-clip move preview and atomic commit UI
 - [ ] Fixed track-header column and synchronized ruler/body scrolling
 - [ ] UI-integrated zoom, horizontal/vertical scrolling, and touchpad gestures
 - [ ] Keyboard command map, context menus, and UI-integrated undo/redo
