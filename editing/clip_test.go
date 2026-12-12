@@ -40,6 +40,17 @@ func TestTrimClipEnd(t *testing.T) {
 	if doc.Tracks[0].Clips[0].SourceOut != 5*timeline.Second { t.Fatal("input document was mutated") }
 }
 
+func TestMoveClipDetectsOverlapWithEarlierLongClip(t *testing.T) {
+	doc := sampleDocument()
+	doc.Tracks[0].Clips[0].SourceOut = 20 * timeline.Second
+	doc.Tracks[0].Clips[1].Start = 2 * timeline.Second
+	doc.Tracks[0].Clips[1].SourceIn = 0
+	doc.Tracks[0].Clips[1].SourceOut = timeline.Second
+	if _, err := MoveClip(doc, "track", "b", 3*timeline.Second); err == nil {
+		t.Fatal("expected overlap with the earlier long clip")
+	}
+}
+
 func TestTrimClipEndRejectsLockedTrack(t *testing.T) {
 	doc := sampleDocument()
 	doc.Tracks[0].Locked = true
