@@ -44,9 +44,6 @@ func TrimClipEnd(doc timeline.Document, trackID, clipID string, newEnd timeline.
 	sourceOut := new(big.Int).Add(big.NewInt(int64(clip.SourceIn)), sourceDuration)
 	if !sourceOut.IsInt64() { return timeline.Document{}, errors.New("source out-point overflows") }
 	clip.SourceOut = timeline.Time(sourceOut.Int64())
-	if clip.FadeOut > clip.SourceDuration() {
-		return timeline.Document{}, errors.New("trim would make fade-out longer than clip")
-	}
 	if err := out.Validate(); err != nil { return timeline.Document{}, err }
 	if err := validateTrackOverlap(*track); err != nil { return timeline.Document{}, err }
 	return out, nil
