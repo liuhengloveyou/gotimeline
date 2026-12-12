@@ -314,6 +314,7 @@ func View(state *State, options Options) ui.Element {
 		switch ev.Kind {
 		case ui.PointerPress:
 			if ev.Button != 0 { return }
+			automationPointSelection = nil
 			doc := state.Document.Peek()
 			if ev.X < headerWidth {
 				if ev.Y < rulerHeight {
