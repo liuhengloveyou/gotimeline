@@ -249,7 +249,7 @@ func View(state *State, options Options) ui.Element {
 				if fadeDrag != nil && fadeDrag.TrackID == track.ID && fadeDrag.ClipID == clip.ID {
 					fadeIn, fadeOut = fadeDrag.PreviewIn, fadeDrag.PreviewOut
 				}
-				drawClipFades(p, viewport, start, end, fadeIn, fadeOut, rect, r.X+headerWidth, s.Palette.Text)
+				drawClipFades(p, viewport, start, end, fadeIn, fadeOut, rect, r.X+headerWidth, s.Palette.Text, selection.Contains(editing.ClipRef{TrackID: track.ID, ClipID: clip.ID}) || (fadeDrag != nil && fadeDrag.TrackID == track.ID && fadeDrag.ClipID == clip.ID))
 
 				if !track.Muted && !clip.Muted && waveforms != nil {
 					if result, ok := waveformByClip[track.ID+"\\x00"+clip.ID]; ok && result.Err == "" {
@@ -304,7 +304,7 @@ func View(state *State, options Options) ui.Element {
 				return
 			}
 			pointerX := ev.X - headerWidth
-			if hit, ok := hitFadeHandle(doc, state.Viewport.Peek(), pointerX, ev.Y, state.TrackScroll.Peek(),
+			if hit, ok := hitFadeHandle(doc, state.Selection.Peek(), state.Viewport.Peek(), pointerX, ev.Y, state.TrackScroll.Peek(),
 				rulerHeight, trackHeight, clipTop, clipHeight); ok {
 					fadeDrag = hit
 					dragging = true
