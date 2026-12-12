@@ -142,6 +142,7 @@ func View(state *State, options Options) ui.Element {
 	var surfaceWidth, surfaceHeight float32
 	var clipboard *editing.Clipboard
 	var markerDrag *markerDragState
+	var selectedMarkerID string
 
 	var waveforms *ui.Async[[]ClipWaveform]
 	if options.WaveformProvider != nil {
@@ -300,8 +301,11 @@ func View(state *State, options Options) ui.Element {
 			x,err:=viewport.XAt(position)
 			if err!=nil || x<0 || x>float64(r.W-headerWidth) { continue }
 			px:=r.X+headerWidth+float32(x)
-			p.Line(px,r.Y+rulerHeight,px,r.Y+r.H,1,s.Palette.Warning.Alpha(0.75))
-			p.Fill(ui.Rect{X:px-3,Y:r.Y+2,W:6,H:6},s.Palette.Warning,2)
+			lineWidth:=float32(1)
+			handleSize:=float32(6)
+			if selectedMarkerID==marker.ID { lineWidth=2; handleSize=8 }
+			p.Line(px,r.Y+rulerHeight,px,r.Y+r.H,lineWidth,s.Palette.Warning.Alpha(0.75))
+			p.Fill(ui.Rect{X:px-handleSize/2,Y:r.Y+2,W:handleSize,H:handleSize},s.Palette.Warning,2)
 			labelText:=marker.Name
 			if labelText=="" { labelText=marker.ID }
 			label:=p.ShapeText(labelText,s.FontSize(9),0)
@@ -394,6 +398,14 @@ func View(state *State, options Options) ui.Element {
 			}
 			pointerX := ev.X - headerWidth
 			if hit,ok:=hitTimelineMarker(doc,state.Viewport.Peek(),float64(pointerX));ok {
+				selectedMarkerID=hit.ID
+				if ev.Mods&ui.Cmd!=0 {
+					markerDrag=nil
+					dragging=false
+					gesture=nil
+					el.Repaint()
+					return
+				}
 				markerDrag=hit
 				dragging=true
 				gesture=nil
@@ -742,6 +754,7 @@ func View(state *State, options Options) ui.Element {
 		updated,err:=editing.AddMarker(doc,timeline.Marker{ID:id,Position:state.Playhead.Peek(),Name:id})
 		if err!=nil { return }
 		if err:=state.CommitDocument(updated);err!=nil { return }
+		selectedMarkerID=id
 		if options.OnDocumentChange!=nil { options.OnDocumentChange(updated) }
 		el.Repaint()
 	}
@@ -800,6 +813,15 @@ func View(state *State, options Options) ui.Element {
 		el.Repaint()
 	}
 	deleteSelected := func() {
+		if selectedMarkerID!="" {
+			id:=selectedMarkerID
+			selectedMarkerID=""
+			if updated,err:=editing.DeleteMarkers(state.Document.Peek(),[]string{id});err==nil && state.CommitDocument(updated)==nil {
+				if options.OnDocumentChange!=nil { options.OnDocumentChange(updated) }
+				el.Repaint()
+			}
+			return
+		}
 		if automationPointSelection != nil {
 			ref := *automationPointSelection
 			automationPointSelection = nil
