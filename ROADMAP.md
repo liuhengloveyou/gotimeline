@@ -46,7 +46,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Multi-clip move preview and atomic commit UI
 - [x] Fixed track-header column with ruler/body sharing one horizontal viewport
 - [x] UI-integrated pointer-anchored zoom, horizontal pan, vertical track scrolling, and touchpad/wheel navigation
-- [x] UI-integrated Select All, Escape, 10 ms/1 s keyboard nudge, split, delete/ripple, copy/paste, duplicate, marker, and Undo/Redo shortcuts; Space delegates transport to host
+- [x] UI-integrated Select All, Escape, 10 ms/1 s keyboard nudge, split, delete/ripple, copy/paste, duplicate, marker, loop-region, and Undo/Redo shortcuts; Space delegates transport to host
+- [x] Ruler loop region with Shift-drag creation, boundary resize, region move, preview/commit/cancel, host callbacks, and loop toggle intent
 - [ ] Configurable keyboard command map and track/clip context menus
 - [ ] Complete runnable audio-editor example
 
@@ -73,7 +74,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [ ] Property-based and regression tests for editing invariants
 - [ ] DPI, touchpad, keyboard-only, and multi-platform interaction review
 - [ ] Benchmarks for large track/clip counts and visible-range rendering
-- [ ] Host playback-clock and transport integration example
+- [ ] Host playback-clock and transport integration example, including actual loop-boundary enforcement by the host
 - [ ] API stability review and tagged pre-release
 
 ## Later extensibility
