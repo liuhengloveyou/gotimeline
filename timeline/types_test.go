@@ -116,7 +116,7 @@ func TestDocumentValidatesMarkerIDsAndPositions(t *testing.T) {
 }
 
 func TestDocumentRejectsInvalidTrackHeight(t *testing.T) {
-	doc:=validDocument()
+	doc:=Document{ID:"doc",Media:[]Media{{ID:"media",Duration:Second}},Tracks:[]Track{{ID:"track",Kind:TrackAudio,Volume:1}}}
 	for _,height:=range []float64{-1,MinTrackHeight-0.1,MaxTrackHeight+0.1,math.NaN(),math.Inf(1)} {
 		doc.Tracks[0].Height=height
 		if err:=doc.Validate();err==nil { t.Fatalf("height %v should be rejected",height) }
