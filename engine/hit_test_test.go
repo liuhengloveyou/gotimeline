@@ -1,7 +1,8 @@
 package engine
 
 import (
-	"testing"\n\t"fmt"
+	"fmt"
+	"testing"
 
 	"github.com/liuhengloveyou/gotimeline/timeline"
 )
