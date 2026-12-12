@@ -206,3 +206,56 @@ func TestTrackSoloPanAndVisibilityCommands(t *testing.T) {
 	}
 	if _, err := SetTrackSolo(doc, "missing", true); err == nil { t.Fatal("expected missing track error") }
 }
+
+func TestClipGainEnvelopeInsertMoveDelete(t *testing.T) {
+	doc := sampleDocument()
+	updated, err := InsertClipGainPoint(doc, "track", "a", timeline.AutomationPoint{Offset:2*timeline.Second, Value:0.5, Curve:timeline.AutomationLinear})
+	if err != nil { t.Fatal(err) }
+	updated, err = InsertClipGainPoint(updated, "track", "a", timeline.AutomationPoint{Offset:timeline.Second, Value:1, Curve:timeline.AutomationHold})
+	if err != nil { t.Fatal(err) }
+	points := updated.Tracks[0].Clips[0].GainEnvelope
+	if len(points)!=2 || points[0].Offset!=timeline.Second || points[1].Offset!=2*timeline.Second {
+		t.Fatalf("gain envelope was not sorted: %+v",points)
+	}
+	updated, err = MoveClipGainPoint(updated,"track","a",0,1500*timeline.Millisecond,0.75)
+	if err != nil { t.Fatal(err) }
+	if got:=updated.Tracks[0].Clips[0].GainEnvelope[0]; got.Offset!=1500*timeline.Millisecond || got.Value!=0.75 {
+		t.Fatalf("point was not moved: %+v",got)
+	}
+	updated, err = DeleteClipGainPoint(updated,"track","a",1)
+	if err != nil { t.Fatal(err) }
+	if len(updated.Tracks[0].Clips[0].GainEnvelope)!=1 { t.Fatalf("remaining points = %+v",updated.Tracks[0].Clips[0].GainEnvelope) }
+	if len(doc.Tracks[0].Clips[0].GainEnvelope)!=0 { t.Fatal("input document was mutated") }
+}
+
+func TestClipGainEnvelopeRejectsInvalidPoints(t *testing.T) {
+	doc := sampleDocument()
+	for _, points := range [][]timeline.AutomationPoint{
+		{{Offset:-1,Value:1}},
+		{{Offset:timeline.Second,Value:math.NaN()}},
+		{{Offset:timeline.Second,Value:-1}},
+		{{Offset:timeline.Second,Value:1},{Offset:timeline.Second,Value:2}},
+		{{Offset:100*timeline.Second,Value:1}},
+		{{Offset:timeline.Second,Value:1,Curve:99}},
+	} {
+		if _,err:=SetClipGainEnvelope(doc,"track","a",points); err==nil {
+			t.Fatalf("expected invalid envelope to fail: %+v",points)
+		}
+	}
+	if _,err:=InsertClipGainPoint(doc,"track","a",timeline.AutomationPoint{Offset:timeline.Second,Value:1}); err!=nil {
+		t.Fatalf("valid point insertion failed: %v",err)
+	}
+	if _,err:=InsertClipGainPoint(doc,"track","a",timeline.AutomationPoint{Offset:timeline.Second,Value:1}); err==nil {
+		t.Fatal("duplicate point offset should fail")
+	}
+	if _,err:=MoveClipGainPoint(doc,"track","a",9,timeline.Second,1); err==nil {
+		t.Fatal("out-of-range point index should fail")
+	}
+	if _,err:=DeleteClipGainPoint(doc,"track","a",9); err==nil {
+		t.Fatal("out-of-range delete should fail")
+	}
+	doc.Tracks[0].Locked=true
+	if _,err:=InsertClipGainPoint(doc,"track","a",timeline.AutomationPoint{Offset:timeline.Second,Value:1}); err==nil {
+		t.Fatal("locked track should reject envelope edit")
+	}
+}
