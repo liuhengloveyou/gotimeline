@@ -197,7 +197,7 @@ func View(state *State, options Options) ui.Element {
 			if y >= r.Y+r.H { break }
 			p.Line(r.X, y, r.X+r.W, y, 1, s.Palette.Border)
 			labelColor := s.Palette.Text
-			if track.Muted {
+			if track.Muted || track.Locked {
 				labelColor = s.Palette.TextMuted
 			}
 			label := p.ShapeText(track.Name, s.FontSize(11), 0)
@@ -246,7 +246,7 @@ func View(state *State, options Options) ui.Element {
 				rect := ui.Rect{X: left, Y: y+float32(clipTop), W: right-left, H: float32(clipHeight)}
 				fill := s.Palette.Accent.Alpha(0.24)
 				border := s.Palette.Accent
-				if track.Muted || clip.Muted {
+				if track.Muted || track.Locked || clip.Muted {
 					fill = s.Palette.TextMuted.Alpha(0.10)
 					border = s.Palette.TextMuted
 				}
