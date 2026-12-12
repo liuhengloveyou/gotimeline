@@ -220,6 +220,14 @@ func View(state *State, options Options) ui.Element {
 		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: rulerHeight}, s.Palette.Surface, 0)
 		p.Line(r.X+headerWidth, r.Y+rulerHeight, r.X+r.W, r.Y+rulerHeight, 1, s.Palette.Border)
 		p.Line(r.X+headerWidth, r.Y, r.X+headerWidth, r.Y+r.H, 1, s.Palette.Border)
+		loopEnabled := state.LoopEnabled.Peek()
+		loopButton := ui.Rect{X:r.X+headerWidth-56,Y:r.Y+4,W:48,H:20}
+		loopColor := s.Palette.TextMuted
+		if loopEnabled { loopColor = s.Palette.Success }
+		p.Fill(loopButton,loopColor.Alpha(0.16),4)
+		p.Border(loopButton,s.Palette.Border,1,4)
+		loopLabel := p.ShapeText("LOOP",s.FontSize(9),0)
+		p.Text(loopLabel,loopButton.X+9,loopButton.Y+5,loopColor)
 
 		region := state.LoopRegion.Peek()
 		if loopRegionDrag != nil { region = loopRegionDrag.Preview }
@@ -459,6 +467,12 @@ func View(state *State, options Options) ui.Element {
 			}
 			if ev.X < headerWidth {
 				if ev.Y < rulerHeight {
+					if ev.X >= headerWidth-60 && state.LoopRegion.Peek().Valid() {
+						next := !state.LoopEnabled.Peek()
+						state.LoopEnabled.Set(next)
+						if options.OnLoopEnabledChange != nil { options.OnLoopEnabledChange(next) }
+						el.Repaint()
+					}
 					return
 				}
 				scrollY:=state.TrackScroll.Peek()
