@@ -49,7 +49,7 @@ The core module has no third-party dependencies. UI adapters translate toolkit e
 - Keyboard and pointer interaction
 - A runnable native-UI example
 
-See [ROADMAP.md](ROADMAP.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+See [ROADMAP.md](ROADMAP.md), [ARCHITECTURE.md](ARCHITECTURE.md), and the detailed [feature parity and acceptance specification](docs/FEATURE_PARITY.md).
 
 ## Design references
 
