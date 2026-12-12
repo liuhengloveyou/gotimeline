@@ -765,7 +765,9 @@ func View(state *State, options Options) ui.Element {
 		}
 	}
 	el = el.
-		OnShortcut(ui.Cmd, ui.KeyC, copySelected).\n\t\tOnShortcut(ui.Cmd|ui.Shift, ui.KeyF, fitSelection).\n\t\tOnShortcut(ui.Cmd, ui.Key0, fitAll).
+		OnShortcut(ui.Cmd, ui.KeyC, copySelected).
+		OnShortcut(ui.Cmd|ui.Shift, ui.KeyF, fitSelection).
+		OnShortcut(ui.Cmd, ui.Key0, fitAll).
 		OnShortcut(ui.Cmd, ui.KeyX, cutSelected).
 		OnShortcut(ui.Cmd, ui.KeyV, pasteClipboard).
 		OnShortcut(0, ui.KeyBackspace, deleteSelected).
