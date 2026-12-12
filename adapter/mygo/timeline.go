@@ -384,18 +384,18 @@ func View(state *State, options Options) ui.Element {
 				if ev.Y < rulerHeight {
 					return
 				}
-				trackIndex := trackIndexAtY(doc,ev.Y,state.TrackScroll.Peek(),rulerHeight,nil)
-				if trackIndex < 0 || trackIndex >= len(doc.Tracks) {
-					return
-				}
-				rowY := trackTopFor(doc,trackIndex,state.TrackScroll.Peek(),rulerHeight,nil)
-				if math.Abs(float64(ev.Y-(rowY+effectiveTrackHeight(doc.Tracks[trackIndex]))) )<=5 {
-					trackResize=&trackResizeDragState{TrackID:doc.Tracks[trackIndex].ID,Index:trackIndex,Original:effectiveTrackHeight(doc.Tracks[trackIndex]),Preview:effectiveTrackHeight(doc.Tracks[trackIndex])}
+				scrollY:=state.TrackScroll.Peek()
+				if resizeIndex:=trackIndexNearBottom(doc,ev.Y,scrollY,rulerHeight,5);resizeIndex>=0 {
+					height:=effectiveTrackHeight(doc.Tracks[resizeIndex])
+					trackResize=&trackResizeDragState{TrackID:doc.Tracks[resizeIndex].ID,Index:resizeIndex,Original:height,Preview:height}
 					dragging=true
 					gesture=nil
 					el.Repaint()
 					return
 				}
+				trackIndex := trackIndexAtY(doc,ev.Y,scrollY,rulerHeight,nil)
+				if trackIndex < 0 || trackIndex >= len(doc.Tracks) { return }
+				rowY := trackTopFor(doc,trackIndex,scrollY,rulerHeight,nil)
 				if ev.X>65 && ev.X<headerWidth-84 {
 					trackReorder=&trackReorderDragState{TrackID:doc.Tracks[trackIndex].ID,SourceIndex:trackIndex,TargetIndex:trackIndex}
 					dragging=true
