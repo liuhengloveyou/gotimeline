@@ -21,7 +21,7 @@ func TestHitTimelineMarkerChoosesNearestVisibleMarker(t *testing.T) {
 		{ID:"two",Position:2*timeline.Second},
 	}}
 	vp:=engine.Viewport{PixelsPerSecond:100}
-	hit,ok:=hitTimelineMarker(doc,vp,198)
+	hit,ok:=hitTimelineMarker(doc,198,vp)
 	if !ok || hit.ID!="two" { t.Fatalf("marker hit = %+v, %v",hit,ok) }
-	if _,ok:=hitTimelineMarker(doc,vp,400);ok { t.Fatal("distant marker should not be hit") }
+	if _,ok:=hitTimelineMarker(doc,400,vp);ok { t.Fatal("distant marker should not be hit") }
 }
