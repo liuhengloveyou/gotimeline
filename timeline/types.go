@@ -151,7 +151,9 @@ func (d Document) Validate() error {
 			dur, err := c.Duration()
 			if err != nil { return fmt.Errorf("clip %q: %w", c.ID, err) }
 			if c.Start > Time(math.MaxInt64)-dur { return fmt.Errorf("clip %q end overflows", c.ID) }
-			if c.FadeIn < 0 || c.FadeOut < 0 || c.FadeIn > dur || c.FadeOut > dur { return fmt.Errorf("clip %q has invalid fade duration", c.ID) }
+			if c.FadeIn < 0 || c.FadeOut < 0 || c.FadeIn > dur || c.FadeOut > dur || c.FadeIn > dur-c.FadeOut {
+				return fmt.Errorf("clip %q has invalid or overlapping fade durations", c.ID)
+			}
 		}
 	}
 	return nil
