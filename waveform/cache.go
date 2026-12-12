@@ -55,6 +55,9 @@ func (c *CachedProvider) ReadPeaks(ctx context.Context, request Request) (Block,
 	if c == nil {
 		return Block{}, errors.New("cached provider is nil")
 	}
+	if ctx == nil {
+		return Block{}, errors.New("waveform request context is nil")
+	}
 	if err := validateRequest(request); err != nil {
 		return Block{}, err
 	}
