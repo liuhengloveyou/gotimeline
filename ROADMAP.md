@@ -53,7 +53,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Byte-bounded thread-safe LRU cache with media/revision invalidation
 - [ ] Visible-range waveform rendering in MyGo
 - [x] Bounded async worker queue, request cancellation, and orderly shutdown
-- [ ] Track mute/solo/volume/pan/lock/visibility controls
+- [x] Per-track mute toggle with document history and host change notification
+- [ ] Track solo/volume/pan/lock/visibility controls
 - [ ] Clip fade handles, gain, and automation envelopes
 - [ ] Exact numeric property editing
 
