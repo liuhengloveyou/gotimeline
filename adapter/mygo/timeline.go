@@ -131,6 +131,7 @@ func View(state *State, options Options) ui.Element {
 
 	var gesture *interaction.Gesture
 	var fadeDrag *fadeDragState
+	var gainDrag *clipGainDragState
 	var volumeDrag *trackVolumeDragState
 	dragging := false
 	marqueeActive := false
@@ -262,6 +263,11 @@ func View(state *State, options Options) ui.Element {
 					fadeIn, fadeOut = fadeDrag.PreviewIn, fadeDrag.PreviewOut
 				}
 				drawClipFades(p, viewport, start, end, fadeIn, fadeOut, rect, r.X+headerWidth, s.Palette.Text, selection.Contains(editing.ClipRef{TrackID: track.ID, ClipID: clip.ID}) || (fadeDrag != nil && fadeDrag.TrackID == track.ID && fadeDrag.ClipID == clip.ID))
+				gain := clip.Gain
+				if gainDrag != nil && gainDrag.TrackID == track.ID && gainDrag.ClipID == clip.ID { gain = gainDrag.Preview }
+				if selection.Contains(editing.ClipRef{TrackID: track.ID, ClipID: clip.ID}) || gainDrag != nil && gainDrag.TrackID == track.ID && gainDrag.ClipID == clip.ID {
+					drawClipGain(p, rect, gain, s.Palette.Warning)
+				}
 
 				if !track.Muted && !clip.Muted && waveforms != nil {
 					if result, ok := waveformByClip[track.ID+"\\x00"+clip.ID]; ok && result.Err == "" {
@@ -359,6 +365,12 @@ func View(state *State, options Options) ui.Element {
 				return
 			}
 			pointerX := ev.X - headerWidth
+			if hit, ok := hitClipGainHandle(doc, state.Selection.Peek(), state.Viewport.Peek(), pointerX, ev.Y, state.TrackScroll.Peek(), rulerHeight, trackHeight, clipTop, clipHeight); ok {
+				gainDrag = hit
+				dragging, gesture, fadeDrag = true, nil, nil
+				el.Repaint()
+				return
+			}
 			if hit, ok := hitFadeHandle(doc, state.Selection.Peek(), state.Viewport.Peek(), pointerX, ev.Y, state.TrackScroll.Peek(),
 				rulerHeight, trackHeight, clipTop, clipHeight); ok {
 					fadeDrag = hit
@@ -418,6 +430,11 @@ func View(state *State, options Options) ui.Element {
 			}
 			if volumeDrag != nil {
 				if volumeDrag.IsPan { volumeDrag.Preview = trackPanFromX(float64(ev.X), 8, 52) } else { volumeDrag.Preview = trackVolumeFromX(float64(ev.X), 8, 52) }
+				el.Repaint()
+				return
+			}
+			if gainDrag != nil {
+				updateClipGainPreview(gainDrag, ev.Y)
 				el.Repaint()
 				return
 			}
@@ -484,6 +501,19 @@ func View(state *State, options Options) ui.Element {
 				el.Repaint()
 				return
 			}
+			if gainDrag != nil {
+				drag := gainDrag
+				gainDrag, dragging = nil, false
+				if math.Abs(drag.Preview-drag.Original) > 1e-9 {
+					if updated, err := editing.SetClipGain(state.Document.Peek(), drag.TrackID, drag.ClipID, drag.Preview); err == nil {
+						if err := state.CommitDocument(updated); err == nil && options.OnDocumentChange != nil {
+							options.OnDocumentChange(updated)
+						}
+					}
+				}
+				el.Repaint()
+				return
+			}
 			if fadeDrag != nil {
 				drag := fadeDrag
 				fadeDrag, dragging = nil, false
@@ -515,6 +545,7 @@ func View(state *State, options Options) ui.Element {
 			el.Repaint()
 		case ui.PointerCancel:
 			volumeDrag = nil
+			gainDrag = nil
 			fadeDrag = nil
 			gesture, dragging = nil, false
 			marqueeActive, marqueeMoved = false, false
