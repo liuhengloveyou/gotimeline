@@ -31,7 +31,7 @@ func CopyClips(doc timeline.Document, refs []ClipRef) (Clipboard,error) {
 		_,clip,err:=findClipInDocument(doc,ref.TrackID,ref.ClipID)
 		if err!=nil { return Clipboard{},err }
 		if clip.Start<clipboard.Origin { clipboard.Origin=clip.Start }
-		copyClip:=*clip
+		copyClip:=clip
 		copyClip.GainEnvelope=append([]timeline.AutomationPoint(nil),clip.GainEnvelope...)
 		clipboard.Items=append(clipboard.Items,ClipboardItem{SourceTrackID:ref.TrackID,Clip:copyClip})
 	}
