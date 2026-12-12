@@ -1,6 +1,7 @@
 package editing
 
 import (
+	"math"
 	"reflect"
 	"testing"
 
@@ -113,5 +114,31 @@ func TestSetClipFadesRejectsInvalidRangesAndLockedTracks(t *testing.T) {
 	}
 	if _, err := SetClipFades(doc, "track", "missing", 0, 0); err == nil {
 		t.Fatal("expected missing clip to fail")
+	}
+}
+
+func TestSetClipGainChangesOnlyTargetClip(t *testing.T) {
+	doc := sampleDocument()
+	updated, err := SetClipGain(doc, "track", "a", 0.5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.Tracks[0].Clips[0].Gain != 0.5 || updated.Tracks[0].Clips[1].Gain != 1 {
+		t.Fatalf("unexpected clip gains: %+v", updated.Tracks[0].Clips)
+	}
+	if doc.Tracks[0].Clips[0].Gain != 1 {
+		t.Fatal("input document was mutated")
+	}
+}
+func TestSetClipGainRejectsInvalidValueAndLockedTrack(t *testing.T) {
+	doc := sampleDocument()
+	for _, gain := range []float64{-1, math.NaN(), math.Inf(1)} {
+		if _, err := SetClipGain(doc, "track", "a", gain); err == nil {
+			t.Fatalf("expected invalid gain %v to fail", gain)
+		}
+	}
+	doc.Tracks[0].Locked = true
+	if _, err := SetClipGain(doc, "track", "a", 0.5); err == nil {
+		t.Fatal("expected locked track to reject gain edit")
 	}
 }
