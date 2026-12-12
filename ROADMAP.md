@@ -55,10 +55,10 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Byte-bounded thread-safe LRU cache with media/revision invalidation
 - [x] Visible-range asynchronous multichannel waveform rendering in MyGo and runnable synthetic-PCM example
 - [x] Bounded async worker queue, request cancellation, and orderly shutdown
-- [x] Per-track mute toggle with document history and host change notification
+- [x] Per-track mute and lock toggles with document history and host change notification; locked clips remain selectable but cannot be moved or trimmed
 - [x] Core track-volume editing command with validation and tests
 - [x] Native track-volume slider with linear-gain mapping, dB readout, preview, and history commit
-- [ ] Track solo/pan/lock/visibility controls
+- [ ] Track solo/pan/visibility controls
 - [x] Selected-clip fade-in/fade-out handles with constrained drag preview, single history commit, and cancel rollback
 - [ ] Clip gain controls and automation envelopes
 - [ ] Exact numeric property editing
