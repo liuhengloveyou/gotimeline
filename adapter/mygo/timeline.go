@@ -24,12 +24,70 @@ type State struct {
 }
 
 func NewState(doc timeline.Document, viewport engine.Viewport) *State {
+	history, err := editing.NewHistory(doc, 100)
+	if err != nil {
+		panic(fmt.Sprintf("gotimeline: invalid initial document: %v", err))
+	}
 	return &State{
 		Document: ui.NewStore(doc),
 		Viewport: ui.NewSignal(viewport),
 		Playhead: ui.NewSignal(timeline.Time(0)),
 		Selection: ui.NewStore(editing.Selection{}),
+		history: history,
 	}
+}
+
+// CommitDocument records one completed user edit and publishes the new document.
+// Call it once per gesture, not for pointer-move previews.
+func (s *State) CommitDocument(doc timeline.Document) error {
+	if s == nil || s.Document == nil || s.history == nil {
+		return fmt.Errorf("gotimeline: state history is not initialized")
+	}
+	if err := s.history.Commit(doc); err != nil {
+		return err
+	}
+	s.Document.Set(doc)
+	return nil
+}
+
+// ReplaceDocument replaces the host document and starts a fresh undo history.
+// Use this when loading another session rather than writing Document directly.
+func (s *State) ReplaceDocument(doc timeline.Document) error {
+	if s == nil || s.Document == nil {
+		return fmt.Errorf("gotimeline: state is not initialized")
+	}
+	history, err := editing.NewHistory(doc, 100)
+	if err != nil {
+		return err
+	}
+	s.history = history
+	s.Document.Set(doc)
+	s.Selection.Set(editing.Selection{})
+	return nil
+}
+
+func (s *State) Undo() (timeline.Document, bool) {
+	if s == nil || s.history == nil {
+		return timeline.Document{}, false
+	}
+	doc, ok := s.history.Undo()
+	if ok {
+		s.Document.Set(doc)
+		s.Selection.Set(s.Selection.Peek().Prune(doc))
+	}
+	return doc, ok
+}
+
+func (s *State) Redo() (timeline.Document, bool) {
+	if s == nil || s.history == nil {
+		return timeline.Document{}, false
+	}
+	doc, ok := s.history.Redo()
+	if ok {
+		s.Document.Set(doc)
+		s.Selection.Set(s.Selection.Peek().Prune(doc))
+	}
+	return doc, ok
 }
 
 // Options configures host notifications from the editor.
