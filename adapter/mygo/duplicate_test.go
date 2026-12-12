@@ -23,7 +23,7 @@ func TestDuplicateSelectedClipsCreatesAdjacentCopies(t *testing.T) {
 func TestDuplicateSelectedClipsAvoidsExistingGeneratedIDs(t *testing.T) {
 	doc:=fadeTestDocument()
 	doc.Tracks[0].Clips=append(doc.Tracks[0].Clips,timeline.Clip{
-		ID:"clip-copy-1",MediaID:"voice",Start:15*timeline.Second,
+		ID:"clip-copy-1",MediaID:"voice",Start:25*timeline.Second,
 		SourceIn:0,SourceOut:timeline.Second,Rate:timeline.NormalRate(),Gain:1,
 	})
 	ref:=editing.ClipRef{TrackID:"voice-track",ClipID:"clip"}
