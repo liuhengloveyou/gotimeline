@@ -104,6 +104,7 @@ type Options struct {
 	OnPlayheadChange func(timeline.Time)
 	OnDocumentChange func(timeline.Document)
 	OnSelectionChange func(editing.Selection)
+	OnPlayPause func()
 	WaveformProvider waveform.Provider
 }
 
@@ -797,6 +798,37 @@ func View(state *State, options Options) ui.Element {
 		if options.OnDocumentChange!=nil { options.OnDocumentChange(updated) }
 		el.Repaint()
 	}
+	selectAll := func() {
+		selection:=editing.Selection{}.SelectAll(state.Document.Peek())
+		setSelection(state,options,selection)
+		el.Repaint()
+	}
+	clearSelection := func() {
+		setSelection(state,options,editing.Selection{})
+		el.Repaint()
+	}
+	nudgeSelected := func(delta timeline.Time) {
+		selection:=state.Selection.Peek()
+		if len(selection.Clips)==0 { return }
+		updated,err:=editing.MoveClips(state.Document.Peek(),selection.Clips,delta)
+		if err!=nil { return }
+		if err:=state.CommitDocument(updated);err!=nil { return }
+		if options.OnDocumentChange!=nil { options.OnDocumentChange(updated) }
+		el.Repaint()
+	}
+	nudgeLeft := func() {
+		step:=10*timeline.Millisecond
+		if ui.Mods(ui.Shift)!=0 { step=timeline.Second }
+		nudgeSelected(-step)
+	}
+	nudgeRight := func() {
+		step:=10*timeline.Millisecond
+		if ui.Mods(ui.Shift)!=0 { step=timeline.Second }
+		nudgeSelected(step)
+	}
+	playPause := func() {
+		if options.OnPlayPause!=nil { options.OnPlayPause() }
+	}
 	addMarkerAtPlayhead := func() {
 		doc:=state.Document.Peek()
 		id:=nextTimelineMarkerID(doc)
@@ -905,6 +937,13 @@ func View(state *State, options Options) ui.Element {
 	}
 	el = el.
 		OnShortcut(ui.Cmd|ui.Shift, ui.KeyM, addMarkerAtPlayhead).
+		OnShortcut(ui.Cmd, ui.KeyA, selectAll).
+		OnShortcut(0, ui.KeyEscape, clearSelection).
+		OnShortcut(0, ui.KeyLeft, nudgeLeft).
+		OnShortcut(0, ui.KeyRight, nudgeRight).
+		OnShortcut(ui.Shift, ui.KeyLeft, nudgeLeft).
+		OnShortcut(ui.Shift, ui.KeyRight, nudgeRight).
+		OnShortcut(0, ui.KeySpace, playPause).
 		OnShortcut(ui.Cmd, ui.KeyB, splitSelectedAtPlayhead).
 		OnShortcut(ui.Cmd, ui.KeyC, copySelected).
 		OnShortcut(ui.Cmd|ui.Shift, ui.KeyF, fitSelection).
