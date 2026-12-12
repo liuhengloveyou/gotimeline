@@ -702,6 +702,15 @@ func View(state *State, options Options) ui.Element {
 		if err!=nil || !ok { return }
 		fitTimelineRange(state,start,end,float64(surfaceWidth-headerWidth))
 	}
+	addMarkerAtPlayhead := func() {
+		doc:=state.Document.Peek()
+		id:=nextTimelineMarkerID(doc)
+		updated,err:=editing.AddMarker(doc,timeline.Marker{ID:id,Position:state.Playhead.Peek(),Name:id})
+		if err!=nil { return }
+		if err:=state.CommitDocument(updated);err!=nil { return }
+		if options.OnDocumentChange!=nil { options.OnDocumentChange(updated) }
+		el.Repaint()
+	}
 	copySelected := func() {
 		selection:=state.Selection.Peek()
 		if len(selection.Clips)==0 { return }
@@ -790,7 +799,7 @@ func View(state *State, options Options) ui.Element {
 		}
 	}
 	el = el.
-		OnShortcut(ui.Cmd, ui.KeyC, copySelected).
+		OnShortcut(ui.Cmd|ui.Shift, ui.KeyM, addMarkerAtPlayhead).\n\t\tOnShortcut(ui.Cmd, ui.KeyC, copySelected).
 		OnShortcut(ui.Cmd|ui.Shift, ui.KeyF, fitSelection).
 		OnShortcut(ui.Cmd, ui.Key0, fitAll).
 		OnShortcut(ui.Cmd, ui.KeyX, cutSelected).
