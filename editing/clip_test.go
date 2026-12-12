@@ -22,7 +22,7 @@ func TestMoveClipDoesNotMutateInput(t *testing.T) {
 	moved, err := MoveClip(doc, "track", "a", 12*timeline.Second)
 	if err != nil { t.Fatal(err) }
 	if doc.Tracks[0].Clips[0].Start != 0 { t.Fatal("input document was mutated") }
-	if moved.Tracks[0].Clips[0].Start != 12*timeline.Second { t.Fatal("clip was not moved") }
+	if got := clipStart(moved.Tracks[0], "a"); got != 12*timeline.Second { t.Fatalf("moved clip start = %d", got) }
 }
 
 func TestMoveClipRejectsOverlap(t *testing.T) {
@@ -88,4 +88,13 @@ func TestTrimClipEndRejectsLockedTrack(t *testing.T) {
 	if _, err := TrimClipEnd(doc, "track", "a", 4*timeline.Second); err == nil {
 		t.Fatal("expected locked track error")
 	}
+}
+
+func clipStart(track timeline.Track, id string) timeline.Time {
+	for _, clip := range track.Clips {
+		if clip.ID == id {
+			return clip.Start
+		}
+	}
+	return -1
 }
