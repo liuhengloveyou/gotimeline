@@ -114,3 +114,16 @@ func BenchmarkVisibleClipQuery10K(b *testing.B) {
 	b.ResetTimer()
 	for i:=0;i<b.N;i++ { _=index.VisibleClips("track",19998*timeline.Second,19999*timeline.Second) }
 }
+
+func TestHitTestSupportsVariableTrackHeights(t *testing.T) {
+	doc:=timeline.Document{Tracks:[]timeline.Track{
+		{ID:"short",Kind:timeline.TrackAudio},
+		{ID:"tall",Kind:timeline.TrackAudio,Clips:[]timeline.Clip{{ID:"clip",Start:timeline.Second,SourceIn:0,SourceOut:4*timeline.Second,Rate:timeline.NormalRate()}}},
+	}}
+	layout:=HitLayout{RulerHeight:28,TrackHeight:72,TrackHeights:[]float64{72,120},ClipTop:29,ClipHeight:34,EdgeTolerance:4}
+	got,err:=HitTestIndexed(doc,BuildHitIndex(doc),Viewport{PixelsPerSecond:100},150,28+72+35,layout)
+	if err!=nil { t.Fatal(err) }
+	if got.Kind!=HitClip || got.TrackID!="tall" || got.ClipID!="clip" { t.Fatalf("variable-height hit = %+v",got) }
+	layout.TrackHeights=[]float64{72}
+	if _,err:=HitTestIndexed(doc,BuildHitIndex(doc),Viewport{PixelsPerSecond:100},150,135,layout);err==nil { t.Fatal("mismatched track height list should fail") }
+}
