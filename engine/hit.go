@@ -50,6 +50,7 @@ func HitTest(doc timeline.Document, viewport Viewport, x, y float64, layout HitL
 	trackIndex := int((y-layout.RulerHeight)/layout.TrackHeight)
 	if trackIndex < 0 || trackIndex >= len(doc.Tracks) { return Hit{}, nil }
 	track := doc.Tracks[trackIndex]
+	if track.Hidden { return Hit{Kind: HitTrack, TrackID: track.ID}, nil }
 	withinTrackY := math.Mod(y-layout.RulerHeight, layout.TrackHeight)
 	if withinTrackY < layout.ClipTop || withinTrackY > layout.ClipTop+layout.ClipHeight {
 		return Hit{Kind: HitTrack, TrackID: track.ID}, nil
