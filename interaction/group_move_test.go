@@ -49,3 +49,19 @@ func TestSelectedMoveGesturePreviewsAndCommitsGroupAtomically(t *testing.T) {
 		t.Fatal("group gesture mutated original document")
 	}
 }
+
+func TestBeginSelectedRejectsLockedTrackInSelection(t *testing.T) {
+	doc := gestureDocument()
+	doc.Tracks[0].Clips = append(doc.Tracks[0].Clips, timeline.Clip{
+		ID: "clip-2", MediaID: "media", Start: 7 * timeline.Second,
+		SourceIn: 4 * timeline.Second, SourceOut: 8 * timeline.Second,
+		Rate: timeline.NormalRate(), Gain: 1,
+	})
+	doc.Tracks[0].Locked = true
+	selection := (editing.Selection{}).SelectAll(doc)
+	vp := engine.Viewport{PixelsPerSecond: 100}
+	layout := engine.HitLayout{RulerHeight: 24, TrackHeight: 60, ClipTop: 12, ClipHeight: 32, EdgeTolerance: 4}
+	if _, err := BeginSelected(doc, vp, layout, 300, 45, selection); err == nil {
+		t.Fatal("expected locked track to reject group move")
+	}
+}
