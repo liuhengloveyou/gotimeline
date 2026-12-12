@@ -1,0 +1,85 @@
+package editing
+
+import (
+	"errors"
+	"fmt"
+	"math/big"
+
+	"github.com/liuhengloveyou/gotimeline/timeline"
+)
+
+// DeleteClips removes all referenced clips atomically. A stale reference or a
+// locked track aborts the whole operation; the input document is never mutated.
+func DeleteClips(doc timeline.Document, refs []ClipRef) (timeline.Document, error) {
+	out := cloneDocument(doc)
+	if len(refs) == 0 { return out, nil }
+	wanted := make(map[ClipRef]struct{}, len(refs))
+	for _, ref := range refs {
+		if _, duplicate := wanted[ref]; duplicate { continue }
+		wanted[ref] = struct{}{}
+		found := false
+		for _, track := range out.Tracks {
+			if track.ID != ref.TrackID { continue }
+			if track.Locked { return timeline.Document{}, fmt.Errorf("track %q is locked", ref.TrackID) }
+			for _, clip := range track.Clips {
+				if clip.ID == ref.ClipID { found = true; break }
+			}
+			break
+		}
+		if !found { return timeline.Document{}, fmt.Errorf("clip %q not found in track %q", ref.ClipID, ref.TrackID) }
+	}
+	for ti := range out.Tracks {
+		track := &out.Tracks[ti]
+		kept := track.Clips[:0]
+		for _, clip := range track.Clips {
+			if _, remove := wanted[ClipRef{TrackID: track.ID, ClipID: clip.ID}]; !remove {
+				kept = append(kept, clip)
+			}
+		}
+		track.Clips = kept
+	}
+	if err := out.Validate(); err != nil { return timeline.Document{}, err }
+	return out, nil
+}
+
+// SplitClip splits a clip at an absolute timeline position. rightClipID must be
+// a fresh, non-empty ID. The source split point is quantized to the nearest
+// nanosecond using the clip's rational playback rate.
+func SplitClip(doc timeline.Document, trackID, clipID string, at timeline.Time, rightClipID string) (timeline.Document, error) {
+	if rightClipID == "" { return timeline.Document{}, errors.New("right clip ID is required") }
+	out := cloneDocument(doc)
+	track, clip, err := findClip(&out, trackID, clipID)
+	if err != nil { return timeline.Document{}, err }
+	if track.Locked { return timeline.Document{}, fmt.Errorf("track %q is locked", trackID) }
+	for _, t := range out.Tracks {
+		for _, c := range t.Clips {
+			if c.ID == rightClipID { return timeline.Document{}, fmt.Errorf("clip ID %q already exists", rightClipID) }
+		}
+	}
+	end, err := clip.End()
+	if err != nil { return timeline.Document{}, err }
+	if at <= clip.Start || at >= end { return timeline.Document{}, errors.New("split position must be inside the clip") }
+	if err := clip.Rate.Validate(); err != nil { return timeline.Document{}, err }
+
+	offset := int64(at - clip.Start)
+	n := new(big.Int).Mul(big.NewInt(offset), new(big.Int).SetUint64(uint64(clip.Rate.Numerator)))
+	d := new(big.Int).SetUint64(uint64(clip.Rate.Denominator))
+	sourceOffset := roundQuotient(n, d)
+	sourceSplit := new(big.Int).Add(big.NewInt(int64(clip.SourceIn)), sourceOffset)
+	if !sourceSplit.IsInt64() || sourceSplit.Cmp(big.NewInt(int64(clip.SourceIn))) <= 0 ||
+		sourceSplit.Cmp(big.NewInt(int64(clip.SourceOut))) >= 0 {
+		return timeline.Document{}, errors.New("split position cannot produce two non-empty source ranges")
+	}
+
+	right := *clip
+	right.ID = rightClipID
+	right.Start = at
+	right.SourceIn = timeline.Time(sourceSplit.Int64())
+	right.FadeIn = 0
+	clip.SourceOut = timeline.Time(sourceSplit.Int64())
+	clip.FadeOut = 0
+	track.Clips = append(track.Clips, right)
+	if err := out.Validate(); err != nil { return timeline.Document{}, err }
+	if err := validateTrackOverlap(*track); err != nil { return timeline.Document{}, err }
+	return out, nil
+}
