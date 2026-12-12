@@ -62,6 +62,7 @@ type Media struct {
 	Duration   Time
 	SampleRate uint32
 	Channels   uint16
+	Revision   uint64
 }
 
 type Track struct {
