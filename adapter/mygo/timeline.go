@@ -28,7 +28,6 @@ func NewState(doc timeline.Document, viewport engine.Viewport) *State {
 		Viewport: ui.NewSignal(viewport),
 		Playhead: ui.NewSignal(timeline.Time(0)),
 		Selection: ui.NewStore(editing.Selection{}),
-	
 	}
 }
 
@@ -146,14 +145,30 @@ func View(state *State, options Options) ui.Element {
 		switch ev.Kind {
 		case ui.PointerPress:
 			if ev.Button != 0 { return }
-			g, err := interaction.Begin(state.Document.Peek(), state.Viewport.Peek(), layout, float64(ev.X), float64(ev.Y))
-			if err != nil || g.Mode == interaction.ModeIdle { return }
-			if g.ClipID != "" {
-				ref := editing.ClipRef{TrackID: g.TrackID, ClipID: g.ClipID}
-				if selected, selectErr := state.Selection.Peek().Select(state.Document.Peek(), ref); selectErr == nil {
-					state.Selection.Set(selected)
-					if options.OnSelectionChange != nil { options.OnSelectionChange(selected) }
+			doc := state.Document.Peek()
+			g, err := interaction.Begin(doc, state.Viewport.Peek(), layout, float64(ev.X), float64(ev.Y))
+			if err != nil { return }
+			if g.ClipID == "" {
+				if g.Mode == interaction.ModeIdle && ev.Y >= float32(layout.RulerHeight) {
+					setSelection(state, options, editing.Selection{})
 				}
+				if g.Mode == interaction.ModeIdle { return }
+			} else {
+				ref := editing.ClipRef{TrackID: g.TrackID, ClipID: g.ClipID}
+				current := state.Selection.Peek()
+				var selected editing.Selection
+				var selectErr error
+				switch {
+				case ev.Mods&ui.Cmd != 0:
+					selected, selectErr = current.Toggle(doc, ref)
+				case ev.Mods&ui.Shift != 0 && current.HasAnchor:
+					selected, selectErr = current.SelectRange(doc, current.Anchor, ref)
+				case current.Contains(ref):
+					selected = current
+				default:
+					selected, selectErr = current.Select(doc, ref)
+				}
+				if selectErr == nil { setSelection(state, options, selected) }
 			}
 			gesture, dragging = &g, true
 		case ui.PointerMove:
@@ -175,6 +190,7 @@ func View(state *State, options Options) ui.Element {
 				} else if gesture.Mode != interaction.ModeIdle &&
 					(gesture.PreviewStart != gesture.OriginalStart || gesture.PreviewEnd != gesture.OriginalEnd) {
 					state.Document.Set(updated)
+					setSelection(state, options, state.Selection.Peek().Prune(updated))
 					if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
 				}
 			}
@@ -225,4 +241,11 @@ func formatTime(t timeline.Time) string {
 	if t < 0 { t = 0 }
 	total := int64(t / timeline.Second)
 	return fmt.Sprintf("%02d:%02d", total/60, total%60)
+}
+
+
+// setSelection updates editor-only selection state and notifies the host.
+func setSelection(state *State, options Options, selection editing.Selection) {
+	state.Selection.Set(selection)
+	if options.OnSelectionChange != nil { options.OnSelectionChange(selection) }
 }
