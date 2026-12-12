@@ -110,8 +110,10 @@ func View(state *State, options Options) ui.Element {
 				var err error
 				end, err = clip.End()
 				if err != nil { continue }
-				if gesture != nil && gesture.TrackID == track.ID && gesture.ClipID == clip.ID {
-					start, end = gesture.PreviewStart, gesture.PreviewEnd
+				if gesture != nil {
+					if previewStart, previewEnd, ok := gesture.PreviewFor(track.ID, clip.ID); ok {
+						start, end = previewStart, previewEnd
+					}
 				}
 				x0, err0 := viewport.XAt(start)
 				x1, err1 := viewport.XAt(end)
@@ -168,7 +170,16 @@ func View(state *State, options Options) ui.Element {
 				default:
 					selected, selectErr = current.Select(doc, ref)
 				}
-				if selectErr == nil { setSelection(state, options, selected) }
+				if selectErr == nil {
+					setSelection(state, options, selected)
+					if !selected.Contains(ref) {
+						g = interaction.Gesture{Mode: interaction.ModeIdle}
+					} else if g.Mode == interaction.ModeMove && len(selected.Clips) > 1 {
+						if grouped, groupErr := interaction.BeginSelected(doc, state.Viewport.Peek(), layout, float64(ev.X), float64(ev.Y), selected); groupErr == nil {
+							g = grouped
+						}
+					}
+				}
 			}
 			gesture, dragging = &g, true
 		case ui.PointerMove:
@@ -216,7 +227,9 @@ func snapCandidates(doc timeline.Document, playhead timeline.Time, gesture *inte
 	points := []engine.SnapPoint{{Time: playhead, Kind: engine.SnapPlayhead, ID: "playhead"}}
 	for _, track := range doc.Tracks {
 		for _, clip := range track.Clips {
-			if gesture != nil && track.ID == gesture.TrackID && clip.ID == gesture.ClipID { continue }
+			if gesture != nil {
+				if _, _, moving := gesture.PreviewFor(track.ID, clip.ID); moving { continue }
+			}
 			end, err := clip.End()
 			if err != nil { continue }
 			points = append(points,
