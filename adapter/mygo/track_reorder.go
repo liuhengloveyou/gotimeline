@@ -5,3 +5,9 @@ type trackReorderDragState struct {
 	SourceIndex int
 	TargetIndex int
 }
+
+type trackResizeDragState struct {
+	TrackID string
+	Original float32
+	Preview float32
+}
