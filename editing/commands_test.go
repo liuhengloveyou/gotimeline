@@ -142,3 +142,29 @@ func TestSetClipGainRejectsInvalidValueAndLockedTrack(t *testing.T) {
 		t.Fatal("expected locked track to reject gain edit")
 	}
 }
+
+func TestSetTrackVolumeChangesOnlyTargetTrack(t *testing.T) {
+	doc := sampleDocument()
+	doc.Tracks = append(doc.Tracks, timeline.Track{ID: "track-2", Kind: timeline.TrackAudio, Volume: 1})
+	updated, err := SetTrackVolume(doc, "track-2", 0.25)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.Tracks[0].Volume != 1 || updated.Tracks[1].Volume != 0.25 {
+		t.Fatalf("unexpected track volumes: %+v", updated.Tracks)
+	}
+	if doc.Tracks[1].Volume != 1 {
+		t.Fatal("input document was mutated")
+	}
+}
+func TestSetTrackVolumeRejectsInvalidValues(t *testing.T) {
+	doc := sampleDocument()
+	for _, volume := range []float64{-1, math.NaN(), math.Inf(1)} {
+		if _, err := SetTrackVolume(doc, "track", volume); err == nil {
+			t.Fatalf("expected invalid volume %v to fail", volume)
+		}
+	}
+	if _, err := SetTrackVolume(doc, "missing", 1); err == nil {
+		t.Fatal("expected missing track to fail")
+	}
+}
