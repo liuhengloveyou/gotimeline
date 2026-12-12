@@ -43,11 +43,10 @@ func SetClipTiming(doc timeline.Document, trackID, clipID string, timing ClipTim
 // SetClipMuted changes a clip's mute state without changing its arrangement.
 func SetClipMuted(doc timeline.Document, trackID, clipID string, muted bool) (timeline.Document, error) {
 	out := cloneDocument(doc)
-	track, clip, err := findClip(&out, trackID, clipID)
+	_, clip, err := findClip(&out, trackID, clipID)
 	if err != nil { return timeline.Document{}, err }
 	clip.Muted = muted
 	if err := out.Validate(); err != nil { return timeline.Document{}, err }
-	_ = track
 	return out, nil
 }
 
