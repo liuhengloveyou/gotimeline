@@ -87,7 +87,7 @@ Modifier keys and snapping are resolved by the interaction layer. Rendering is r
 
 ## 7. Commands and history
 
-Edits are represented as commands with validation and reversible state changes. A pointer gesture should normally create one undo step, not one step per pointer-move event.
+The initial implementation uses bounded, validated document snapshots. The editor commits only once when a gesture ends, never on every pointer-move event. This favors correctness and simple recovery while documents are small; benchmark real project sizes before replacing snapshots with command deltas.
 
 History requirements:
 
