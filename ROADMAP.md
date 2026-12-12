@@ -26,7 +26,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Move and left/right trim operations with source-range constraints
 - [x] Atomic multi-clip move preserving relative offsets and track assignments
 - [x] Atomic multi-clip delete with locked-track and stale-reference validation
-- [x] Split clip with contiguous source/timeline ranges and fresh-ID validation
+- [x] Split clip and selected clip groups at playhead with contiguous source/timeline ranges, fresh IDs, and gain-envelope continuity
 - [x] Snap candidates and configurable pixel tolerance
 - [x] Bounded document snapshot history, undo/redo, redo-branch invalidation, and no-op suppression
 - [x] Atomic batch left/right trim and selected-group trim gestures across tracks
