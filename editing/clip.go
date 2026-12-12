@@ -83,9 +83,16 @@ func validateTrackOverlap(track timeline.Track) error {
 			items[j], items[j-1] = items[j-1], items[j]
 		}
 	}
-	for i := 1; i < len(items); i++ {
-		if items[i].start < items[i-1].end {
-			return fmt.Errorf("clip %q overlaps clip %q on track %q", items[i].id, items[i-1].id, track.ID)
+	if len(items) > 1 {
+		maxEnd := items[0].end
+		maxEndID := items[0].id
+		for i := 1; i < len(items); i++ {
+			if items[i].start < maxEnd {
+				return fmt.Errorf("clip %q overlaps clip %q on track %q", items[i].id, maxEndID, track.ID)
+			}
+			if items[i].end > maxEnd {
+				maxEnd, maxEndID = items[i].end, items[i].id
+			}
 		}
 	}
 	return nil
