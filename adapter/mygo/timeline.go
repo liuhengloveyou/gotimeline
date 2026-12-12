@@ -23,6 +23,7 @@ type Options struct {
 // the same explicit interaction state machine in subsequent increments.
 func View(doc timeline.Document, viewport engine.Viewport, options Options) ui.Element {
 	playhead := ui.NewSignal(timeline.Time(0))
+	dragging := false
 	el := ui.Box().
 		Style(s.Width(s.Fill), s.Height(260), s.Background(s.Palette.Surface)).
 		Focusable()
@@ -80,17 +81,25 @@ func View(doc timeline.Document, viewport engine.Viewport, options Options) ui.E
 		px, err := viewport.XAt(playhead.Peek())
 		if err == nil && px >= 0 && px <= float64(r.W) {
 			x := r.X + float32(px)
-			p.Line(x, r.Y, x, r.Y+r.H, 1.5, s.Palette.Danger)
+			p.Line(x, r.Y, x, r.Y+r.H, 1.5, s.Palette.Accent)
 			p.Fill(ui.Rect{X:x-4, Y:r.Y, W:8, H:8}, s.Palette.Danger, 2)
 		}
 	})
 
 	el = el.OnPointer(func(ev ui.PointerEvent) {
 		switch ev.Kind {
-		case ui.PointerPress, ui.PointerMove:
-			if ev.Kind == ui.PointerMove && ev.Button != 0 { return }
-			if ev.X < 0 { return }
-			at, err := viewport.TimeAt(float64(ev.X))
+		case ui.PointerPress:
+			dragging = ev.Button == 0
+		case ui.PointerMove:
+			if !dragging { return }
+		case ui.PointerRelease, ui.PointerCancel:
+			dragging = false
+			return
+		default:
+			return
+		}
+		if ev.X < 0 { return }
+		at, err := viewport.TimeAt(float64(ev.X))
 			if err != nil { return }
 			if at < 0 { at = 0 }
 			playhead.Set(at)
