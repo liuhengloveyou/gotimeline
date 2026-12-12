@@ -5,6 +5,7 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/liuhengloveyou/gotimeline/editing"
 	"github.com/liuhengloveyou/gotimeline/engine"
 	"github.com/liuhengloveyou/gotimeline/timeline"
 )
@@ -18,7 +19,7 @@ type fadeDragState struct {
 	PreviewOut      timeline.Time
 }
 
-func hitFadeHandle(doc timeline.Document, viewport engine.Viewport, pointerX, pointerY, trackScroll, rulerHeight, trackHeight, clipTop, clipHeight float32) (*fadeDragState, bool) {
+func hitFadeHandle(doc timeline.Document, selection editing.Selection, viewport engine.Viewport, pointerX, pointerY, trackScroll, rulerHeight, trackHeight, clipTop, clipHeight float32) (*fadeDragState, bool) {
 	const hitRadius = 7.0
 	for trackIndex, track := range doc.Tracks {
 		if track.Locked {
@@ -26,6 +27,9 @@ func hitFadeHandle(doc timeline.Document, viewport engine.Viewport, pointerX, po
 		}
 		rowY := rulerHeight + float32(trackIndex)*trackHeight - trackScroll
 		for _, clip := range track.Clips {
+			if !selection.Contains(editing.ClipRef{TrackID: track.ID, ClipID: clip.ID}) {
+				continue
+			}
 			end, err := clip.End()
 			if err != nil {
 				continue
@@ -100,7 +104,7 @@ func updateFadePreview(drag *fadeDragState, doc timeline.Document, viewport engi
 	}
 }
 
-func drawClipFades(p *ui.Painter, viewport engine.Viewport, start, end, fadeIn, fadeOut timeline.Time, rect ui.Rect, bodyX float32, color style.Color) {
+func drawClipFades(p *ui.Painter, viewport engine.Viewport, start, end, fadeIn, fadeOut timeline.Time, rect ui.Rect, bodyX float32, color style.Color, showHandles bool) {
 	startX, startErr := viewport.XAt(start)
 	endX, endErr := viewport.XAt(end)
 	if startErr != nil || endErr != nil {
