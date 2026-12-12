@@ -39,7 +39,7 @@ The host application owns media import and decoding, playback scheduling and clo
 | Waveform pipeline | Async provider, cancellation, cache, invalidation, loading/error states | Fast pan/zoom uses cached LOD; stale requests cannot overwrite newer media revisions |
 | Track controls | Name, mute, solo, volume, pan, lock, visibility, color, height | Controls are host-observable and undo policy is explicit |
 | Track/layer extensibility | Audio, video, subtitle, marker, annotation, automation and custom temporal shapes | Core supports typed metadata and adapters can register/render custom shapes without forking core |
-| Playhead/range | Playhead, loop/range selection, marker/cue points | Scrubbing reports host time; playback-clock updates do not create undo entries |
+| Playhead/range | Playhead, loop/range selection, marker/cue points | Scrubbing reports host time; ruler loop region supports create/resize/move with cancellation and host notifications; playback-clock updates do not create undo entries; host owns actual loop enforcement |
 | Keyboard | Space transport intent, delete, split, undo/redo, arrows, modifiers, select all, zoom | Shortcuts are configurable, focus-aware, and documented; text inputs retain normal editing |
 | Context actions | Track and clip context menus, duplicate, split, delete, properties | Adapter exposes semantic actions; core operations remain testable without UI |
 | Drag/drop | Reorder tracks, move clips, host-provided media drop/import hooks | Drop targets and previews are explicit; file decoding remains host-owned |
