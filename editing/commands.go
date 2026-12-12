@@ -154,3 +154,26 @@ func SetClipGain(doc timeline.Document, trackID, clipID string, gain float64) (t
 	}
 	return out, nil
 }
+
+// SetTrackVolume changes the linear gain multiplier of one track.
+// The value must be finite and non-negative; zero is silence.
+func SetTrackVolume(doc timeline.Document, trackID string, volume float64) (timeline.Document, error) {
+	if trackID == "" {
+		return timeline.Document{}, errors.New("track ID is required")
+	}
+	if math.IsNaN(volume) || math.IsInf(volume, 0) || volume < 0 {
+		return timeline.Document{}, errors.New("track volume must be finite and non-negative")
+	}
+	out := cloneDocument(doc)
+	for i := range out.Tracks {
+		if out.Tracks[i].ID != trackID {
+			continue
+		}
+		out.Tracks[i].Volume = volume
+		if err := out.Validate(); err != nil {
+			return timeline.Document{}, err
+		}
+		return out, nil
+	}
+	return timeline.Document{}, fmt.Errorf("track %q not found", trackID)
+}
