@@ -37,6 +37,9 @@ func VisibleClipRequest(
 	if clip.SourceIn < 0 || clip.SourceOut <= clip.SourceIn || clip.Start < 0 {
 		return Request{}, 0, errors.New("clip source or timeline range is invalid")
 	}
+	if media.Duration > 0 && clip.SourceOut > media.Duration {
+		return Request{}, 0, errors.New("clip source range exceeds media duration")
+	}
 	if err := viewport.Validate(); err != nil {
 		return Request{}, 0, err
 	}
