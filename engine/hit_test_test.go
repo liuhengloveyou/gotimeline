@@ -60,7 +60,7 @@ func TestHitIndexFindsClipsAcrossLargeTrack(t *testing.T) {
 	}
 	doc:=timeline.Document{Tracks:[]timeline.Track{{ID:"track",Kind:timeline.TrackAudio,Clips:clips}}}
 	index:=BuildHitIndex(doc)
-	got,err:=HitTestIndexed(doc,index,Viewport{PixelsPerSecond:1},19999*1000,45,HitLayout{RulerHeight:24,TrackHeight:60,ClipTop:10,ClipHeight:30,EdgeTolerance:3})
+	got,err:=HitTestIndexed(doc,index,Viewport{PixelsPerSecond:1},19998.5,45,HitLayout{RulerHeight:24,TrackHeight:60,ClipTop:10,ClipHeight:30,EdgeTolerance:3})
 	if err!=nil { t.Fatal(err) }
 	if got.ClipID!="clip-09999" { t.Fatalf("hit = %+v",got) }
 }
