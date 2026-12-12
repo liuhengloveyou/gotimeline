@@ -51,6 +51,27 @@ func TestMoveClipDetectsOverlapWithEarlierLongClip(t *testing.T) {
 	}
 }
 
+func TestTrimClipStartPreservesRightEdge(t *testing.T) {
+	doc := sampleDocument()
+	trimmed, err := TrimClipStart(doc, "track", "a", 2*timeline.Second)
+	if err != nil { t.Fatal(err) }
+	clip := trimmed.Tracks[0].Clips[0]
+	if clip.Start != 2*timeline.Second || clip.SourceIn != 2*timeline.Second {
+		t.Fatalf("unexpected left trim result: %+v", clip)
+	}
+	end, err := clip.End()
+	if err != nil { t.Fatal(err) }
+	if end != 5*timeline.Second { t.Fatalf("right edge moved to %d", end) }
+	if doc.Tracks[0].Clips[0].SourceIn != 0 { t.Fatal("input document was mutated") }
+}
+
+func TestTrimClipStartRejectsInvalidSourceIn(t *testing.T) {
+	doc := sampleDocument()
+	if _, err := TrimClipStart(doc, "track", "a", -timeline.Second); err == nil {
+		t.Fatal("expected negative timeline start to be rejected")
+	}
+}
+
 func TestTrimClipEndRejectsLockedTrack(t *testing.T) {
 	doc := sampleDocument()
 	doc.Tracks[0].Locked = true
