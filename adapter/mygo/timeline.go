@@ -411,7 +411,17 @@ func View(state *State, options Options) ui.Element {
 							if !state.Selection.Peek().Contains(ref) || endErr != nil || at <= clip.Start || at >= end { continue }
 							point := timeline.AutomationPoint{Offset:at-clip.Start,Value:clipGainFromY(float64(ev.Y),float64(rowY+float32(clipTop)),float64(clipHeight)),Curve:timeline.AutomationLinear}
 							if updated, err := editing.InsertClipGainPoint(doc,track.ID,clip.ID,point); err == nil && state.CommitDocument(updated) == nil {
-								automationPointSelection = &automationPointRef{TrackID:track.ID,ClipID:clip.ID,Index:0}
+								index := 0
+								for _, updatedTrack := range updated.Tracks {
+									if updatedTrack.ID != track.ID { continue }
+									for _, updatedClip := range updatedTrack.Clips {
+										if updatedClip.ID != clip.ID { continue }
+										for i, existing := range updatedClip.GainEnvelope {
+											if existing.Offset == point.Offset { index = i; break }
+										}
+									}
+								}
+								automationPointSelection = &automationPointRef{TrackID:track.ID,ClipID:clip.ID,Index:index}
 								if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
 							}
 							el.Repaint()
