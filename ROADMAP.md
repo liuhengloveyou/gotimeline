@@ -15,18 +15,18 @@ The roadmap is ordered around a usable, testable editor rather than a large up-f
 - [ ] Document, track, media, and clip model
 - [ ] Validation and stable identifiers
 - [ ] Time and source-frame conversion helpers
-- [ ] Viewport and coordinate transforms
-- [ ] Visible-range queries and hit testing
+- [x] Viewport and coordinate transforms
+- [x] Timeline hit testing (visible-range query optimization still pending)
 - [ ] Unit tests for boundaries, overflow, and conversion rounding
 
 ## Phase 2 — Editing engine
 
 - [ ] Selection and playhead state
-- [ ] Move and trim operations with constraints
+- [x] Move and left/right trim operations with constraints
 - [ ] Split and clip duplication
-- [ ] Snap candidates and configurable snap tolerance
-- [ ] Command history and gesture transactions
-- [ ] Undo/redo and no-op transaction tests
+- [x] Snap candidates and configurable pixel tolerance
+- [x] Bounded document snapshot history (one commit per completed gesture)
+- [x] Undo/redo, redo-branch invalidation, history bounds, and no-op commit tests
 
 ## Phase 3 — Native UI prototype
 
@@ -34,7 +34,8 @@ The roadmap is ordered around a usable, testable editor rather than a large up-f
 - [ ] Dedicated track-header column and synchronized horizontal viewport
 - [x] Pointer capture for playhead scrubbing
 - [ ] Clip pointer capture and drag previews
-- [ ] Clip selection, move, trim, playhead scrub
+- [x] Clip move, edge trim, playhead scrub, and snapping
+- [ ] Persistent clip selection and marquee selection
 - [ ] Zoom and horizontal scrolling
 - [ ] Keyboard shortcuts and context actions
 - [ ] Runnable audio-timeline example
