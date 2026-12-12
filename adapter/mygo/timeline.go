@@ -15,14 +15,14 @@ import (
 // State contains the document and viewport signals shared with the host app.
 // Update these signals to replace the document or change the visible time range.
 type State struct {
-	Document *ui.Signal[timeline.Document]
+	Document *ui.Store[timeline.Document]
 	Viewport *ui.Signal[engine.Viewport]
 	Playhead *ui.Signal[timeline.Time]
 }
 
 func NewState(doc timeline.Document, viewport engine.Viewport) *State {
 	return &State{
-		Document: ui.NewSignal(doc),
+		Document: ui.NewStore(doc),
 		Viewport: ui.NewSignal(viewport),
 		Playhead: ui.NewSignal(timeline.Time(0)),
 	}
