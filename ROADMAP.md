@@ -30,8 +30,10 @@ The roadmap is ordered around a usable, testable editor rather than a large up-f
 
 ## Phase 3 — Native UI prototype
 
-- [ ] MyGo adapter with ruler, track headers, and clip bodies
-- [ ] Pointer capture and drag previews
+- [x] MyGo custom-painted surface prototype with ruler, track rows, clip blocks, and playhead scrub
+- [ ] Dedicated track-header column and synchronized horizontal viewport
+- [x] Pointer capture for playhead scrubbing
+- [ ] Clip pointer capture and drag previews
 - [ ] Clip selection, move, trim, playhead scrub
 - [ ] Zoom and horizontal scrolling
 - [ ] Keyboard shortcuts and context actions
