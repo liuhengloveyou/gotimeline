@@ -20,3 +20,16 @@ func TestTrackVolumeFromX(t *testing.T) {
 		})
 	}
 }
+
+func TestTrackPanFromX(t *testing.T) {
+	tests := []struct { name string; x, want float64 }{
+		{name:"left", x:8, want:-1},
+		{name:"center", x:34, want:0},
+		{name:"right", x:60, want:1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got:=trackPanFromX(tc.x,8,52); got!=tc.want { t.Fatalf("trackPanFromX()=%v want %v",got,tc.want) }
+		})
+	}
+}
