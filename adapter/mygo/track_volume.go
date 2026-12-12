@@ -31,9 +31,9 @@ func drawTrackVolume(p *ui.Painter, volume float64, startX, y, endX, labelX floa
 		p.Line(startX, y, knobX, y, 3, active)
 	}
 	p.Fill(ui.Rect{X:knobX-4,Y:y-4,W:8,H:8}, active, 4)
-	label := "-inf"
+	label := "-inf dB"
 	if value > 0 {
-		label = fmt.Sprintf("%+.0f", 20*math.Log10(value))
+		label = fmt.Sprintf("%+.0f dB", 20*math.Log10(value))
 	}
 	shaped := p.ShapeText(label, style.FontSize(9), 0)
 	p.Text(shaped, labelX, y-6, muted)
