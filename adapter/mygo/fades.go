@@ -101,24 +101,31 @@ func updateFadePreview(drag *fadeDragState, doc timeline.Document, viewport engi
 }
 
 func drawClipFades(p *ui.Painter, viewport engine.Viewport, start, end, fadeIn, fadeOut timeline.Time, rect ui.Rect, bodyX float32, color style.Color) {
+	startX, startErr := viewport.XAt(start)
+	endX, endErr := viewport.XAt(end)
+	if startErr != nil || endErr != nil {
+		return
+	}
+	width := endX - startX
+	if width <= 0 {
+		return
+	}
+	fadeInX := startX + float64(fadeIn)*viewport.PixelsPerSecond/float64(timeline.Second)
+	if fadeIn == 0 {
+		fadeInX = startX + math.Min(8, width/4)
+	}
+	fadeOutX := endX - float64(fadeOut)*viewport.PixelsPerSecond/float64(timeline.Second)
+	if fadeOut == 0 {
+		fadeOutX = endX - math.Min(8, width/4)
+	}
 	if fadeIn > 0 {
-		fadeEnd, err := viewport.XAt(start + fadeIn)
-		if err == nil {
-			x0 := bodyX + float32(mustX(viewport, start))
-			x1 := bodyX + float32(fadeEnd)
-			p.Line(x0, rect.Y+rect.H-2, x1, rect.Y+3, 2, color)
-			p.Fill(ui.Rect{X:x1-4,Y:rect.Y-1,W:8,H:8}, color, 2)
-		}
+		p.Line(bodyX+float32(startX), rect.Y+rect.H-2, bodyX+float32(fadeInX), rect.Y+3, 2, color)
 	}
 	if fadeOut > 0 {
-		fadeStart, err := viewport.XAt(end - fadeOut)
-		if err == nil {
-			x0 := bodyX + float32(fadeStart)
-			x1 := bodyX + float32(mustX(viewport, end))
-			p.Line(x0, rect.Y+3, x1, rect.Y+rect.H-2, 2, color)
-			p.Fill(ui.Rect{X:x0-4,Y:rect.Y-1,W:8,H:8}, color, 2)
-		}
+		p.Line(bodyX+float32(fadeOutX), rect.Y+3, bodyX+float32(endX), rect.Y+rect.H-2, 2, color)
 	}
+	p.Fill(ui.Rect{X:bodyX+float32(fadeInX)-4,Y:rect.Y-1,W:8,H:8}, color, 2)
+	p.Fill(ui.Rect{X:bodyX+float32(fadeOutX)-4,Y:rect.Y-1,W:8,H:8}, color, 2)
 }
 
 func mustX(viewport engine.Viewport, at timeline.Time) float64 {
