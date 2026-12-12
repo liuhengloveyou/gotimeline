@@ -128,11 +128,9 @@ func drawClipFades(p *ui.Painter, viewport engine.Viewport, start, end, fadeIn, 
 	if fadeOut > 0 {
 		p.Line(bodyX+float32(fadeOutX), rect.Y+3, bodyX+float32(endX), rect.Y+rect.H-2, 2, color)
 	}
-	p.Fill(ui.Rect{X:bodyX+float32(fadeInX)-4,Y:rect.Y-1,W:8,H:8}, color, 2)
-	p.Fill(ui.Rect{X:bodyX+float32(fadeOutX)-4,Y:rect.Y-1,W:8,H:8}, color, 2)
+	if showHandles {
+		p.Fill(ui.Rect{X: bodyX + float32(fadeInX) - 4, Y: rect.Y - 1, W: 8, H: 8}, color, 2)
+		p.Fill(ui.Rect{X: bodyX + float32(fadeOutX) - 4, Y: rect.Y - 1, W: 8, H: 8}, color, 2)
+	}
 }
 
-func mustX(viewport engine.Viewport, at timeline.Time) float64 {
-	x, _ := viewport.XAt(at)
-	return x
-}
