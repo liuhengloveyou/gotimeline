@@ -158,14 +158,29 @@ func (c Clip) End() (Time, error) {
 	return c.Start + d, nil
 }
 
+type Marker struct {
+	ID string
+	Position Time
+	Name string
+	Color string
+}
+
 type Document struct {
 	ID     string
 	Tracks []Track
 	Media  []Media
+	Markers []Marker
 }
 
 func (d Document) Validate() error {
 	if d.ID == "" { return errors.New("document ID is required") }
+	markerIDs:=make(map[string]struct{},len(d.Markers))
+	for _,marker:=range d.Markers {
+		if marker.ID=="" { return errors.New("marker ID is required") }
+		if _,exists:=markerIDs[marker.ID];exists { return fmt.Errorf("duplicate marker ID %q",marker.ID) }
+		markerIDs[marker.ID]=struct{}{}
+		if marker.Position<0 { return fmt.Errorf("marker %q has negative position",marker.ID) }
+	}
 	media := make(map[string]Media, len(d.Media))
 	for _, m := range d.Media {
 		if m.ID == "" { return errors.New("media ID is required") }
