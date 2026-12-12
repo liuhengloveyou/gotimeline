@@ -117,9 +117,9 @@ func View(state *State, options Options) ui.Element {
 	const (
 		rulerHeight = float32(28)
 		headerWidth = float32(168)
-		trackHeight = float32(56)
-		clipTop     = 22.0
-		clipHeight  = 27.0
+		trackHeight = float32(72)
+		clipTop     = 29.0
+		clipHeight  = 34.0
 	)
 	layout := engine.HitLayout{
 		RulerHeight: float64(rulerHeight),
@@ -206,27 +206,24 @@ func View(state *State, options Options) ui.Element {
 			if volumeDrag != nil && volumeDrag.TrackID == track.ID {
 				volume = volumeDrag.Preview
 			}
-			drawTrackVolume(p, volume, r.X+8, y+37, r.X+96, r.X+101, s.Palette.Accent, s.Palette.TextMuted)
-			muteRect := ui.Rect{X: r.X + headerWidth - 27, Y: y + 5, W: 19, H: 19}
-			muteFill := s.Palette.Surface
-			muteText := s.Palette.TextMuted
-			if track.Muted {
-				muteFill = s.Palette.Accent.Alpha(0.22)
-				muteText = s.Palette.Accent
+			drawTrackVolume(p, volume, r.X+8, y+31, r.X+60, r.X+65, s.Palette.Accent, s.Palette.TextMuted)
+			pan := track.Pan
+			if volumeDrag != nil && volumeDrag.TrackID == track.ID && volumeDrag.IsPan { pan = volumeDrag.Preview }
+			drawTrackPan(p, pan, r.X+8, y+54, r.X+60, r.X+65, s.Palette.Accent, s.Palette.TextMuted)
+			controlButton := func(x float32, glyph string, active bool, activeColor s.Color) {
+				rect := ui.Rect{X: r.X+x, Y: y+5, W: 16, H: 18}
+				fill, fg := s.Palette.Surface, s.Palette.TextMuted
+				if active { fill, fg = activeColor.Alpha(0.22), activeColor }
+				p.Fill(rect, fill, 4)
+				p.Border(rect, s.Palette.Border, 1, 4)
+				shaped := p.ShapeText(glyph, s.FontSize(9), 0)
+				p.Text(shaped, rect.X+5, rect.Y+3, fg)
 			}
-			p.Fill(muteRect, muteFill, 4)
-			p.Border(muteRect, s.Palette.Border, 1, 4)
-			muteGlyph := p.ShapeText("M", s.FontSize(10), 0)
-			p.Text(muteGlyph, muteRect.X+6, muteRect.Y+3, muteText)
-			lockRect := ui.Rect{X: r.X + headerWidth - 51, Y: y + 5, W: 19, H: 19}
-			lockFill, lockText := s.Palette.Surface, s.Palette.TextMuted
-			if track.Locked {
-				lockFill, lockText = s.Palette.Warning.Alpha(0.22), s.Palette.Warning
-			}
-			p.Fill(lockRect, lockFill, 4)
-			p.Border(lockRect, s.Palette.Border, 1, 4)
-			lockGlyph := p.ShapeText("L", s.FontSize(10), 0)
-			p.Text(lockGlyph, lockRect.X+6, lockRect.Y+3, lockText)
+			controlButton(headerWidth-22, "M", track.Muted, s.Palette.Accent)
+			controlButton(headerWidth-42, "L", track.Locked, s.Palette.Warning)
+			controlButton(headerWidth-62, "S", track.Solo, s.Palette.Success)
+			controlButton(headerWidth-82, "H", track.Hidden, s.Palette.TextMuted)
+			if track.Hidden { continue }
 			for _, clip := range track.Clips {
 				start, end := clip.Start, timeline.Time(0)
 				var err error
@@ -310,27 +307,49 @@ func View(state *State, options Options) ui.Element {
 					return
 				}
 				rowY := rulerHeight + float32(trackIndex)*trackHeight - state.TrackScroll.Peek()
-				if ev.X >= 8 && ev.X <= 96 && ev.Y >= rowY+31 && ev.Y <= rowY+49 {
+				if ev.X >= 8 && ev.X <= 60 && ev.Y >= rowY+25 && ev.Y <= rowY+39 {
 					track := doc.Tracks[trackIndex]
 					volumeDrag = &trackVolumeDragState{TrackID: track.ID, Original: track.Volume, Preview: track.Volume}
 					dragging, gesture, fadeDrag = true, nil, nil
 					el.Repaint()
 					return
 				}
-				if ev.X >= headerWidth-54 && ev.X <= headerWidth-30 {
-					updated, lockErr := editing.SetTrackLocked(doc, doc.Tracks[trackIndex].ID, !doc.Tracks[trackIndex].Locked)
-					if lockErr == nil {
-						if err := state.CommitDocument(updated); err == nil {
-							if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
-							el.Repaint()
-						}
+				if ev.X >= 8 && ev.X <= 60 && ev.Y >= rowY+46 && ev.Y <= rowY+62 {
+					track := doc.Tracks[trackIndex]
+					volumeDrag = &trackVolumeDragState{TrackID: track.ID, Original: track.Pan, Preview: track.Pan, IsPan: true}
+					dragging, gesture, fadeDrag = true, nil, nil
+					el.Repaint()
+					return
+				}
+				trackID := doc.Tracks[trackIndex].ID
+				if ev.X >= headerWidth-84 && ev.X < headerWidth-64 {
+					updated, err := editing.SetTrackHidden(doc, trackID, !doc.Tracks[trackIndex].Hidden)
+					if err == nil && state.CommitDocument(updated) == nil {
+						if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+						el.Repaint()
 					}
 					return
 				}
-				if ev.X < headerWidth-30 || ev.X > headerWidth-4 {
+				if ev.X >= headerWidth-64 && ev.X < headerWidth-44 {
+					updated, err := editing.SetTrackSolo(doc, trackID, !doc.Tracks[trackIndex].Solo)
+					if err == nil && state.CommitDocument(updated) == nil {
+						if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+						el.Repaint()
+					}
 					return
 				}
-				updated, muteErr := editing.SetTrackMuted(doc, doc.Tracks[trackIndex].ID, !doc.Tracks[trackIndex].Muted)
+				if ev.X >= headerWidth-44 && ev.X < headerWidth-24 {
+					updated, lockErr := editing.SetTrackLocked(doc, trackID, !doc.Tracks[trackIndex].Locked)
+					if lockErr == nil && state.CommitDocument(updated) == nil {
+						if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+						el.Repaint()
+					}
+					return
+				}
+				if ev.X < headerWidth-24 || ev.X > headerWidth-4 {
+					return
+				}
+				updated, muteErr := editing.SetTrackMuted(doc, trackID, !doc.Tracks[trackIndex].Muted)
 				if muteErr == nil {
 					if err := state.CommitDocument(updated); err == nil {
 						if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
@@ -398,7 +417,7 @@ func View(state *State, options Options) ui.Element {
 				return
 			}
 			if volumeDrag != nil {
-				volumeDrag.Preview = trackVolumeFromX(float64(ev.X), 8, 88)
+				if volumeDrag.IsPan { volumeDrag.Preview = trackPanFromX(float64(ev.X), 8, 52) } else { volumeDrag.Preview = trackVolumeFromX(float64(ev.X), 8, 52) }
 				el.Repaint()
 				return
 			}
@@ -453,7 +472,10 @@ func View(state *State, options Options) ui.Element {
 				drag := volumeDrag
 				volumeDrag, dragging = nil, false
 				if math.Abs(drag.Preview-drag.Original) > 1e-9 {
-					if updated, err := editing.SetTrackVolume(state.Document.Peek(), drag.TrackID, drag.Preview); err == nil {
+					var updated timeline.Document
+					var err error
+					if drag.IsPan { updated, err = editing.SetTrackPan(state.Document.Peek(), drag.TrackID, drag.Preview) } else { updated, err = editing.SetTrackVolume(state.Document.Peek(), drag.TrackID, drag.Preview) }
+					if err == nil {
 						if err := state.CommitDocument(updated); err == nil && options.OnDocumentChange != nil {
 							options.OnDocumentChange(updated)
 						}
