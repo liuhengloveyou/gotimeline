@@ -18,6 +18,7 @@ import (
 type State struct {
 	Document *ui.Store[timeline.Document]
 	Viewport *ui.Signal[engine.Viewport]
+	TrackScroll *ui.Signal[float32]
 	Playhead *ui.Signal[timeline.Time]
 	Selection *ui.Store[editing.Selection]
 	history   *editing.History
@@ -31,6 +32,7 @@ func NewState(doc timeline.Document, viewport engine.Viewport) *State {
 	return &State{
 		Document: ui.NewStore(doc),
 		Viewport: ui.NewSignal(viewport),
+		TrackScroll: ui.NewSignal(float32(0)),
 		Playhead: ui.NewSignal(timeline.Time(0)),
 		Selection: ui.NewStore(editing.Selection{}),
 		history: history,
@@ -101,7 +103,7 @@ type Options struct {
 // View builds a native custom-painted, interactive timeline editor.
 // It supports playhead scrubbing, clip movement, and left/right edge trimming.
 func View(state *State, options Options) ui.Element {
-	if state == nil || state.Document == nil || state.Viewport == nil || state.Playhead == nil || state.Selection == nil {
+	if state == nil || state.Document == nil || state.Viewport == nil || state.TrackScroll == nil || state.Playhead == nil || state.Selection == nil {
 		panic("gotimeline: View requires a non-nil State and signals")
 	}
 
@@ -133,6 +135,7 @@ func View(state *State, options Options) ui.Element {
 	el = el.Draw(func(p *ui.Painter, r ui.Rect) {
 		doc := state.Document.Peek()
 		viewport := state.Viewport.Peek()
+		trackScroll := state.TrackScroll.Peek()
 		playhead := state.Playhead.Peek()
 		selection := state.Selection.Peek()
 	
@@ -165,7 +168,7 @@ func View(state *State, options Options) ui.Element {
 		}
 
 		for i, track := range doc.Tracks {
-			y := r.Y + rulerHeight + float32(i)*trackHeight
+			y := r.Y + rulerHeight + float32(i)*trackHeight - trackScroll
 			if y >= r.Y+r.H { break }
 			p.Line(r.X, y, r.X+r.W, y, 1, s.Palette.Border)
 			label := p.ShapeText(track.Name, s.FontSize(11), 0)
@@ -211,7 +214,7 @@ func View(state *State, options Options) ui.Element {
 		}
 
 		px, err := viewport.XAt(playhead)
-		if err == nil && px >= 0 && px <= float64(r.W) {
+		if err == nil && px >= 0 && px <= float64(r.W-headerWidth) {
 			x := r.X + headerWidth + float32(px)
 			p.Line(x, r.Y, x, r.Y+r.H, 1.5, s.Palette.Accent)
 			p.Fill(ui.Rect{X: x - 4, Y: r.Y, W: 8, H: 8}, s.Palette.Accent, 2)
@@ -224,7 +227,9 @@ func View(state *State, options Options) ui.Element {
 			if ev.Button != 0 || ev.X < headerWidth { return }
 			doc := state.Document.Peek()
 			pointerX := ev.X - headerWidth
-			g, err := interaction.Begin(doc, state.Viewport.Peek(), layout, float64(pointerX), float64(ev.Y))
+			hitY := ev.Y
+			if hitY >= rulerHeight { hitY += state.TrackScroll.Peek() }
+			g, err := interaction.Begin(doc, state.Viewport.Peek(), layout, float64(pointerX), float64(hitY))
 			if err != nil { return }
 			if g.ClipID == "" {
 				if g.Mode == interaction.ModeIdle && ev.Y >= float32(layout.RulerHeight) {
@@ -255,7 +260,7 @@ func View(state *State, options Options) ui.Element {
 					if !selected.Contains(ref) {
 						g = interaction.Gesture{Mode: interaction.ModeIdle}
 					} else if g.Mode == interaction.ModeMove && len(selected.Clips) > 1 {
-						if grouped, groupErr := interaction.BeginSelected(doc, state.Viewport.Peek(), layout, float64(pointerX), float64(ev.Y), selected); groupErr == nil {
+						if grouped, groupErr := interaction.BeginSelected(doc, state.Viewport.Peek(), layout, float64(pointerX), float64(hitY), selected); groupErr == nil {
 							g = grouped
 						}
 					}
@@ -293,8 +298,9 @@ func View(state *State, options Options) ui.Element {
 					if startErr == nil && endErr == nil {
 						if startTime < 0 { startTime = 0 }
 						if endTime < 0 { endTime = 0 }
-						firstTrack := int(math.Floor((float64(top)-layout.RulerHeight)/layout.TrackHeight))
-						lastTrack := int(math.Floor((float64(bottom)-layout.RulerHeight)/layout.TrackHeight))
+						scrollY := float64(state.TrackScroll.Peek())
+						firstTrack := int(math.Floor((float64(top)+scrollY-layout.RulerHeight)/layout.TrackHeight))
+						lastTrack := int(math.Floor((float64(bottom)+scrollY-layout.RulerHeight)/layout.TrackHeight))
 						if firstTrack < 0 { firstTrack = 0 }
 						if lastTrack >= len(doc.Tracks) { lastTrack = len(doc.Tracks)-1 }
 						trackIDs := make([]string, 0)
@@ -335,6 +341,40 @@ func View(state *State, options Options) ui.Element {
 		}
 	})
 
+	el = el.OnScroll(func(ev ui.ScrollEvent) bool {
+		dx, dy := ev.Distance()
+		if dx == 0 && dy == 0 {
+			return false
+		}
+
+		// Ctrl/Cmd + wheel zooms around the pointer; ordinary wheel and
+		// touchpad gestures pan horizontally and scroll track rows vertically.
+		if ev.Mods&(ui.Ctrl|ui.Super) != 0 && dy != 0 {
+			bodyWidth := float64(max(float32(1), float32(260))) // replaced below by the live viewport bounds
+			anchorX := float64(ev.X - headerWidth)
+			if anchorX < 0 { anchorX = 0 }
+			scale := state.Viewport.Peek().PixelsPerSecond * math.Exp(float64(-dy)*0.002)
+			scale = math.Max(5, math.Min(scale, 2000))
+			_ = bodyWidth
+			if next, err := state.Viewport.Peek().ZoomAt(anchorX, scale); err == nil {
+				state.Viewport.Set(next)
+			}
+			return true
+		}
+
+		if dx != 0 {
+			if next, err := state.Viewport.Peek().PanPixels(float64(dx)); err == nil {
+				state.Viewport.Set(next)
+			}
+		}
+		if dy != 0 {
+			maxScroll := math.Max(0, float64(len(state.Document.Peek().Tracks))*float64(trackHeight)-float64(260-rulerHeight))
+			next := math.Max(0, math.Min(float64(state.TrackScroll.Peek())+float64(dy), maxScroll))
+			state.TrackScroll.Set(float32(next))
+		}
+		return true
+	})
+
 	deleteSelected := func() {
 		selection := state.Selection.Peek()
 		if len(selection.Clips) == 0 { return }
@@ -367,6 +407,7 @@ func View(state *State, options Options) ui.Element {
 	ui.Effect(func() {
 		state.Document.Get()
 		state.Viewport.Get()
+		state.TrackScroll.Get()
 		state.Playhead.Get()
 		state.Selection.Get()
 		el.Repaint()
