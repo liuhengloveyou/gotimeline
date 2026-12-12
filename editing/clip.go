@@ -146,6 +146,9 @@ func cloneDocument(doc timeline.Document) timeline.Document {
 	for i, t := range doc.Tracks {
 		out.Tracks[i] = t
 		out.Tracks[i].Clips = append([]timeline.Clip(nil), t.Clips...)
+		for ci := range out.Tracks[i].Clips {
+			out.Tracks[i].Clips[ci].GainEnvelope = append([]timeline.AutomationPoint(nil), t.Clips[ci].GainEnvelope...)
+		}
 	}
 	return out
 }
