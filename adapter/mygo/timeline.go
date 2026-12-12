@@ -218,6 +218,15 @@ func View(state *State, options Options) ui.Element {
 			p.Border(muteRect, s.Palette.Border, 1, 4)
 			muteGlyph := p.ShapeText("M", s.FontSize(10), 0)
 			p.Text(muteGlyph, muteRect.X+6, muteRect.Y+3, muteText)
+			lockRect := ui.Rect{X: r.X + headerWidth - 51, Y: y + 5, W: 19, H: 19}
+			lockFill, lockText := s.Palette.Surface, s.Palette.TextMuted
+			if track.Locked {
+				lockFill, lockText = s.Palette.Warning.Alpha(0.22), s.Palette.Warning
+			}
+			p.Fill(lockRect, lockFill, 4)
+			p.Border(lockRect, s.Palette.Border, 1, 4)
+			lockGlyph := p.ShapeText("L", s.FontSize(10), 0)
+			p.Text(lockGlyph, lockRect.X+6, lockRect.Y+3, lockText)
 			for _, clip := range track.Clips {
 				start, end := clip.Start, timeline.Time(0)
 				var err error
@@ -306,6 +315,16 @@ func View(state *State, options Options) ui.Element {
 					volumeDrag = &trackVolumeDragState{TrackID: track.ID, Original: track.Volume, Preview: track.Volume}
 					dragging, gesture, fadeDrag = true, nil, nil
 					el.Repaint()
+					return
+				}
+				if ev.X >= headerWidth-54 && ev.X <= headerWidth-30 {
+					updated, lockErr := editing.SetTrackLocked(doc, doc.Tracks[trackIndex].ID, !doc.Tracks[trackIndex].Locked)
+					if lockErr == nil {
+						if err := state.CommitDocument(updated); err == nil {
+							if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+							el.Repaint()
+						}
+					}
 					return
 				}
 				if ev.X < headerWidth-30 || ev.X > headerWidth-4 {
