@@ -799,7 +799,7 @@ func View(state *State, options Options) ui.Element {
 		el.Repaint()
 	}
 	selectAll := func() {
-		selection:=editing.Selection{}.SelectAll(state.Document.Peek())
+		selection:=(editing.Selection{}).SelectAll(state.Document.Peek())
 		setSelection(state,options,selection)
 		el.Repaint()
 	}
@@ -816,16 +816,10 @@ func View(state *State, options Options) ui.Element {
 		if options.OnDocumentChange!=nil { options.OnDocumentChange(updated) }
 		el.Repaint()
 	}
-	nudgeLeft := func() {
-		step:=10*timeline.Millisecond
-		if ui.Mods(ui.Shift)!=0 { step=timeline.Second }
-		nudgeSelected(-step)
-	}
-	nudgeRight := func() {
-		step:=10*timeline.Millisecond
-		if ui.Mods(ui.Shift)!=0 { step=timeline.Second }
-		nudgeSelected(step)
-	}
+	nudgeLeft := func() { nudgeSelected(-10*timeline.Millisecond) }
+	nudgeRight := func() { nudgeSelected(10*timeline.Millisecond) }
+	nudgeLeftLarge := func() { nudgeSelected(-timeline.Second) }
+	nudgeRightLarge := func() { nudgeSelected(timeline.Second) }
 	playPause := func() {
 		if options.OnPlayPause!=nil { options.OnPlayPause() }
 	}
@@ -941,8 +935,8 @@ func View(state *State, options Options) ui.Element {
 		OnShortcut(0, ui.KeyEscape, clearSelection).
 		OnShortcut(0, ui.KeyLeft, nudgeLeft).
 		OnShortcut(0, ui.KeyRight, nudgeRight).
-		OnShortcut(ui.Shift, ui.KeyLeft, nudgeLeft).
-		OnShortcut(ui.Shift, ui.KeyRight, nudgeRight).
+		OnShortcut(ui.Shift, ui.KeyLeft, nudgeLeftLarge).
+		OnShortcut(ui.Shift, ui.KeyRight, nudgeRightLarge).
 		OnShortcut(0, ui.KeySpace, playPause).
 		OnShortcut(ui.Cmd, ui.KeyB, splitSelectedAtPlayhead).
 		OnShortcut(ui.Cmd, ui.KeyC, copySelected).
