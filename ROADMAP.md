@@ -31,6 +31,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Bounded document snapshot history, undo/redo, redo-branch invalidation, and no-op suppression
 - [ ] Batch multi-clip trim
 - [ ] Duplicate, clipboard, ripple editing, and command transactions
+- [x] Validated clip fade-duration and linear-gain editing commands
 
 ## Phase 3 — Native MyGo editor
 
