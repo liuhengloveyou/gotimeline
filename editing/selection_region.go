@@ -11,6 +11,7 @@ import (
 func (s Selection) SelectAll(doc timeline.Document) Selection {
 	out := Selection{Clips: make([]ClipRef, 0)}
 	for _, track := range doc.Tracks {
+		if track.Hidden { continue }
 		for _, clip := range track.Clips {
 			out.Clips = append(out.Clips, ClipRef{TrackID: track.ID, ClipID: clip.ID})
 		}
@@ -40,6 +41,7 @@ func (s Selection) SelectInRegion(doc timeline.Document, start, end timeline.Tim
 	}
 	out := Selection{Clips: make([]ClipRef, 0)}
 	for _, track := range doc.Tracks {
+		if track.Hidden { continue }
 		if len(trackIDs) > 0 {
 			if _, ok := allowed[track.ID]; !ok {
 				continue
