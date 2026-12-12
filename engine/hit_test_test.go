@@ -27,3 +27,13 @@ func TestHitTestClipRegions(t *testing.T) {
 		if got.Kind != tt.kind { t.Errorf("HitTest(%v,%v) = %v, want %v", tt.x, tt.y, got.Kind, tt.kind) }
 	}
 }
+
+func TestHitTestSkipsHiddenTrackClips(t *testing.T) {
+	doc := hitDocument()
+	doc.Tracks[0].Hidden = true
+	hit, err := HitTest(doc, Viewport{PixelsPerSecond:100}, 150, 40, HitLayout{RulerHeight:24,TrackHeight:60,ClipTop:10,ClipHeight:30,EdgeTolerance:4})
+	if err != nil { t.Fatal(err) }
+	if hit.Kind == HitClip || hit.Kind == HitClipStart || hit.Kind == HitClipEnd {
+		t.Fatalf("hidden track clip should not be hittable: %+v",hit)
+	}
+}
