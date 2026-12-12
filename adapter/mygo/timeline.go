@@ -110,7 +110,7 @@ type Options struct {
 // View builds a native custom-painted, interactive timeline editor.
 // It supports playhead scrubbing, clip movement, and left/right edge trimming.
 func View(state *State, options Options) ui.Element {
-	if state == nil || state.Document == nil || state.Viewport == nil || state.TrackScroll == nil || state.Playhead == nil || state.Selection == nil {
+	if state == nil || state.Document == nil || state.Viewport == nil || state.TrackScroll == nil || state.Playhead == nil || state.Selection == nil || state.WaveformWidth == nil {
 		panic("gotimeline: View requires a non-nil State and signals")
 	}
 
