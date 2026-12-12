@@ -65,7 +65,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Selected-clip fade-in/fade-out handles with constrained drag preview, single history commit, and cancel rollback
 - [x] Selected-clip gain handle with dB-scaled vertical drag, preview, and single history commit
 - [x] Clip-relative gain envelopes with linear/hold interpolation, point insertion, drag, deletion, and history
-- [ ] Exact numeric property editing
+- [x] Timeline marker model, validation, add/move/delete core commands, ruler/track rendering, snapping, and add-at-playhead shortcut
+- [ ] Marker drag/delete UI and exact numeric property editing
 
 ## Phase 5 — Quality and integration
 
