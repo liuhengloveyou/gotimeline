@@ -35,12 +35,14 @@ func BuildHitIndex(doc timeline.Document) *HitIndex {
 	index:=&HitIndex{tracks:make(map[string]*trackClipIndex,len(doc.Tracks))}
 	for _,track:=range doc.Tracks {
 		entries:=make([]clipInterval,0,len(track.Clips))
+		clipsByID:=make(map[string]timeline.Clip,len(track.Clips))
 		for i,clip:=range track.Clips {
+			clipsByID[clip.ID]=clip
 			end,err:=clip.End()
 			if err!=nil { continue }
 			entries=append(entries,clipInterval{start:clip.Start,end:end,clipID:clip.ID,paintIndex:i})
 		}
-		index.tracks[track.ID]=&trackClipIndex{hidden:track.Hidden,root:buildIntervalNode(entries)}
+		index.tracks[track.ID]=&trackClipIndex{hidden:track.Hidden,root:buildIntervalNode(entries),clipsByID:clipsByID}
 	}
 	return index
 }
@@ -105,4 +107,31 @@ func (i *HitIndex) candidates(trackID string,start,end timeline.Time) []clipInte
 	track.root.query(start,end,&found)
 	sort.Slice(found,func(a,b int)bool{return found[a].paintIndex>found[b].paintIndex})
 	return found
+}
+
+
+// VisibleClips returns clips intersecting the requested time range in original
+// paint order. It is intended for viewport culling in renderers.
+func (i *HitIndex) VisibleClips(trackID string,start,end timeline.Time) []timeline.Clip {
+	if i==nil { return nil }
+	track:=i.tracks[trackID]
+	if track==nil || track.hidden { return nil }
+	if start>end { start,end=end,start }
+	var entries []clipInterval
+	track.root.query(start,end,&entries)
+	sort.Slice(entries,func(a,b int)bool{return entries[a].paintIndex<entries[b].paintIndex})
+	clips:=make([]timeline.Clip,0,len(entries))
+	for _,entry:=range entries {
+		if clip,ok:=track.clipsByID[entry.clipID];ok { clips=append(clips,clip) }
+	}
+	return clips
+}
+
+// Clip returns a clip snapshot from the indexed document.
+func (i *HitIndex) Clip(trackID,clipID string)(timeline.Clip,bool) {
+	if i==nil { return timeline.Clip{},false }
+	track:=i.tracks[trackID]
+	if track==nil { return timeline.Clip{},false }
+	clip,ok:=track.clipsByID[clipID]
+	return clip,ok
 }
