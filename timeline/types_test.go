@@ -56,3 +56,35 @@ func TestDocumentValidateRejectsOverlappingFades(t *testing.T) {
 		t.Fatal("expected overlapping fade ranges to be rejected")
 	}
 }
+
+func TestClipGainAtEvaluatesLinearAndHoldEnvelope(t *testing.T) {
+	clip := Clip{
+		SourceIn:0, SourceOut:4*Second, Rate:NormalRate(), Gain:0.5,
+		GainEnvelope: []AutomationPoint{
+			{Offset:0,Value:0,Curve:AutomationLinear},
+			{Offset:2*Second,Value:1,Curve:AutomationHold},
+			{Offset:4*Second,Value:0.25,Curve:AutomationLinear},
+		},
+	}
+	tests := []struct{ offset Time; want float64 }{
+		{0,0},
+		{Second,0.25},
+		{2*Second,0.5},
+		{3*Second,0.5},
+		{4*Second,0.125},
+	}
+	for _,tc:=range tests {
+		got,err:=clip.GainAt(tc.offset)
+		if err!=nil { t.Fatal(err) }
+		if math.Abs(got-tc.want)>1e-9 { t.Fatalf("GainAt(%v)=%v want %v",tc.offset,got,tc.want) }
+	}
+	if _,err:=clip.GainAt(-1); err==nil { t.Fatal("negative offset should fail") }
+	if _,err:=clip.GainAt(5*Second); err==nil { t.Fatal("offset beyond clip should fail") }
+}
+
+func TestClipGainAtWithoutEnvelopeUsesBaseGain(t *testing.T) {
+	clip:=Clip{SourceIn:0,SourceOut:Second,Rate:NormalRate(),Gain:0.75}
+	got,err:=clip.GainAt(500*Millisecond)
+	if err!=nil { t.Fatal(err) }
+	if got!=0.75 { t.Fatalf("GainAt()=%v want 0.75",got) }
+}
