@@ -692,6 +692,8 @@ func View(state *State, options Options) ui.Element {
 				dragging=false
 				if drag.Preview!=drag.Original {
 					if updated,err:=editing.SetTrackHeight(state.Document.Peek(),drag.TrackID,float64(drag.Preview));err==nil && state.CommitDocument(updated)==nil {
+						maxScroll:=math.Max(0,float64(totalTrackHeight(updated,nil))-float64(surfaceHeight-rulerHeight))
+						if float64(state.TrackScroll.Peek())>maxScroll { state.TrackScroll.Set(float32(maxScroll)) }
 						if options.OnDocumentChange!=nil { options.OnDocumentChange(updated) }
 					}
 				}
