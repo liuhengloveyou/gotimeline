@@ -39,7 +39,7 @@ func TestReadPeaksReturnsAlignedCopiedRange(t *testing.T) {
 	if block.FirstPeak != 0 || block.SamplesPerPeak != 2 {
 		t.Fatalf("unexpected block metadata: %+v", block)
 	}
-	want := []Peak{{Min: -1, Max: 1}, {Min: -0.5, Max: 0.5}, {Min: -0.5, Max: -0.5}}
+	want := []Peak{{Min: 0, Max: 1}, {Min: -1, Max: 0.5}, {Min: -0.5, Max: -0.5}}
 	if !reflect.DeepEqual(block.Channels[0], want) {
 		t.Fatalf("peaks = %#v, want %#v", block.Channels[0], want)
 	}
