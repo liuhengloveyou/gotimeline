@@ -387,6 +387,8 @@ func View(state *State, options Options) ui.Element {
 			automationPointSelection = nil
 			selectedMarkerID = ""
 			doc := state.Document.Peek()
+			if ev.Y>=rulerHeight {
+			}
 			if ev.X < headerWidth {
 				if ev.Y < rulerHeight {
 					return
