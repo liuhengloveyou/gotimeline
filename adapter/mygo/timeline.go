@@ -52,6 +52,7 @@ func (s *State) CommitDocument(doc timeline.Document) error {
 	if err := s.history.Commit(doc); err != nil {
 		return err
 	}
+	s.hitIndex = nil
 	s.Document.Set(doc)
 	return nil
 }
@@ -67,6 +68,7 @@ func (s *State) ReplaceDocument(doc timeline.Document) error {
 		return err
 	}
 	s.history = history
+	s.hitIndex = nil
 	s.Document.Set(doc)
 	s.Selection.Set(editing.Selection{})
 	if s.TrackScroll != nil {
@@ -81,6 +83,7 @@ func (s *State) Undo() (timeline.Document, bool) {
 	}
 	doc, ok := s.history.Undo()
 	if ok {
+		s.hitIndex = nil
 		s.Document.Set(doc)
 		s.Selection.Set(s.Selection.Peek().Prune(doc))
 	}
@@ -106,7 +109,8 @@ func (s *State) cachedHitIndex(doc timeline.Document) *engine.HitIndex {
 	if s.hitIndex==nil { s.hitIndex=engine.BuildHitIndex(doc) }
 	return s.hitIndex
 }
-\n// Options configures host notifications from the editor.
+
+// Options configures host notifications from the editor.
 type Options struct {
 	SnapPixels       float64
 	OnPlayheadChange func(timeline.Time)
