@@ -29,7 +29,7 @@ func TestHitTestClipRegions(t *testing.T) {
 }
 
 func TestHitTestSkipsHiddenTrackClips(t *testing.T) {
-	doc := hitDocument()
+	doc := timeline.Document{Tracks: []timeline.Track{{ID:"hidden", Kind:timeline.TrackAudio, Hidden:true, Clips:[]timeline.Clip{{ID:"clip",Start:timeline.Second,SourceIn:0,SourceOut:4*timeline.Second,Rate:timeline.NormalRate()}}}}}
 	doc.Tracks[0].Hidden = true
 	hit, err := HitTest(doc, Viewport{PixelsPerSecond:100}, 150, 40, HitLayout{RulerHeight:24,TrackHeight:60,ClipTop:10,ClipHeight:30,EdgeTolerance:4})
 	if err != nil { t.Fatal(err) }
