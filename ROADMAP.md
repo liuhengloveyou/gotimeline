@@ -22,23 +22,24 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 
 ## Phase 2 — Editing engine
 
-- [x] Single, additive, toggle, range, and pruned clip selection model
+- [x] Single, additive, toggle, range, select-all, region, and pruned clip selection model
 - [x] Move and left/right trim operations with source-range constraints
+- [x] Atomic multi-clip move preserving relative offsets and track assignments
 - [x] Atomic multi-clip delete with locked-track and stale-reference validation
 - [x] Split clip with contiguous source/timeline ranges and fresh-ID validation
 - [x] Snap candidates and configurable pixel tolerance
 - [x] Bounded document snapshot history, undo/redo, redo-branch invalidation, and no-op suppression
-- [ ] Batch multi-clip move/trim
+- [ ] Batch multi-clip trim
 - [ ] Duplicate, clipboard, ripple editing, and command transactions
 
 ## Phase 3 — Native MyGo editor
 
 - [x] Custom-painted ruler, track rows, clip blocks, and playhead
-- [x] Playhead scrubbing, clip move preview, and edge trim preview
+- [x] Playhead scrubbing, single-clip move preview, and edge trim preview
 - [x] Persistent selected-clip state and selected styling
 - [x] Command/Control toggle selection and Shift range selection
-- [x] Pointer interaction and snapping
-- [ ] Marquee selection and drag-to-select
+- [ ] Marquee selection and drag-to-select UI
+- [ ] Multi-clip move preview and atomic commit UI
 - [ ] Fixed track-header column and synchronized ruler/body scrolling
 - [ ] UI-integrated zoom, horizontal/vertical scrolling, and touchpad gestures
 - [ ] Keyboard command map, context menus, and UI-integrated undo/redo
