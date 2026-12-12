@@ -58,7 +58,7 @@ func newWaveformAsync(state *State, provider waveform.Provider, headerWidth floa
 					}
 					level := uint64(64)
 					_, samplesPerPixel, err := waveform.VisibleClipRequest(
-						clip, media, 0, viewport, 0, width, level,
+						clip, media, media.Revision, viewport, 0, width, level,
 					)
 					if err != nil {
 						continue
@@ -69,7 +69,7 @@ func newWaveformAsync(state *State, provider waveform.Provider, headerWidth floa
 						}
 					}
 					request, _, err := waveform.VisibleClipRequest(
-						clip, media, 0, viewport, 0, width, level,
+						clip, media, media.Revision, viewport, 0, width, level,
 					)
 					if err != nil {
 						continue
