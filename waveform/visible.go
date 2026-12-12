@@ -17,6 +17,7 @@ import (
 func VisibleClipRequest(
 	clip timeline.Clip,
 	media timeline.Media,
+	revision uint64,
 	viewport engine.Viewport,
 	leftX, rightX float64,
 	samplesPerPeak uint64,
@@ -75,6 +76,7 @@ func VisibleClipRequest(
 
 	return Request{
 		MediaID: media.ID,
+		Revision: revision,
 		SamplesPerPeak: samplesPerPeak,
 		StartSample: startSample,
 		EndSample: endSample,
