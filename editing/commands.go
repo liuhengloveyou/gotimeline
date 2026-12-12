@@ -107,6 +107,14 @@ func SetTrackPan(doc timeline.Document, trackID string, pan float64) (timeline.D
 	return updateTrack(doc, trackID, func(track *timeline.Track) { track.Pan = pan })
 }
 
+// SetTrackHeight changes a track's vertical row height in logical pixels.
+func SetTrackHeight(doc timeline.Document,trackID string,height float64)(timeline.Document,error) {
+	if math.IsNaN(height)||math.IsInf(height,0)||height<timeline.MinTrackHeight||height>timeline.MaxTrackHeight {
+		return timeline.Document{},fmt.Errorf("track height must be between %.0f and %.0f",timeline.MinTrackHeight,timeline.MaxTrackHeight)
+	}
+	return updateTrack(doc,trackID,func(track *timeline.Track){track.Height=height})
+}
+
 // SetTrackHidden controls whether clips on a track are shown in the arrangement.
 // The track header remains visible so the user can restore visibility.
 func SetTrackHidden(doc timeline.Document, trackID string, hidden bool) (timeline.Document, error) {
