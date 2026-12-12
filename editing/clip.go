@@ -142,6 +142,7 @@ func validateTrackOverlap(track timeline.Track) error {
 func cloneDocument(doc timeline.Document) timeline.Document {
 	out := doc
 	out.Media = append([]timeline.Media(nil), doc.Media...)
+	out.Markers = append([]timeline.Marker(nil), doc.Markers...)
 	out.Tracks = make([]timeline.Track, len(doc.Tracks))
 	for i, t := range doc.Tracks {
 		out.Tracks[i] = t
