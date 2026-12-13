@@ -1,0 +1,102 @@
+package editing
+
+import (
+	"reflect"
+	"testing"
+
+	"github.com/liuhengloveyou/gotimeline/timeline"
+)
+
+func groupedFixture() timeline.Document {
+	doc := sampleDocument()
+	doc.Tracks = append(doc.Tracks, timeline.Track{
+		ID: "track-2", Kind: timeline.TrackAudio, Volume: 1,
+		Clips: []timeline.Clip{{
+			ID: "c", MediaID: "media", Start: 12 * timeline.Second,
+			SourceIn: 0, SourceOut: 2 * timeline.Second,
+			Rate: timeline.NormalRate(), Gain: 1,
+		}},
+	})
+	return doc
+}
+
+func TestGroupAndUngroupClips(t *testing.T) {
+	doc := groupedFixture()
+	refs := []ClipRef{{TrackID: "track", ClipID: "a"}, {TrackID: "track-2", ClipID: "c"}}
+	grouped, err := GroupClips(doc, refs, "dialogue")
+	if err != nil { t.Fatal(err) }
+	if grouped.Tracks[0].Clips[0].GroupID != "dialogue" || grouped.Tracks[1].Clips[0].GroupID != "dialogue" {
+		t.Fatalf("group identity not assigned: %+v", grouped.Tracks)
+	}
+	if doc.Tracks[0].Clips[0].GroupID != "" { t.Fatal("input document was mutated") }
+	ungrouped, err := UngroupClips(grouped, refs[:1])
+	if err != nil { t.Fatal(err) }
+	if ungrouped.Tracks[0].Clips[0].GroupID != "" || ungrouped.Tracks[1].Clips[0].GroupID != "" {
+		t.Fatal("ungroup must clear the complete group")
+	}
+}
+
+func TestLinkedSelectionExpandsTransitivelyAcrossGroupsAndLinks(t *testing.T) {
+	doc := groupedFixture()
+	ab := []ClipRef{{TrackID: "track", ClipID: "a"}, {TrackID: "track", ClipID: "b"}}
+	grouped, err := GroupClips(doc, ab, "group-ab")
+	if err != nil { t.Fatal(err) }
+	bc := []ClipRef{{TrackID: "track", ClipID: "b"}, {TrackID: "track-2", ClipID: "c"}}
+	linked, err := LinkClips(grouped, bc, "link-bc")
+	if err != nil { t.Fatal(err) }
+	got, err := ExpandRelatedClips(linked, []ClipRef{{TrackID: "track", ClipID: "a"}})
+	if err != nil { t.Fatal(err) }
+	want := []ClipRef{{TrackID: "track", ClipID: "a"}, {TrackID: "track", ClipID: "b"}, {TrackID: "track-2", ClipID: "c"}}
+	if !reflect.DeepEqual(got, want) { t.Fatalf("expanded refs = %+v, want %+v", got, want) }
+}
+
+func TestMoveAndTrimFollowGroupAndLinkRelations(t *testing.T) {
+	doc := groupedFixture()
+	grouped, err := GroupClips(doc, []ClipRef{{TrackID: "track", ClipID: "a"}, {TrackID: "track", ClipID: "b"}}, "dialogue")
+	if err != nil { t.Fatal(err) }
+	linked, err := LinkClips(grouped, []ClipRef{{TrackID: "track", ClipID: "b"}, {TrackID: "track-2", ClipID: "c"}}, "take")
+	if err != nil { t.Fatal(err) }
+	before := map[string]timeline.Time{}
+	for _, track := range linked.Tracks { for _, clip := range track.Clips { before[clip.ID] = clip.Start } }
+	moved, err := MoveClips(linked, []ClipRef{{TrackID: "track", ClipID: "a"}}, 100*timeline.Millisecond)
+	if err != nil { t.Fatal(err) }
+	for _, track := range moved.Tracks {
+		for _, clip := range track.Clips {
+			if clip.Start != before[clip.ID]+100*timeline.Millisecond {
+				t.Fatalf("related clip %q was not moved: start=%v", clip.ID, clip.Start)
+			}
+		}
+	}
+	trimmed, err := TrimClipsStart(linked, []ClipRef{{TrackID: "track", ClipID: "a"}}, 100*timeline.Millisecond)
+	if err != nil { t.Fatal(err) }
+	for _, track := range trimmed.Tracks {
+		for _, clip := range track.Clips {
+			if clip.Start != before[clip.ID]+100*timeline.Millisecond {
+				t.Fatalf("related clip %q was not trimmed: start=%v", clip.ID, clip.Start)
+			}
+		}
+	}
+}
+
+func TestGroupAndLinkRejectLockedOrStaleReferencesAtomically(t *testing.T) {
+	doc := groupedFixture()
+	doc.Tracks[1].Locked = true
+	refs := []ClipRef{{TrackID: "track", ClipID: "a"}, {TrackID: "track-2", ClipID: "c"}}
+	if _, err := GroupClips(doc, refs, "g"); err == nil { t.Fatal("expected locked group operation to fail") }
+	if _, err := LinkClips(doc, refs, "l"); err == nil { t.Fatal("expected locked link operation to fail") }
+	if doc.Tracks[0].Clips[0].GroupID != "" || doc.Tracks[0].Clips[0].LinkID != "" { t.Fatal("failed relation operation mutated input") }
+	if _, err := GroupClips(groupedFixture(), refs[:1], "g"); err == nil { t.Fatal("expected single clip grouping to fail") }
+	if _, err := ExpandRelatedClips(doc, []ClipRef{{TrackID: "track", ClipID: "missing"}}); err == nil { t.Fatal("expected stale ref to fail") }
+}
+
+func TestUnlinkClearsWholeLinkSet(t *testing.T) {
+	doc := groupedFixture()
+	refs := []ClipRef{{TrackID: "track", ClipID: "a"}, {TrackID: "track-2", ClipID: "c"}}
+	linked, err := LinkClips(doc, refs, "voice-take")
+	if err != nil { t.Fatal(err) }
+	unlinked, err := UnlinkClips(linked, refs[:1])
+	if err != nil { t.Fatal(err) }
+	if unlinked.Tracks[0].Clips[0].LinkID != "" || unlinked.Tracks[1].Clips[0].LinkID != "" {
+		t.Fatal("unlink must clear the complete link set")
+	}
+}
