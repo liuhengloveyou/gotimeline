@@ -54,7 +54,7 @@ if v.loopRegionDrag != nil {
 				return
 			}
 			if v.automationHandleDrag != nil {
-				updateAutomationHandlePreview(v.automationHandleDrag,v.state.Viewport.Peek(),ev.X-headerWidth,ev.Y)
+				updateAutomationHandlePreview(v.automationHandleDrag,v.state.Viewport.Peek(),ev.X-headerWidth,ev.Y,v.state.Document.Peek())
 				v.el.Repaint()
 				return
 			}
