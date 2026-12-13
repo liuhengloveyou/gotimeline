@@ -278,6 +278,15 @@ func (v *viewRuntime) buildActions() *viewActions {
 		v.el.Repaint()
 	}
 	actions.deleteSelected = func() {
+		if v.selectedAnnotationID != "" {
+			id := v.selectedAnnotationID
+			v.selectedAnnotationID = ""
+			if updated, err := editing.DeleteAnnotations(v.state.Document.Peek(), []string{id}); err == nil && v.state.CommitDocument(updated) == nil {
+				if v.options.OnDocumentChange != nil { v.options.OnDocumentChange(updated) }
+				v.el.Repaint()
+			}
+			return
+		}
 		if v.selectedMarkerID!="" {
 			id:=v.selectedMarkerID
 			v.selectedMarkerID=""
