@@ -112,6 +112,23 @@ if v.loopRegionDrag != nil {
 				v.el.Repaint()
 				return
 			}
+			if v.automationHandleDrag!=nil {
+				drag:=v.automationHandleDrag
+				v.automationHandleDrag=nil
+				v.dragging=false
+				if drag.Preview!=drag.Original || !drag.Enabled {
+					var updated timeline.Document
+					var err error
+					if drag.Side==automationIncoming {
+						updated,err=editing.SetClipGainPointInHandle(v.state.Document.Peek(),drag.Ref.TrackID,drag.Ref.ClipID,drag.Ref.Index,drag.Preview,true)
+					} else {
+						updated,err=editing.SetClipGainPointOutHandle(v.state.Document.Peek(),drag.Ref.TrackID,drag.Ref.ClipID,drag.Preview,true)
+					}
+					if err==nil&&v.state.CommitDocument(updated)==nil&&v.options.OnDocumentChange!=nil {v.options.OnDocumentChange(updated)}
+				}
+				v.el.Repaint()
+				return
+			}
 			if v.automationDrag != nil {
 				drag := v.automationDrag
 				v.automationDrag, v.dragging = nil, false
