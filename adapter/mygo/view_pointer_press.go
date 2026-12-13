@@ -146,7 +146,7 @@ if ev.Button != 0 { return }
 				return
 			}
 			if hit,ok:=hitTimelineMarker(doc,float64(pointerX),v.state.Viewport.Peek());ok {
-				v.selectedMarkerID=hit.ID
+				v.state.MarkerSelection.Set(hit.ID)
 				if ev.Mods&ui.Cmd!=0 {
 					v.markerDrag=nil
 					v.dragging=false
