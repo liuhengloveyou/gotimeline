@@ -100,3 +100,47 @@ func TestUnlinkClearsWholeLinkSet(t *testing.T) {
 		t.Fatal("unlink must clear the complete link set")
 	}
 }
+
+func TestGroupingRejectsReusedIdentityFromAnotherGroup(t *testing.T) {
+	doc := groupedFixture()
+	first := []ClipRef{{TrackID: "track", ClipID: "a"}, {TrackID: "track", ClipID: "b"}}
+	grouped, err := GroupClips(doc, first, "existing")
+	if err != nil { t.Fatal(err) }
+	other := []ClipRef{{TrackID: "track", ClipID: "a"}, {TrackID: "track-2", ClipID: "c"}}
+	if _, err := GroupClips(grouped, other, "existing"); err == nil {
+		t.Fatal("expected collision with an untouched group member to fail")
+	}
+	linked, err := LinkClips(doc, first, "linked")
+	if err != nil { t.Fatal(err) }
+	if _, err := LinkClips(linked, other, "linked"); err == nil {
+		t.Fatal("expected collision with an untouched link member to fail")
+	}
+}
+
+func TestDuplicateAndPasteCreateIndependentClips(t *testing.T) {
+	doc := groupedFixture()
+	refs := []ClipRef{{TrackID: "track", ClipID: "a"}, {TrackID: "track", ClipID: "b"}}
+	grouped, err := GroupClips(doc, refs, "grouped")
+	if err != nil { t.Fatal(err) }
+	linked, err := LinkClips(grouped, refs, "linked")
+	if err != nil { t.Fatal(err) }
+	ids := map[ClipRef]string{refs[0]: "a-copy", refs[1]: "b-copy"}
+	duplicated, created, err := DuplicateClips(linked, refs, 20*timeline.Second, ids)
+	if err != nil { t.Fatal(err) }
+	if len(created) != 2 { t.Fatalf("created refs = %+v", created) }
+	for _, clip := range duplicated.Tracks[0].Clips {
+		if clip.ID == "a-copy" || clip.ID == "b-copy" {
+			if clip.GroupID != "" || clip.LinkID != "" { t.Fatalf("duplicate inherited relation metadata: %+v", clip) }
+		}
+	}
+	clipboard, err := CopyClips(linked, refs)
+	if err != nil { t.Fatal(err) }
+	pasteIDs := map[ClipRef]string{refs[0]: "a-paste", refs[1]: "b-paste"}
+	pasted, _, err := PasteClips(linked, clipboard, 30*timeline.Second, nil, pasteIDs)
+	if err != nil { t.Fatal(err) }
+	for _, clip := range pasted.Tracks[0].Clips {
+		if clip.ID == "a-paste" || clip.ID == "b-paste" {
+			if clip.GroupID != "" || clip.LinkID != "" { t.Fatalf("pasted clip inherited relation metadata: %+v", clip) }
+		}
+	}
+}
