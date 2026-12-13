@@ -54,3 +54,15 @@ func DeleteMarkers(doc timeline.Document, markerIDs []string) (timeline.Document
 	out.Markers=kept
 	return out,out.Validate()
 }
+
+
+// UpdateMarkerMetadata changes a marker's visible label and optional hex color.
+func UpdateMarkerMetadata(doc timeline.Document, markerID, name, color string) (timeline.Document, error) {
+	out := cloneDocument(doc)
+	for i := range out.Markers {
+		if out.Markers[i].ID != markerID { continue }
+		out.Markers[i].Name, out.Markers[i].Color = name, color
+		return out, out.Validate()
+	}
+	return timeline.Document{}, fmt.Errorf("marker %q not found", markerID)
+}
