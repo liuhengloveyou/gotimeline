@@ -141,6 +141,12 @@ if ev.Button != 0 { return }
 				v.el.Repaint()
 				return
 			}
+			if hit, ok := hitAutomationHandle(doc,v.state.Selection.Peek(),v.state.Viewport.Peek(),pointerX,ev.Y,v.state.TrackScroll.Peek(),rulerHeight,clipTop,clipHeight); ok {
+				v.automationHandleDrag=hit
+				v.dragging,v.gesture,v.automationDrag,v.fadeDrag,v.gainDrag=nil,nil,nil,nil,nil
+				v.el.Repaint()
+				return
+			}
 			if hit, ok := hitAutomationPoint(doc, v.state.Selection.Peek(), v.state.Viewport.Peek(), pointerX, ev.Y, v.state.TrackScroll.Peek(), rulerHeight, trackHeight, clipTop, clipHeight); ok {
 				v.automationPointSelection = &hit.Ref
 				if ev.Mods&ui.Cmd != 0 && ev.Mods&ui.Shift != 0 {
@@ -149,7 +155,11 @@ if ev.Button != 0 { return }
 						for _, clip := range track.Clips {
 							if clip.ID != hit.Ref.ClipID { continue }
 							curve := timeline.AutomationLinear
-							if clip.GainEnvelope[hit.Ref.Index].Curve == timeline.AutomationLinear { curve = timeline.AutomationHold }
+							switch clip.GainEnvelope[hit.Ref.Index].Curve {
+							case timeline.AutomationLinear: curve=timeline.AutomationHold
+							case timeline.AutomationHold: curve=timeline.AutomationBezier
+							default: curve=timeline.AutomationLinear
+							}
 							if updated, err := editing.SetClipGainPointCurve(doc, track.ID, clip.ID, hit.Ref.Index, curve); err == nil && v.state.CommitDocument(updated) == nil {
 								if v.options.OnDocumentChange != nil { v.options.OnDocumentChange(updated) }
 							}
