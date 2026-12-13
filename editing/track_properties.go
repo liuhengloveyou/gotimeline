@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/liuhengloveyou/gotimeline/timeline"
 )
@@ -115,4 +116,21 @@ func SetTrackVolume(doc timeline.Document, trackID string, volume float64) (time
 		return out, nil
 	}
 	return timeline.Document{}, fmt.Errorf("track %q not found", trackID)
+}
+
+
+// SetTrackColor assigns a stable #RRGGBB color to a track. Empty clears the override.
+func SetTrackColor(doc timeline.Document, trackID, color string) (timeline.Document, error) {
+	if color != "" && !validTrackColor(color) {
+		return timeline.Document{}, errors.New("track color must be a #RRGGBB hex value")
+	}
+	return updateTrack(doc, trackID, func(track *timeline.Track) { track.Color = color })
+}
+
+func validTrackColor(value string) bool {
+	if len(value) != 7 || value[0] != '#' { return false }
+	for _, r := range value[1:] {
+		if !strings.ContainsRune("0123456789abcdefABCDEF", r) { return false }
+	}
+	return true
 }
