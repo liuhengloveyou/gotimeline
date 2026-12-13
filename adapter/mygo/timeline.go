@@ -1310,6 +1310,65 @@ func View(state *State, options Options) ui.Element {
 			}
 		})
 
+	// Row and clip hit targets are transparent native elements layered over the
+	// custom-painted surface. Their ContextMenu handlers receive the actual
+	// right-click target while ordinary pointer gestures continue to bubble to
+	// the timeline surface below.
+	el = el.Children(func() {
+		ui.ForStore(func() []trackContextTarget {
+			return buildTrackContextTargets(state.Document.Get(), state.TrackScroll.Get(), rulerHeight, trackResize)
+		}, func(target trackContextTarget) string { return target.TrackID }, func(row *ui.Store[trackContextTarget]) {
+			top := row.Select(func(target *trackContextTarget) float32 { return target.Top })
+			height := row.Select(func(target *trackContextTarget) float32 { return target.Height })
+			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(top), s.Width(s.Fill), s.Height(height)).ContextMenu(func(m *ui.Menu) {
+				target := row.Peek()
+				doc := state.Document.Peek()
+				track, ok := findTrackValue(doc, target.TrackID)
+				if !ok { return }
+				m.Item("Select Clips on Track").OnClick(func() {
+					current := state.Document.Peek()
+					selection := editing.Selection{}
+					for _, clip := range trackClipsByID(current, target.TrackID) {
+						if next, err := selection.Add(current, editing.ClipRef{TrackID: target.TrackID, ClipID: clip.ID}); err == nil { selection = next }
+					}
+					setSelection(state, options, selection)
+					el.Repaint()
+				})
+				m.Separator()
+				m.Item("Mute Track").Checked(track.Muted).OnClick(func() { toggleTrackContextState(state, options, el, target.TrackID, "mute") })
+				m.Item("Solo Track").Checked(track.Solo).OnClick(func() { toggleTrackContextState(state, options, el, target.TrackID, "solo") })
+				m.Item("Lock Track").Checked(track.Locked).OnClick(func() { toggleTrackContextState(state, options, el, target.TrackID, "lock") })
+				m.Item("Hide Track").Checked(track.Hidden).OnClick(func() { toggleTrackContextState(state, options, el, target.TrackID, "hide") })
+			})
+		})
+
+		ui.ForStore(func() []clipContextTarget {
+			return buildClipContextTargets(state.Document.Get(), state.Viewport.Get(), state.TrackScroll.Get(), state.WaveformWidth.Get(), headerWidth, rulerHeight, clipTop, clipHeight, trackResize)
+		}, func(target clipContextTarget) string { return target.Ref.TrackID + "/" + target.Ref.ClipID }, func(item *ui.Store[clipContextTarget]) {
+			left := item.Select(func(target *clipContextTarget) float32 { return target.Left })
+			top := item.Select(func(target *clipContextTarget) float32 { return target.Top })
+			width := item.Select(func(target *clipContextTarget) float32 { return target.Width })
+			height := item.Select(func(target *clipContextTarget) float32 { return target.Height })
+			ui.Box().Style(s.Position(s.Absolute), s.Left(left), s.Top(top), s.Width(width), s.Height(height)).ContextMenu(func(m *ui.Menu) {
+				target := item.Peek()
+				doc := state.Document.Peek()
+				selection := state.Selection.Peek()
+				if !selection.Contains(target.Ref) {
+					if next, err := (editing.Selection{}).Select(doc, target.Ref); err == nil { setSelection(state, options, next) }
+				}
+				m.Item("Split at Playhead").OnClick(splitSelectedAtPlayhead)
+				m.Item("Duplicate").OnClick(duplicateSelected)
+				m.Item("Copy").OnClick(copySelected)
+				m.Item("Cut").OnClick(cutSelected)
+				m.Item("Mute Clips").OnClick(toggleSelectedClipMute)
+				m.Separator()
+				m.Item("Ripple Delete").OnClick(rippleDeleteSelected)
+				m.Item("Ripple Delete Across Tracks").OnClick(rippleDeleteAcrossTracks)
+				m.Item("Delete").Danger().OnClick(deleteSelected)
+			})
+		})
+	})
+
 	ui.Effect(func() {
 		state.Document.Get()
 		state.Viewport.Get()
@@ -1322,6 +1381,93 @@ func View(state *State, options Options) ui.Element {
 		el.Repaint()
 	})
 	return el
+}
+
+
+type trackContextTarget struct {
+	TrackID string
+	Top float32
+	Height float32
+}
+
+type clipContextTarget struct {
+	Ref editing.ClipRef
+	Left float32
+	Top float32
+	Width float32
+	Height float32
+}
+
+func buildTrackContextTargets(doc timeline.Document, scroll, rulerHeight float32, resize *trackResizeDragState) []trackContextTarget {
+	out := make([]trackContextTarget, 0, len(doc.Tracks))
+	top := rulerHeight - scroll
+	for i, track := range doc.Tracks {
+		height := trackHeightFor(doc, i, resize)
+		out = append(out, trackContextTarget{TrackID: track.ID, Top: top, Height: height})
+		top += height
+	}
+	return out
+}
+
+func buildClipContextTargets(doc timeline.Document, viewport engine.Viewport, scroll, surfaceWidth, headerWidth, rulerHeight float32, clipTop, clipHeight float64, resize *trackResizeDragState) []clipContextTarget {
+	out := make([]clipContextTarget, 0)
+	available := float64(surfaceWidth - headerWidth)
+	if available <= 0 { return out }
+	top := rulerHeight - scroll
+	for i, track := range doc.Tracks {
+		rowHeight := trackHeightFor(doc, i, resize)
+		if !track.Hidden {
+			for _, clip := range track.Clips {
+				end, err := clip.End()
+				if err != nil { continue }
+				x0, err0 := viewport.XAt(clip.Start)
+				x1, err1 := viewport.XAt(end)
+				if err0 != nil || err1 != nil || x1 <= 0 || x0 >= available { continue }
+				left := max(0.0, x0)
+				right := min(available, x1)
+				if right <= left { continue }
+				out = append(out, clipContextTarget{
+					Ref: editing.ClipRef{TrackID: track.ID, ClipID: clip.ID},
+					Left: headerWidth + float32(left),
+					Top: top + float32(clipTop),
+					Width: float32(right-left),
+					Height: float32(clipHeight),
+				})
+			}
+		}
+		top += rowHeight
+	}
+	return out
+}
+
+func findTrackValue(doc timeline.Document, trackID string) (timeline.Track, bool) {
+	for _, track := range doc.Tracks { if track.ID == trackID { return track, true } }
+	return timeline.Track{}, false
+}
+
+func trackClipsByID(doc timeline.Document, trackID string) []timeline.Clip {
+	for _, track := range doc.Tracks { if track.ID == trackID { return track.Clips } }
+	return nil
+}
+
+func toggleTrackContextState(state *State, options Options, el ui.Element, trackID, kind string) {
+	if state == nil || state.Document == nil { return }
+	doc := state.Document.Peek()
+	track, ok := findTrackValue(doc, trackID)
+	if !ok { return }
+	var updated timeline.Document
+	var err error
+	switch kind {
+	case "mute": updated, err = editing.SetTrackMuted(doc, trackID, !track.Muted)
+	case "solo": updated, err = editing.SetTrackSolo(doc, trackID, !track.Solo)
+	case "lock": updated, err = editing.SetTrackLocked(doc, trackID, !track.Locked)
+	case "hide": updated, err = editing.SetTrackHidden(doc, trackID, !track.Hidden)
+	default: return
+	}
+	if err != nil { return }
+	if err := state.CommitDocument(updated); err != nil { return }
+	if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+	el.Repaint()
 }
 
 
