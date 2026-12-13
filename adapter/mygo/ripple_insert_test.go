@@ -37,7 +37,7 @@ func TestRippleInsertAcrossTracksGeneratesFreshSplitIDs(t *testing.T) {
 }
 
 func TestRippleInsertAcrossTracksRejectsInvalidDocument(t *testing.T) {
-	doc := timeline.Document{ID:"invalid"}
+	doc := timeline.Document{ID:"invalid", Tracks:[]timeline.Track{{ID:"track",Kind:timeline.TrackAudio,Volume:-1}}}
 	if _, err := rippleInsertAcrossTracks(doc, 0, timeline.Second); err == nil {
 		t.Fatal("expected invalid document error")
 	}
