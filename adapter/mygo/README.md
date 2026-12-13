@@ -45,7 +45,7 @@ Editor state and history lifecycle live in `state.go`; host configuration is def
 
 ## Not yet implemented
 
-- Linked annotation endpoints and dedicated cue/annotation track behavior
+- Dedicated cue/annotation track behavior
 - Complete audio-editor demonstration with a host playback clock and loop-boundary enforcement
 - Touch pinch zoom and full DPI/touch interaction review
 - Track color editing and full multi-selection property editing
