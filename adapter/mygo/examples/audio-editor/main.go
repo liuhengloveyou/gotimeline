@@ -33,9 +33,9 @@ func main() {
 		},
 	}
 
+	var state *timelineui.State
+	var transport *hostPlayback
 	mygo.App.WhenReady(func() {
-		var state *timelineui.State
-		var transport *hostPlayback
 		mygo.NewWindow(mygo.WindowOptions{
 			Title:  "GoTimeline — Audio Editor",
 			Width:  1100,
@@ -49,7 +49,7 @@ func main() {
 					ui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
 						ui.Button("Play / Pause").OnClick(transport.Toggle)
 						ui.Button("Stop").OnClick(transport.Stop)
-						ui.Text(func() string { if transport.IsPlaying() { return "Playing · host clock demo (no audio output)" }; return "Paused · host clock demo (no audio output)" }).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(11))
+						ui.Text("Host clock demo · no audio output").Style(s.TextColor(s.Palette.TextMuted), s.FontSize(11))
 					})
 					ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(8)).Children(func() {
 						ui.Box().Style(s.Grow(1), s.Height(s.Fill)).Children(func() {
