@@ -86,7 +86,9 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Core annotation/cue range model with validation, add/move/resize/metadata-update/atomic-delete commands and tests; cross-track ripple insert/delete remap cue ranges and markers
 - [x] Native annotation range rendering on assigned track rows, hit testing, move/edge-resize previews, atomic history commit, pointer cancellation, and Delete
 - [x] Add cue at playhead on active/first track through Cmd/Ctrl+Shift+A
-- [ ] Cue text/speaker/color property inspector, keyboard navigation, and linked annotation endpoints
+- [x] Standalone cue inspector for dialogue, speaker, and validated hex color; all properties commit as one undo step
+- [x] Chronological previous/next cue selection through Cmd/Ctrl+Alt+Left/Right
+- [ ] Linked annotation endpoints and dedicated cue/annotation track behavior
 - [ ] Point-marker label/color editing and dedicated cue/annotation track behavior
 - [x] Standalone native clip inspector with exact start/end/duration/source-in/source-out timecodes, rational playback rate, gain, fade-in/out, and one-step history commit
 
