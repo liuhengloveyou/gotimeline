@@ -17,13 +17,15 @@ type MultiClipInspectorOptions struct {
 	OnDocumentChange func(timeline.Document)
 }
 
-// MultiClipInspector edits common gain and mute properties across the current
-// clip selection. A mixed gain is shown blank until the user enters a value.
+// MultiClipInspector edits common gain, fade and mute properties across the
+// current clip selection. Mixed values are shown blank until explicitly set.
 func MultiClipInspector(state *State, options MultiClipInspectorOptions) ui.Element {
 	if state == nil || state.Document == nil || state.Selection == nil {
 		panic("gotimeline: MultiClipInspector requires document and clip selection state")
 	}
 	gain := ui.NewSignal("")
+	fadeIn := ui.NewSignal("")
+	fadeOut := ui.NewSignal("")
 	status := ui.NewSignal("Select two or more clips to edit common properties.")
 	ready := ui.NewSignal(false)
 	allMuted := ui.NewSignal(false)
@@ -32,11 +34,17 @@ func MultiClipInspector(state *State, options MultiClipInspectorOptions) ui.Elem
 		if len(selection.Clips) < 2 {
 			ready.Set(false)
 			gain.Set("")
+			fadeIn.Set("")
+			fadeOut.Set("")
 			status.Set("Select two or more clips to edit common properties.")
 			return
 		}
 		var firstGain float64
-		haveGain, mixedGain, mutedCount := false, false, 0
+		var firstFadeIn, firstFadeOut timeline.Time
+		haveGain, mixedGain := false, false
+		haveFadeIn, mixedFadeIn := false, false
+		haveFadeOut, mixedFadeOut := false, false
+		mutedCount := 0
 		for _, ref := range selection.Clips {
 			found := false
 			for _, track := range doc.Tracks {
@@ -46,6 +54,10 @@ func MultiClipInspector(state *State, options MultiClipInspectorOptions) ui.Elem
 					found = true
 					if !haveGain { firstGain, haveGain = clip.Gain, true
 					} else if math.Abs(clip.Gain-firstGain) > 1e-9 { mixedGain = true }
+					if !haveFadeIn { firstFadeIn, haveFadeIn = clip.FadeIn, true
+					} else if clip.FadeIn != firstFadeIn { mixedFadeIn = true }
+					if !haveFadeOut { firstFadeOut, haveFadeOut = clip.FadeOut, true
+					} else if clip.FadeOut != firstFadeOut { mixedFadeOut = true }
 					if clip.Muted { mutedCount++ }
 					break
 				}
@@ -58,23 +70,48 @@ func MultiClipInspector(state *State, options MultiClipInspectorOptions) ui.Elem
 		}
 		ready.Set(true)
 		if mixedGain { gain.Set("") } else { gain.Set(strconv.FormatFloat(firstGain, 'g', -1, 64)) }
+		if mixedFadeIn { fadeIn.Set("") } else { fadeIn.Set(timeline.FormatTimecode(firstFadeIn)) }
+		if mixedFadeOut { fadeOut.Set("") } else { fadeOut.Set(timeline.FormatTimecode(firstFadeOut)) }
 		all := mutedCount == len(selection.Clips)
 		allMuted.Set(all)
 		status.Set(fmt.Sprintf("%d clips selected · %d muted", len(selection.Clips), mutedCount))
 	}
-	applyGain := func() {
+	applyProperties := func() {
 		if !ready.Peek() { return }
-		valueText := strings.TrimSpace(gain.Peek())
-		if valueText == "" { status.Set("Enter a common linear gain value."); return }
-		value, err := strconv.ParseFloat(valueText, 64)
-		if err != nil || math.IsNaN(value) || math.IsInf(value, 0) || value < 0 {
-			status.Set("Gain must be a finite non-negative number.")
-			return
+		refs := state.Selection.Peek().Clips
+		updated := state.Document.Peek()
+		changed := false
+		if valueText := strings.TrimSpace(gain.Peek()); valueText != "" {
+			value, err := strconv.ParseFloat(valueText, 64)
+			if err != nil || math.IsNaN(value) || math.IsInf(value, 0) || value < 0 {
+				status.Set("Gain must be a finite non-negative number.")
+				return
+			}
+			var err error
+			updated, err = editing.SetClipsGain(updated, refs, value)
+			if err != nil { status.Set(err.Error()); return }
+			changed = true
 		}
-		updated, err := editing.SetClipsGain(state.Document.Peek(), state.Selection.Peek().Clips, value)
-		if err != nil { status.Set(err.Error()); return }
+		var fadeInValue, fadeOutValue *timeline.Time
+		if value := strings.TrimSpace(fadeIn.Peek()); value != "" {
+			parsed, err := timeline.ParseTimecode(value)
+			if err != nil { status.Set("Fade in: "+err.Error()); return }
+			fadeInValue = &parsed
+		}
+		if value := strings.TrimSpace(fadeOut.Peek()); value != "" {
+			parsed, err := timeline.ParseTimecode(value)
+			if err != nil { status.Set("Fade out: "+err.Error()); return }
+			fadeOutValue = &parsed
+		}
+		if fadeInValue != nil || fadeOutValue != nil {
+			var err error
+			updated, err = editing.SetClipsFadeDurations(updated, refs, fadeInValue, fadeOutValue)
+			if err != nil { status.Set(err.Error()); return }
+			changed = true
+		}
+		if !changed { status.Set("Enter at least one common property value to apply."); return }
 		if err := state.CommitDocument(updated); err != nil { status.Set(err.Error()); return }
-		status.Set("Gain applied to selected clips.")
+		status.Set("Properties applied to selected clips.")
 		if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
 	}
 	toggleMute := func() {
@@ -97,11 +134,21 @@ func MultiClipInspector(state *State, options MultiClipInspectorOptions) ui.Elem
 			ui.Text("Common gain (linear)")
 			ui.TextInput(gain).Placeholder("e.g. 0.8 · blank means mixed").Disabled(func() bool { return !ready.Get() })
 		})
+		ui.Row().Style(s.Gap(8)).Children(func() {
+			ui.Column().Style(s.Grow(1), s.Gap(4)).Children(func() {
+				ui.Text("Fade in")
+				ui.TextInput(fadeIn).Placeholder("00:00:00.000000000 · mixed is blank").Disabled(func() bool { return !ready.Get() })
+			})
+			ui.Column().Style(s.Grow(1), s.Gap(4)).Children(func() {
+				ui.Text("Fade out")
+				ui.TextInput(fadeOut).Placeholder("00:00:00.000000000 · mixed is blank").Disabled(func() bool { return !ready.Get() })
+			})
+		})
 		ui.Row().Style(s.Justify(s.End), s.Gap(8)).Children(func() {
 			ui.Button("Reload").OnClick(refresh)
 			ui.Button("Mute selected").Disabled(func() bool { return !ready.Get() || allMuted.Get() }).OnClick(toggleMute)
 			ui.Button("Unmute selected").Disabled(func() bool { return !ready.Get() || !allMuted.Get() }).OnClick(toggleMute)
-			ui.PrimaryButton("Apply gain").Disabled(func() bool { return !ready.Get() }).OnClick(applyGain)
+			ui.PrimaryButton("Apply properties").Disabled(func() bool { return !ready.Get() }).OnClick(applyProperties)
 		})
 	})
 }
