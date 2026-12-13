@@ -19,7 +19,9 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Viewport coordinate transforms
 - [x] Pointer-anchored zoom, horizontal pan, visible-range query, and fit-range helper
 - [x] Timeline clip hit testing
-- [x] Immutable interval-tree hit index with cached adapter integration and 10k-clip query/build benchmarks\n- [x] Visible-range clip culling and vertical track culling in the native renderer\n- [ ] Large-document rendering and interaction profiling on named hardware
+- [x] Immutable interval-tree hit index with cached adapter integration and 10k-clip query/build benchmarks
+- [x] Visible-range clip culling and vertical track culling in the native renderer
+- [ ] Large-document rendering and interaction profiling on named hardware
 - [ ] Track color editing and full multi-selection property inspector
 
 ## Phase 2 — Editing engine
@@ -78,7 +80,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Selected-clip fade-in/fade-out handles with constrained drag preview, single history commit, and cancel rollback
 - [x] Selected-clip gain handle with dB-scaled vertical drag, preview, and single history commit
 - [x] Clip-relative gain envelopes with linear/hold interpolation, point insertion, drag, deletion, and history
-- [ ] Advanced automation interpolation (Bezier/control handles), including split/trim/move continuity and UI handle editing
+- [x] Core cubic Bezier gain automation model, evaluation, handle validation, and De Casteljau split/ripple-insert continuity
+- [ ] MyGo Bezier control-handle rendering, hit testing, drag preview/commit/cancel, and history integration
 - [x] Basic timeline marker model, validation, add/move/delete core commands, ruler/track rendering, snapping, add-at-playhead shortcut, and drag preview/commit/cancel
 - [ ] Cue/annotation editing, range-bound markers, marker labels/colors editing, and dedicated cue/annotation track behavior
 - [x] Standalone native clip inspector with exact start/end/duration/source-in/source-out timecodes, rational playback rate, gain, fade-in/out, and one-step history commit
