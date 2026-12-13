@@ -79,7 +79,8 @@ func splitGainEnvelope(points []timeline.AutomationPoint, offset timeline.Time) 
 				if err!=nil { return nil,nil,err }
 				left[len(left)-1]=leftSegment
 				left=append(left,mid)
-				right=append(rightSegment,points[i+1:]...)
+				right=append(right,rightSegment)
+				right=append(right,points[i+1:]...)
 				for j:=range right { right[j].Offset-=offset }
 				right[0].Offset=0
 				return left,right,nil
