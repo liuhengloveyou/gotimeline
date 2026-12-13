@@ -229,10 +229,12 @@ func (v *viewRuntime) draw(p *ui.Painter, r ui.Rect) {
 				left := max(r.X+headerWidth, r.X+headerWidth+float32(x0))
 				right := min(r.X+r.W, r.X+headerWidth+float32(x1))
 				if right <= left { continue }
-				fill := s.Palette.Accent.Alpha(0.18)
-				border := s.Palette.Accent.Alpha(0.8)
+				annotationColor := s.Palette.Accent
+				if annotation.Color != "" { if parsed, colorErr := s.ParseHex(annotation.Color); colorErr == nil { annotationColor = parsed } }
+				fill := annotationColor.Alpha(0.18)
+				border := annotationColor.Alpha(0.8)
 				if v.state.AnnotationSelection.Peek() == annotation.ID {
-					fill = s.Palette.Accent.Alpha(0.34)
+					fill = annotationColor.Alpha(0.34)
 					border = s.Palette.Text
 				}
 				rect := ui.Rect{X:left, Y:y+5, W:right-left, H:18}
