@@ -23,7 +23,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Visible-range clip culling and vertical track culling in the native renderer
 - [ ] Large-document rendering and interaction profiling on named hardware
 - [x] Track color metadata, validation, native rendering, header selection, and standalone Track Inspector (name/color/volume/pan)
-- [ ] Full multi-selection property inspector
+- [x] Multi-selection property inspector for common gain and mute, with atomic Core batch commands
+- [ ] Expand multi-selection inspector to fades, timing offsets, and mixed-value property coverage
 
 ## Phase 2 — Editing engine
 
