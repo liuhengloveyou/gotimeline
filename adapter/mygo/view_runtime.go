@@ -36,6 +36,7 @@ type viewRuntime struct {
 	markerDrag *markerDragState
 	selectedMarkerID string
 	annotationDrag *annotationDragState
+	addAnnotationAtPlayhead func()
 	selectedAnnotationID string
 	trackReorder *trackReorderDragState
 	trackResize *trackResizeDragState
