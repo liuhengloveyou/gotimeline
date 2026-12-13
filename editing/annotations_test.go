@@ -47,3 +47,48 @@ func TestDocumentValidationRejectsDuplicateAndInvalidAnnotations(t *testing.T) {
 	doc.Annotations = []timeline.Annotation{{ID:"b", Start:2*timeline.Second, End:timeline.Second}}
 	if err := doc.Validate(); err == nil { t.Fatal("reversed range should fail") }
 }
+
+
+func TestLinkedAnnotationEndpointsFollowResizeAndMove(t *testing.T) {
+	doc := sampleDocument()
+	doc.Annotations = []timeline.Annotation{
+		{ID:"left", Start:timeline.Second, End:3*timeline.Second},
+		{ID:"right", Start:3*timeline.Second, End:5*timeline.Second},
+	}
+	linked, err := LinkAnnotationEndpoints(doc, "left", "right")
+	if err != nil { t.Fatal(err) }
+	if linked.Annotations[0].EndLinkID != "right" || linked.Annotations[1].StartLinkID != "left" { t.Fatalf("link metadata = %+v", linked.Annotations) }
+	resized, err := ResizeAnnotation(linked, "left", AnnotationEnd, 4*timeline.Second)
+	if err != nil { t.Fatal(err) }
+	if resized.Annotations[0].End != 4*timeline.Second || resized.Annotations[1].Start != 4*timeline.Second { t.Fatalf("resize did not propagate linked boundary: %+v", resized.Annotations) }
+	moved, err := MoveAnnotation(resized, "right", 5*timeline.Second)
+	if err != nil { t.Fatal(err) }
+	if moved.Annotations[0].End != 5*timeline.Second || moved.Annotations[1].Start != 5*timeline.Second || moved.Annotations[1].End != 6*timeline.Second { t.Fatalf("move did not propagate linked boundary: %+v", moved.Annotations) }
+	unlinked, err := UnlinkAnnotationEndpoints(moved, "left", "right")
+	if err != nil { t.Fatal(err) }
+	if unlinked.Annotations[0].EndLinkID != "" || unlinked.Annotations[1].StartLinkID != "" { t.Fatalf("unlink left metadata: %+v", unlinked.Annotations) }
+}
+
+func TestDeleteLinkedAnnotationUnlinksSurvivor(t *testing.T) {
+	doc := sampleDocument()
+	doc.Annotations = []timeline.Annotation{
+		{ID:"left", Start:timeline.Second, End:2*timeline.Second, EndLinkID:"right"},
+		{ID:"right", Start:2*timeline.Second, End:3*timeline.Second, StartLinkID:"left"},
+	}
+	updated, err := DeleteAnnotations(doc, []string{"right"})
+	if err != nil { t.Fatal(err) }
+	if len(updated.Annotations) != 1 || updated.Annotations[0].EndLinkID != "" { t.Fatalf("surviving cue retained dangling link: %+v", updated.Annotations) }
+}
+
+func TestLinkAnnotationEndpointsRejectNonAdjacentAndOccupiedEdges(t *testing.T) {
+	doc := sampleDocument()
+	doc.Annotations = []timeline.Annotation{
+		{ID:"a", Start:timeline.Second, End:2*timeline.Second},
+		{ID:"b", Start:3*timeline.Second, End:4*timeline.Second},
+		{ID:"c", Start:4*timeline.Second, End:5*timeline.Second},
+	}
+	if _, err := LinkAnnotationEndpoints(doc, "a", "b"); err == nil { t.Fatal("non-adjacent endpoints should fail") }
+	linked, err := LinkAnnotationEndpoints(doc, "b", "c")
+	if err != nil { t.Fatal(err) }
+	if _, err := LinkAnnotationEndpoints(linked, "b", "c"); err == nil { t.Fatal("occupied endpoints should fail") }
+}
