@@ -37,7 +37,7 @@ Navigation supports:
 - Mouse-wheel vertical track scrolling
 - Ctrl/Cmd + wheel pointer-anchored zoom
 
-The adapter keeps a bounded document history. A completed edit is recorded once at gesture commit; preview updates do not enter history. Explicit grouped transactions are available through State.BeginTransaction, UpdateTransaction, CommitTransaction, and AbortTransaction. Replacing the document resets selection, track scroll, and undo history. Track headers include mute, solo, lock, visibility, volume and pan controls, and a per-track color accent. Click the track name to select it; `TrackInspector` edits its name, color, volume and pan in one undoable operation. these are validated editing commands, undoable, and reported through the document-change callback.
+The adapter keeps a bounded document history. A completed edit is recorded once at gesture commit; preview updates do not enter history. Explicit grouped transactions are available through State.BeginTransaction, UpdateTransaction, CommitTransaction, and AbortTransaction. Replacing the document resets selection, track scroll, and undo history. Track headers include mute, solo, lock, visibility, volume and pan controls, and a per-track color accent. Click the track name to select it; `TrackInspector` edits its name, color, volume and pan in one undoable operation. `MultiClipInspector` applies a common linear gain or mute state to two or more selected clips atomically; mixed gain values appear blank until explicitly set. these are validated editing commands, undoable, and reported through the document-change callback.
 
 `TrackInspector(state, TrackInspectorOptions{OnDocumentChange: onChange})` edits the selected track. `ClipInspector(state, InspectorOptions{OnDocumentChange: onChange})` builds a separate native inspector panel. It edits one selected clip at a time and accepts exact `HH:MM:SS[.nnnnnnnnn]` timecodes for timeline start/end/duration and source in/out, rational playback rates such as `3/2`, linear gain, and fade durations. Changing duration maps back to the smallest source interval that can represent at least that timeline duration at the selected rate. All property changes are validated and committed as one undo step. Multi-selection is intentionally read-only in the inspector.
 
@@ -48,12 +48,12 @@ Editor state and history lifecycle live in `state.go`; host configuration is def
 - Dedicated cue/annotation track behavior
 - The runnable audio-editor example includes a synthetic host playback clock with Play/Pause, scrub-to-seek, Stop, automatic stop-at-end, and loop-boundary enforcement. It intentionally does not output audio; media decoding and actual playback remain host responsibilities.
 - Touch pinch zoom and full DPI/touch interaction review
-- Full multi-selection property editing
+- Multi-selection inspector currently edits common gain and mute state; additional batch properties and mixed-value UX remain to be expanded
 - Linked annotation endpoints and dedicated cue/annotation track behavior
 
 ## Example
 
-Run `go run ./examples/audio-editor` from this module to launch the native editor. The demo clock drives the playhead at roughly 60 Hz, supports seeking by scrubbing, stops at the 30-second document end, and wraps at the active loop region. The side panel switches between Clip, Cue, and Marker inspectors; the sample document includes linked dialogue cues and a colored point marker. It is a transport/clock integration example, not an audio playback engine.
+Run `go run ./examples/audio-editor` from this module to launch the native editor. The demo clock drives the playhead at roughly 60 Hz, supports seeking by scrubbing, stops at the 30-second document end, and wraps at the active loop region. The side panel switches between Clip, Cue, Marker, Track, and Multi-Clip inspectors; the sample document includes linked dialogue cues and a colored point marker. It is a transport/clock integration example, not an audio playback engine.
 
 ## Use
 
