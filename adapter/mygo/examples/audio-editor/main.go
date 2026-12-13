@@ -35,6 +35,7 @@ func main() {
 
 	mygo.App.WhenReady(func() {
 		var state *timelineui.State
+		var transport *hostPlayback
 		mygo.NewWindow(mygo.WindowOptions{
 			Title:  "GoTimeline — Audio Editor",
 			Width:  1100,
@@ -42,13 +43,25 @@ func main() {
 			Content: ui.View(func() {
 				if state == nil {
 					state = timelineui.NewState(doc, engine.Viewport{PixelsPerSecond: 80})
+					transport = newHostPlayback(state, 30*timeline.Second)
 				}
-				ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(8)).Children(func() {
-					ui.Box().Style(s.Grow(1), s.Height(s.Fill)).Children(func() {
-						timelineui.View(state, timelineui.Options{WaveformProvider: waveformProvider})
+				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(8)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+						ui.Button("Play / Pause").OnClick(transport.Toggle)
+						ui.Button("Stop").OnClick(transport.Stop)
+						ui.Text(func() string { if transport.IsPlaying() { return "Playing · host clock demo (no audio output)" }; return "Paused · host clock demo (no audio output)" }).Style(s.TextColor(s.Palette.TextMuted), s.FontSize(11))
 					})
-					ui.Box().Style(s.Width(320), s.Height(s.Fill)).Children(func() {
-						timelineui.ClipInspector(state, timelineui.InspectorOptions{})
+					ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(8)).Children(func() {
+						ui.Box().Style(s.Grow(1), s.Height(s.Fill)).Children(func() {
+							timelineui.View(state, timelineui.Options{
+								WaveformProvider: waveformProvider,
+								OnPlayPause: transport.Toggle,
+								OnPlayheadChange: transport.Seek,
+							})
+						})
+						ui.Box().Style(s.Width(320), s.Height(s.Fill)).Children(func() {
+							timelineui.ClipInspector(state, timelineui.InspectorOptions{})
+						})
 					})
 				})
 			}),
@@ -57,4 +70,5 @@ func main() {
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
+	if transport != nil { transport.Close() }
 }
