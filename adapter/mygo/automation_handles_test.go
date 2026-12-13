@@ -25,7 +25,7 @@ func TestBezierAutomationHandleHitAndPreview(t *testing.T) {
 	y:=float32(clipGainY(clip.GainEnvelope[0].Value+out.ValueOffset,top,34))
 	drag,ok:=hitAutomationHandle(doc,selection,viewport,float32(x),y,0,28,29,34)
 	if !ok||drag.Side!=automationOutgoing||drag.Ref.Index!=0 {t.Fatalf("expected outgoing handle hit, got %v %+v",ok,drag)}
-	updateAutomationHandlePreview(drag,viewport,float32(x+30),y-6)
+	updateAutomationHandlePreview(drag,viewport,float32(x+30),y-6,doc)
 	if drag.Preview.TimeOffset<=out.TimeOffset||drag.Preview.ValueOffset==out.ValueOffset {t.Fatalf("handle preview did not follow pointer: %+v",drag.Preview)}
 
 	in:=timeline.AutomationHandle{TimeOffset:-timeline.Second,ValueOffset:-0.1}
@@ -35,7 +35,7 @@ func TestBezierAutomationHandleHitAndPreview(t *testing.T) {
 	y=float32(clipGainY(clip.GainEnvelope[1].Value+in.ValueOffset,top,34))
 	drag,ok=hitAutomationHandle(doc,selection,viewport,float32(x),y,0,28,29,34)
 	if !ok||drag.Side!=automationIncoming||drag.Ref.Index!=1 {t.Fatalf("expected incoming handle hit, got %v %+v",ok,drag)}
-	updateAutomationHandlePreview(drag,viewport,float32(x-20),y+5)
+	updateAutomationHandlePreview(drag,viewport,float32(x-20),y+5,doc)
 	if drag.Preview.TimeOffset>=in.TimeOffset {t.Fatalf("incoming handle should remain before anchor: %+v",drag.Preview)}
 }
 
