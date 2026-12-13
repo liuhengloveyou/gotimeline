@@ -130,6 +130,19 @@ func RippleInsertTimeAcrossTracksWithSplit(doc timeline.Document, position, dura
 			out.Markers[i].Position = timeline.Time(next.Int64())
 		}
 	}
+	for i := range out.Annotations {
+		a := &out.Annotations[i]
+		if a.Start >= position {
+			start := new(big.Int).Add(big.NewInt(int64(a.Start)), big.NewInt(int64(duration)))
+			if !start.IsInt64() { return timeline.Document{}, fmt.Errorf("insert overflows annotation %q start", a.ID) }
+			a.Start = timeline.Time(start.Int64())
+		}
+		if a.End > position {
+			end := new(big.Int).Add(big.NewInt(int64(a.End)), big.NewInt(int64(duration)))
+			if !end.IsInt64() { return timeline.Document{}, fmt.Errorf("insert overflows annotation %q end", a.ID) }
+			a.End = timeline.Time(end.Int64())
+		}
+	}
 	if err := out.Validate(); err != nil {
 		return timeline.Document{}, err
 	}
