@@ -69,6 +69,8 @@ If sample-exact editing proves to require a rational project timebase, the model
 - **Split:** creates two clips whose source intervals are contiguous and whose timeline intervals meet at the split point.
 - **Rate change:** changes the mapping between source duration and timeline duration. Actual time-stretch/pitch processing belongs to the host playback engine.
 - **Fade:** stores a clip-relative envelope; rendering and DSP interpretation are host responsibilities.
+- **Gain automation:** points are clip-relative timeline offsets. Each point owns the outgoing segment interpolation mode (Linear, Hold, or cubic Bezier). Bezier segments use time/value control handles relative to their anchor points; missing handles default to one-third/two-thirds linear controls for backward compatibility. Time control points must remain monotone, and gain control values must remain non-negative.
+- **Automation split:** splitting a Bezier segment uses De Casteljau subdivision and creates a split anchor with independent incoming/outgoing handles. The right clip starts with the split anchor at offset zero. Split and ripple-insert must preserve the curve on both sides; clip move and timeline placement do not change clip-relative offsets.
 
 Every edit is validated atomically. Editing functions return a new document or an error; invalid edits must not leave the caller's document or nested slices partially modified. UI adapters must call these core operations rather than duplicating lock, overlap, group/link, ripple or automation rules.
 
