@@ -118,7 +118,7 @@ func (v *viewRuntime) buildActions() *viewActions {
 		updated,err:=editing.AddMarker(doc,timeline.Marker{ID:id,Position:v.state.Playhead.Peek(),Name:id})
 		if err!=nil { return }
 		if err:=v.state.CommitDocument(updated);err!=nil { return }
-		v.selectedMarkerID=id
+		v.state.MarkerSelection.Set(id)
 		if v.options.OnDocumentChange!=nil { v.options.OnDocumentChange(updated) }
 		v.el.Repaint()
 	}
@@ -312,9 +312,9 @@ func (v *viewRuntime) buildActions() *viewActions {
 			}
 			return
 		}
-		if v.selectedMarkerID!="" {
-			id:=v.selectedMarkerID
-			v.selectedMarkerID=""
+		if v.state.MarkerSelection.Peek()!="" {
+			id:=v.state.MarkerSelection.Peek()
+			v.state.MarkerSelection.Set("")
 			if updated,err:=editing.DeleteMarkers(v.state.Document.Peek(),[]string{id});err==nil && v.state.CommitDocument(updated)==nil {
 				if v.options.OnDocumentChange!=nil { v.options.OnDocumentChange(updated) }
 				v.el.Repaint()
