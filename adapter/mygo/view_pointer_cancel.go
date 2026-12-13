@@ -17,6 +17,7 @@ if v.loopRegionDrag != nil {
 			v.volumeDrag = nil
 			v.gainDrag = nil
 			v.automationDrag = nil
+			v.automationHandleDrag = nil
 			v.fadeDrag = nil
 			v.gesture, v.dragging = nil, false
 			v.marqueeActive, v.marqueeMoved = false, false
