@@ -3,6 +3,7 @@ package mygo
 import (
 	"fmt"
 	"math"
+	"sort"
 
 	"github.com/liuhengloveyou/gotimeline/engine"
 	"github.com/liuhengloveyou/gotimeline/timeline"
@@ -74,4 +75,28 @@ func nextTimelineAnnotationID(doc timeline.Document) string {
 		id := fmt.Sprintf("cue-%d", i)
 		if _, exists := used[id]; !exists { return id }
 	}
+}
+
+
+// adjacentAnnotationID returns the neighboring cue in chronological order.
+// The first/last cue is selected when the current selection is empty; navigation
+// clamps at the ends instead of unexpectedly wrapping around.
+func adjacentAnnotationID(doc timeline.Document, current string, delta int) string {
+	if len(doc.Annotations) == 0 || delta == 0 { return "" }
+	annotations := append([]timeline.Annotation(nil), doc.Annotations...)
+	sort.Slice(annotations, func(i, j int) bool {
+		if annotations[i].Start != annotations[j].Start { return annotations[i].Start < annotations[j].Start }
+		if annotations[i].End != annotations[j].End { return annotations[i].End < annotations[j].End }
+		return annotations[i].ID < annotations[j].ID
+	})
+	index := -1
+	for i := range annotations { if annotations[i].ID == current { index = i; break } }
+	if index < 0 {
+		if delta > 0 { return annotations[0].ID }
+		return annotations[len(annotations)-1].ID
+	}
+	index += delta
+	if index < 0 { index = 0 }
+	if index >= len(annotations) { index = len(annotations)-1 }
+	return annotations[index].ID
 }
