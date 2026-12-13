@@ -93,12 +93,12 @@ func TestGlobalRippleInsertExpandsAndMovesAnnotations(t *testing.T) {
 	doc := sampleDocument()
 	doc.Annotations = []timeline.Annotation{
 		{ID:"before", Start:0, End:timeline.Second},
-		{ID:"crossing", Start:timeline.Second, End:3*timeline.Second},
-		{ID:"after", Start:4*timeline.Second, End:5*timeline.Second},
+		{ID:"crossing", Start:4*timeline.Second, End:6*timeline.Second},
+		{ID:"after", Start:6*timeline.Second, End:7*timeline.Second},
 	}
-	updated, err := RippleInsertTimeAcrossTracks(doc, 2*timeline.Second, timeline.Second)
+	updated, err := RippleInsertTimeAcrossTracks(doc, 5*timeline.Second, timeline.Second)
 	if err != nil { t.Fatal(err) }
 	if updated.Annotations[0].End != timeline.Second { t.Fatalf("preceding cue moved: %+v", updated.Annotations[0]) }
-	if updated.Annotations[1].Start != timeline.Second || updated.Annotations[1].End != 4*timeline.Second { t.Fatalf("crossing cue should expand: %+v", updated.Annotations[1]) }
-	if updated.Annotations[2].Start != 5*timeline.Second || updated.Annotations[2].End != 6*timeline.Second { t.Fatalf("following cue should shift: %+v", updated.Annotations[2]) }
+	if updated.Annotations[1].Start != 4*timeline.Second || updated.Annotations[1].End != 7*timeline.Second { t.Fatalf("crossing cue should expand: %+v", updated.Annotations[1]) }
+	if updated.Annotations[2].Start != 7*timeline.Second || updated.Annotations[2].End != 8*timeline.Second { t.Fatalf("following cue should shift: %+v", updated.Annotations[2]) }
 }
