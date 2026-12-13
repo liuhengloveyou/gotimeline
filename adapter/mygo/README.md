@@ -53,7 +53,7 @@ Editor state and history lifecycle live in `state.go`; host configuration is def
 
 ## Example
 
-Run `go run ./examples/audio-editor` from this module to launch the native editor. The demo clock drives the playhead at 60 Hz, supports seeking by scrubbing, stops at the 30-second document end, and wraps at the active loop region. It is a transport/clock integration example, not an audio playback engine.
+Run `go run ./examples/audio-editor` from this module to launch the native editor. The demo clock drives the playhead at roughly 60 Hz, supports seeking by scrubbing, stops at the 30-second document end, and wraps at the active loop region. The side panel switches between Clip, Cue, and Marker inspectors; the sample document includes linked dialogue cues and a colored point marker. It is a transport/clock integration example, not an audio playback engine.
 
 ## Use
 
