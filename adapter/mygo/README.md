@@ -20,8 +20,8 @@ Pointer interaction supports:
 - Left/right edge trimming and snapping
 - Modifier-key selection and marquee drag-selection
 - Delete/Backspace, Undo (Cmd/Ctrl+Z), and Redo (Cmd/Ctrl+Shift+Z or Cmd/Ctrl+Y)
-- Native selected-clip context menu: split, duplicate, copy, cut, paste, mute, delete, and ripple-delete commands
-- Context actions for tracks represented by the current clip selection: mute, solo, lock
+- Target-aware clip context menus: right-clicking an unselected clip selects it; split, duplicate, copy, cut, paste, mute, delete, and ripple-delete commands act on the target selection
+- Target-aware track-row context menus: select all clips on the track, mute, solo, lock, and hide
 
 Navigation supports:
 
@@ -38,7 +38,6 @@ The host owns the document and receives committed document, playhead, and select
 
 ## Not yet implemented
 
-- Direct row-targeted track context menus and selecting an unselected clip from a right-click (current context menu acts on the existing selection)
 - Configurable keyboard command map and text-input focus arbitration
 - Complete audio-editor demonstration with a host playback clock and loop-boundary enforcement
 - Touch pinch zoom and full DPI/touch interaction review
