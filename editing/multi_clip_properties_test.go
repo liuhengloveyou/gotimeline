@@ -8,8 +8,8 @@ import (
 
 func TestSetClipsGainAndMutedAtomically(t *testing.T) {
 	doc := sampleDocument()
-	doc.Tracks = append(doc.Tracks, timeline.Track{ID:"track-2",Name:"B",Kind:timeline.TrackAudio,Volume:1,Clips:[]timeline.Clip{{ID:"b",MediaID:"media",Start:3*timeline.Second,SourceIn:0,SourceOut:timeline.Second,Rate:timeline.NormalRate(),Gain:1}}})
-	refs := []ClipRef{{TrackID:"track",ClipID:"a"},{TrackID:"track-2",ClipID:"b"}}
+	doc.Tracks = append(doc.Tracks, timeline.Track{ID:"track-2",Name:"B",Kind:timeline.TrackAudio,Volume:1,Clips:[]timeline.Clip{{ID:"c",MediaID:"media",Start:3*timeline.Second,SourceIn:0,SourceOut:timeline.Second,Rate:timeline.NormalRate(),Gain:1}}})
+	refs := []ClipRef{{TrackID:"track",ClipID:"a"},{TrackID:"track-2",ClipID:"c"}}
 	updated, err := SetClipsGain(doc, refs, 0.5)
 	if err != nil { t.Fatal(err) }
 	if updated.Tracks[0].Clips[0].Gain != 0.5 || updated.Tracks[1].Clips[0].Gain != 0.5 { t.Fatalf("gain not applied to all clips: %+v",updated.Tracks) }
