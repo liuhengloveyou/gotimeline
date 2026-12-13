@@ -11,7 +11,8 @@ type viewActions struct {
 	selectAll, clearSelection func()
 	nudgeSelected func(timeline.Time)
 	nudgeLeft, nudgeRight, nudgeLeftLarge, nudgeRightLarge func()
-	playPause, toggleLoop, clearLoopRegion, addMarkerAtPlayhead, addAnnotationAtPlayhead func()\n\tpreviousAnnotation, nextAnnotation func()
+	playPause, toggleLoop, clearLoopRegion, addMarkerAtPlayhead, addAnnotationAtPlayhead func()
+\tpreviousAnnotation, nextAnnotation func()
 	copySelected, cutSelected, pasteClipboard, duplicateSelected func()
 	groupSelected, ungroupSelected, linkSelected, unlinkSelected func()
 	rippleDeleteSelected, rippleDeleteAcrossTracks, rippleInsertLoopAtPlayhead func()
@@ -87,7 +88,17 @@ func (v *viewRuntime) buildActions() *viewActions {
 		if v.options.OnLoopEnabledChange != nil { v.options.OnLoopEnabledChange(false) }
 		v.el.Repaint()
 	}
-	actions.previousAnnotation = func() {\n\t\tid := adjacentAnnotationID(v.state.Document.Peek(), v.state.AnnotationSelection.Peek(), -1)\n\t\tv.state.AnnotationSelection.Set(id)\n\t\tv.el.Repaint()\n\t}\n\tactions.nextAnnotation = func() {\n\t\tid := adjacentAnnotationID(v.state.Document.Peek(), v.state.AnnotationSelection.Peek(), 1)\n\t\tv.state.AnnotationSelection.Set(id)\n\t\tv.el.Repaint()\n\t}\n\tactions.addAnnotationAtPlayhead = func() {
+	actions.previousAnnotation = func() {
+\t\tid := adjacentAnnotationID(v.state.Document.Peek(), v.state.AnnotationSelection.Peek(), -1)
+\t\tv.state.AnnotationSelection.Set(id)
+\t\tv.el.Repaint()
+\t}
+\tactions.nextAnnotation = func() {
+\t\tid := adjacentAnnotationID(v.state.Document.Peek(), v.state.AnnotationSelection.Peek(), 1)
+\t\tv.state.AnnotationSelection.Set(id)
+\t\tv.el.Repaint()
+\t}
+\tactions.addAnnotationAtPlayhead = func() {
 		doc := v.state.Document.Peek()
 		if len(doc.Tracks) == 0 { return }
 		trackID := doc.Tracks[0].ID
