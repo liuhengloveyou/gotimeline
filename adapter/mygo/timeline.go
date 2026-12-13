@@ -33,7 +33,7 @@ func (v *viewRuntime) build() ui.Element {
 
 	keyHandlers := map[Command]func(){
 		CommandAddMarker: actions.addMarkerAtPlayhead,
-		CommandAddAnnotation: actions.addAnnotationAtPlayhead,
+		CommandAddAnnotation: actions.addAnnotationAtPlayhead,\n\t\tCommandPreviousAnnotation: actions.previousAnnotation,\n\t\tCommandNextAnnotation: actions.nextAnnotation,
 		CommandSelectAll: actions.selectAll,
 		CommandClearSelection: actions.clearSelection,
 		CommandNudgeLeft: actions.nudgeLeft,
