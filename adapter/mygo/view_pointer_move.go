@@ -53,6 +53,11 @@ if v.loopRegionDrag != nil {
 				v.el.Repaint()
 				return
 			}
+			if v.automationHandleDrag != nil {
+				updateAutomationHandlePreview(v.automationHandleDrag,v.state.Viewport.Peek(),ev.X-headerWidth,ev.Y)
+				v.el.Repaint()
+				return
+			}
 			if v.automationDrag != nil {
 				updateAutomationPointPreview(v.automationDrag,v.state.Viewport.Peek(),ev.X-headerWidth,ev.Y,v.state.Document.Peek())
 				v.el.Repaint()
