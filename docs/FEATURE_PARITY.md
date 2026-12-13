@@ -38,8 +38,8 @@ The host application owns media import and decoding, playback scheduling and clo
 | Waveform | Mono/stereo min/max peaks, multiresolution LOD, visible-range rendering | No media decode in paint; waveform aligns with source in/out and playback rate |
 | Waveform pipeline | Async provider, cancellation, cache, invalidation, loading/error states | Fast pan/zoom uses cached LOD; stale requests cannot overwrite newer media revisions |
 | Track controls | Name, mute, solo, volume, pan, lock, visibility, color, height | Core commands cover rename, clip/track mute, solo, volume, pan, lock, visibility and height; native clip inspector covers timing, source range, rate, gain and fades; track color remains pending |
-| Track/layer extensibility | Audio, video, subtitle, marker, annotation, automation and custom temporal shapes | Core supports typed metadata and adapters can register/render custom shapes without forking core |
-| Playhead/range | Playhead, loop/range selection, marker/cue points | Scrubbing reports host time; ruler loop region supports create/resize/move with cancellation and host notifications; playback-clock updates do not create undo entries; host owns actual loop enforcement |
+| Track/layer extensibility | Audio, video, subtitle, marker, annotation, automation and custom temporal shapes | Core supports typed metadata and adapters can register/render custom shapes without forking core; dedicated cue/annotation rows support range editing, labels, keyboard navigation, and import/export |
+| Playhead/range | Playhead, loop/range selection, point markers, range cues/annotations | Scrubbing reports host time; ruler loop region supports create/resize/move with cancellation and host notifications; playback-clock updates do not create undo entries; point markers and range annotations have distinct semantics; host owns actual loop enforcement |
 | Keyboard | Space transport intent, delete, split, undo/redo, arrows, modifiers, select all, zoom | Default shortcuts include per-track ripple (Cmd/Ctrl+Shift+Backspace), linked cross-track ripple (Cmd/Ctrl+Alt+Shift+Backspace), Group/Ungroup (Cmd/Ctrl+G / Cmd/Ctrl+Shift+G), and Link/Unlink (Cmd/Ctrl+Alt+G / Cmd/Ctrl+Alt+Shift+G). Hosts can replace the complete map through Options.Keymap; MyGo's native shortcut dispatcher respects text-input focus |
 | Context actions | Track and clip context menus, duplicate, split, delete, properties | Native context menus target the actual track row or clip block. Track actions include selecting all clips on the track, mute, solo, lock and hide. Right-clicking an unselected clip selects it before showing clip actions for split, duplicate, copy/cut/paste, mute, delete and ripple commands. Menus are positioned by overlay hit targets that follow track height, vertical scroll, viewport zoom and clip positions. |
 | Drag/drop | Reorder tracks, move clips, host-provided media drop/import hooks | Drop targets and previews are explicit; file decoding remains host-owned |
@@ -87,7 +87,7 @@ The component may expose host integration points and visual representations for 
 4. Visible-range renderer and stress benchmarks.
 
 ### E. Advanced timeline behavior
-1. Markers, annotations and subtitle regions.
+1. Point markers, range annotations/cues, and subtitle regions.
 2. Grid/timecode/beat snapping providers.
 3. Ripple operations and clipboard.
 4. Extensible custom layers/shapes.
