@@ -1,7 +1,6 @@
 package editing
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/liuhengloveyou/gotimeline/timeline"
