@@ -183,7 +183,20 @@ func (v *viewRuntime) draw(p *ui.Painter, r ui.Rect) {
 					points = append([]timeline.AutomationPoint(nil), clip.GainEnvelope...)
 					if v.automationDrag.Ref.Index >= 0 && v.automationDrag.Ref.Index < len(points) { points[v.automationDrag.Ref.Index] = v.automationDrag.Preview }
 				}
-				if len(points) > 0 && (selection.Contains(editing.ClipRef{TrackID: track.ID, ClipID: clip.ID}) || v.automationDrag != nil && v.automationDrag.Ref.TrackID == track.ID && v.automationDrag.Ref.ClipID == clip.ID) {
+				if v.automationHandleDrag != nil && v.automationHandleDrag.Ref.TrackID == track.ID && v.automationHandleDrag.Ref.ClipID == clip.ID {
+					points = append([]timeline.AutomationPoint(nil),clip.GainEnvelope...)
+					i:=v.automationHandleDrag.Ref.Index
+					if i>=0&&i<len(points) {
+						if v.automationHandleDrag.Side==automationIncoming {
+							points[i].InHandle=v.automationHandleDrag.Preview
+							points[i].HasInHandle=true
+						} else {
+							points[i].OutHandle=v.automationHandleDrag.Preview
+							points[i].HasOutHandle=true
+						}
+					}
+				}
+				if len(points) > 0 && (selection.Contains(editing.ClipRef{TrackID: track.ID, ClipID: clip.ID}) || v.automationDrag != nil && v.automationDrag.Ref.TrackID == track.ID && v.automationDrag.Ref.ClipID == clip.ID || v.automationHandleDrag != nil && v.automationHandleDrag.Ref.TrackID == track.ID && v.automationHandleDrag.Ref.ClipID == clip.ID) {
 					drawClipGainEnvelope(p, viewport, clip, rect, r.X+headerWidth, points, s.Palette.Warning)
 				} else {
 					gain := clip.Gain
