@@ -28,3 +28,21 @@ func TestSnapExtremeTimes(t *testing.T) {
 	got, ok := Snap(timeline.Time(-1<<63), 10, []SnapPoint{{Time:timeline.Time(1<<63-1)}})
 	if ok { t.Fatalf("unexpected snap across overflowing distance: %+v", got) }
 }
+
+func TestGridSnapCandidatesUseExactIntegerGridLines(t *testing.T) {
+	got := GridSnapCandidates(15, 10)
+	if len(got) != 2 || got[0].Time != 10 || got[1].Time != 20 || got[0].Kind != SnapGrid || got[1].Kind != SnapGrid {
+		t.Fatalf("grid candidates = %+v", got)
+	}
+	got = GridSnapCandidates(20, 10)
+	if len(got) != 1 || got[0].Time != 20 {
+		t.Fatalf("exact grid candidates = %+v", got)
+	}
+	got = GridSnapCandidates(-1, 10)
+	if len(got) != 2 || got[0].Time != -10 || got[1].Time != 0 {
+		t.Fatalf("negative grid candidates = %+v", got)
+	}
+	if got := GridSnapCandidates(10, 0); len(got) != 0 {
+		t.Fatalf("disabled grid candidates = %+v", got)
+	}
+}
