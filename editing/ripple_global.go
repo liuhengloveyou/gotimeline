@@ -149,5 +149,11 @@ func shiftTimelineAnnotationsAfterRippleDelete(doc *timeline.Document, removed [
 		annotation.Start, annotation.End = start, end
 		kept = append(kept, annotation)
 	}
+	keptIDs := make(map[string]struct{}, len(kept))
+	for _, annotation := range kept { keptIDs[annotation.ID] = struct{}{} }
+	for i := range kept {
+		if _, ok := keptIDs[kept[i].StartLinkID]; !ok { kept[i].StartLinkID = "" }
+		if _, ok := keptIDs[kept[i].EndLinkID]; !ok { kept[i].EndLinkID = "" }
+	}
 	doc.Annotations = kept
 }
