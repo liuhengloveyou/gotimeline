@@ -1286,6 +1286,9 @@ func View(state *State, options Options) ui.Element {
 		OnShortcut(ui.Cmd, ui.KeyY, redo).
 		ContextMenu(func(m *ui.Menu) {
 			selection := state.Selection.Peek()
+			if state.LoopRegion.Peek().Valid() {
+				m.Item("Ripple Insert Loop at Playhead").OnClick(rippleInsertLoopAtPlayhead)
+			}
 			if len(selection.Clips) > 0 {
 				m.Item("Split at Playhead").OnClick(splitSelectedAtPlayhead)
 				m.Item("Duplicate").OnClick(duplicateSelected)
