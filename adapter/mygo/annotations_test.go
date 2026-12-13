@@ -33,3 +33,9 @@ func TestAnnotationDragPreviewMoveAndResize(t *testing.T) {
 	updateAnnotationDragPreview(resize, vp, 250)
 	if resize.PreviewStart != timeline.Second || resize.PreviewEnd != 5*timeline.Second/2 { t.Fatalf("resize preview = %+v", resize) }
 }
+
+
+func TestNextTimelineAnnotationID(t *testing.T) {
+	doc := timeline.Document{Annotations: []timeline.Annotation{{ID:"cue-1"}, {ID:"cue-3"}}}
+	if got := nextTimelineAnnotationID(doc); got != "cue-2" { t.Fatalf("cue ID = %q", got) }
+}
