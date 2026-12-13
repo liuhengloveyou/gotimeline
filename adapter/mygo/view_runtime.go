@@ -31,13 +31,3 @@ type viewRuntime struct {
 	loopRegionDrag *loopRegionDragState
 	waveforms *ui.Async[[]ClipWaveform]
 }
-
-// View builds a native custom-painted, interactive timeline editor.
-func View(state *State, options Options) ui.Element {
-	if state == nil || state.Document == nil || state.Viewport == nil || state.TrackScroll == nil || state.Playhead == nil || state.Selection == nil || state.WaveformWidth == nil {
-		panic("gotimeline: View requires a non-nil State and signals")
-	}
-	return (&viewRuntime{state: state, options: options}).build()
-}
-
-func (v *viewRuntime) build() ui.Element {
