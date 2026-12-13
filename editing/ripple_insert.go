@@ -62,8 +62,14 @@ func RippleInsertTime(doc timeline.Document, trackID string, position, duration 
 	if position < 0 { return timeline.Document{}, errors.New("insert position cannot be negative") }
 	if duration <= 0 { return timeline.Document{}, errors.New("insert duration must be positive") }
 	out := cloneDocument(doc)
-	track, err := findTrack(&out, trackID)
-	if err != nil { return timeline.Document{}, err }
+	var track *timeline.Track
+	for i := range out.Tracks {
+		if out.Tracks[i].ID == trackID {
+			track = &out.Tracks[i]
+			break
+		}
+	}
+	if track == nil { return timeline.Document{}, fmt.Errorf("track %q not found", trackID) }
 	if track.Locked { return timeline.Document{}, fmt.Errorf("track %q is locked", trackID) }
 	for _, clip := range track.Clips {
 		end, endErr := clip.End()
