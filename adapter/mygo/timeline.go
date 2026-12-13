@@ -79,6 +79,43 @@ func (s *State) CommitDocument(doc timeline.Document) error {
 	return nil
 }
 
+// BeginTransaction groups a sequence of edits into one undoable operation.
+func (s *State) BeginTransaction() error {
+	if s == nil || s.history == nil { return fmt.Errorf("gotimeline: state history is not initialized") }
+	return s.history.BeginTransaction()
+}
+
+// UpdateTransaction publishes an intermediate validated document without
+// creating an undo entry. Call CommitTransaction or AbortTransaction to finish.
+func (s *State) UpdateTransaction(doc timeline.Document) error {
+	if s == nil || s.history == nil || s.Document == nil { return fmt.Errorf("gotimeline: state is not initialized") }
+	if err := s.history.UpdateTransaction(doc); err != nil { return err }
+	s.hitIndex = nil
+	s.Document.Set(doc)
+	return nil
+}
+
+// CommitTransaction records all intermediate changes as one undoable edit.
+func (s *State) CommitTransaction() error {
+	if s == nil || s.history == nil || s.Document == nil { return fmt.Errorf("gotimeline: state is not initialized") }
+	if err := s.history.CommitTransaction(); err != nil { return err }
+	doc := s.history.Current()
+	s.hitIndex = nil
+	s.Document.Set(doc)
+	return nil
+}
+
+// AbortTransaction discards intermediate changes and restores the original document.
+func (s *State) AbortTransaction() bool {
+	if s == nil || s.history == nil || s.Document == nil { return false }
+	doc, ok := s.history.AbortTransaction()
+	if !ok { return false }
+	s.hitIndex = nil
+	s.Document.Set(doc)
+	s.Selection.Set(s.Selection.Peek().Prune(doc))
+	return true
+}
+
 // ReplaceDocument replaces the host document and starts a fresh undo history.
 // Use this when loading another session rather than writing Document directly.
 func (s *State) ReplaceDocument(doc timeline.Document) error {
