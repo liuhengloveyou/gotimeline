@@ -3,7 +3,6 @@ package editing
 import (
 	"testing"
 
-	"github.com/liuhengloveyou/gotimeline/timeline"
 )
 
 func TestSetTrackColor(t *testing.T) {
@@ -25,5 +24,4 @@ func TestSetTrackColorRejectsInvalidColorAndTrack(t *testing.T) {
 	if _, err := SetTrackColor(doc, "missing", "#4F8EF7"); err == nil { t.Fatal("unknown track should fail") }
 	doc.Tracks[0].Color = "blue"
 	if err := doc.Validate(); err == nil { t.Fatal("document validation should reject invalid track color") }
-	_ = timeline.TrackAudio
 }
