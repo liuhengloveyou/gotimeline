@@ -165,6 +165,7 @@ func (s *State) Redo() (timeline.Document, bool) {
 		s.hitIndex = nil
 		s.Document.Set(doc)
 		s.Selection.Set(s.Selection.Peek().Prune(doc))
+		s.prunePointSelections(doc)
 	}
 	return doc, ok
 }
