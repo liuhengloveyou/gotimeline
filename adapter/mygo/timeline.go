@@ -3,7 +3,6 @@ package mygo
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/liuhengloveyou/gotimeline/editing"
 	"github.com/liuhengloveyou/gotimeline/engine"
 )
 func (v *viewRuntime) build() ui.Element {
