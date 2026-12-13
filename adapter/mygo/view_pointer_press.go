@@ -13,6 +13,7 @@ func (v *viewRuntime) onPointerPress(ev ui.PointerEvent) {
 if ev.Button != 0 { return }
 			v.automationPointSelection = nil
 			v.selectedMarkerID = ""
+			v.selectedAnnotationID = ""
 			doc := v.state.Document.Peek()
 			if ev.X >= headerWidth && ev.Y <= rulerHeight {
 				viewport := v.state.Viewport.Peek()
@@ -123,6 +124,27 @@ if ev.Button != 0 { return }
 			}
 			v.layout.TrackHeights=trackHeightList(doc)
 			pointerX := ev.X - headerWidth
+			if hit, ok := hitTimelineAnnotation(doc, float64(pointerX), ev.Y, v.state.TrackScroll.Peek(), v.state.Viewport.Peek()); ok {
+				v.selectedAnnotationID = hit.ID
+				if ev.Mods&ui.Cmd != 0 {
+					v.annotationDrag = nil
+					v.dragging = false
+					v.gesture = nil
+					v.el.Repaint()
+					return
+				}
+				hit.Anchor, _ = v.state.Viewport.Peek().TimeAt(float64(pointerX))
+				v.annotationDrag = hit
+				v.dragging = true
+				v.gesture = nil
+				v.markerDrag = nil
+				v.fadeDrag = nil
+				v.gainDrag = nil
+				v.automationDrag = nil
+				v.automationHandleDrag = nil
+				v.el.Repaint()
+				return
+			}
 			if hit,ok:=hitTimelineMarker(doc,float64(pointerX),v.state.Viewport.Peek());ok {
 				v.selectedMarkerID=hit.ID
 				if ev.Mods&ui.Cmd!=0 {
