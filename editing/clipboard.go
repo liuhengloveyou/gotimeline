@@ -78,6 +78,8 @@ func PasteClips(doc timeline.Document, clipboard Clipboard, at timeline.Time, ta
 		if !start.IsInt64() || start.Sign()<0 { return timeline.Document{},nil,fmt.Errorf("pasting clip %q produces invalid start time",item.Clip.ID) }
 		clip:=item.Clip
 		clip.ID=id
+		// Pasted clips are independent; grouping/linking is an explicit edit.
+		clip.GroupID, clip.LinkID = "", ""
 		clip.Start=timeline.Time(start.Int64())
 		clip.GainEnvelope=append([]timeline.AutomationPoint(nil),item.Clip.GainEnvelope...)
 		out.Tracks[index].Clips=append(out.Tracks[index].Clips,clip)
