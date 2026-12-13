@@ -100,3 +100,21 @@ func adjacentAnnotationID(doc timeline.Document, current string, delta int) stri
 	if index >= len(annotations) { index = len(annotations)-1 }
 	return annotations[index].ID
 }
+
+
+// adjacentAnnotationPair chooses the selected cue and its chronological
+// successor; when the selected cue is last, it chooses its predecessor.
+func adjacentAnnotationPair(doc timeline.Document, selected string) (leftID, rightID string, ok bool) {
+	annotations := append([]timeline.Annotation(nil), doc.Annotations...)
+	sort.Slice(annotations, func(i, j int) bool {
+		if annotations[i].Start != annotations[j].Start { return annotations[i].Start < annotations[j].Start }
+		if annotations[i].End != annotations[j].End { return annotations[i].End < annotations[j].End }
+		return annotations[i].ID < annotations[j].ID
+	})
+	for i := range annotations {
+		if annotations[i].ID != selected { continue }
+		if i+1 < len(annotations) { return annotations[i].ID, annotations[i+1].ID, true }
+		if i > 0 { return annotations[i-1].ID, annotations[i].ID, true }
+	}
+	return "", "", false
+}
