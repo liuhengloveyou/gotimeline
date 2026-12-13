@@ -1,12 +1,8 @@
 package mygo
 
 import (
-	"math"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/liuhengloveyou/gotimeline/editing"
-	"github.com/liuhengloveyou/gotimeline/engine"
-	"github.com/liuhengloveyou/gotimeline/interaction"
 	"github.com/liuhengloveyou/gotimeline/timeline"
 )
 
