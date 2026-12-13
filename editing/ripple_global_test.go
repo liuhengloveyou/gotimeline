@@ -108,7 +108,7 @@ func TestGlobalRippleDeleteUnlinksSurvivingCueWhenPeerIsRemoved(t *testing.T) {
 	doc := sampleDocument()
 	doc.Annotations = []timeline.Annotation{
 		{ID:"before", Start:4*timeline.Second, End:5*timeline.Second, EndLinkID:"deleted"},
-		{ID:"deleted", Start:5*timeline.Second, End:7*timeline.Second, StartLinkID:"before"},
+		{ID:"deleted", Start:5*timeline.Second, End:6*timeline.Second, StartLinkID:"before"},
 	}
 	updated, err := RippleDeleteClipsAcrossTracks(doc, []ClipRef{{TrackID:"track", ClipID:"b"}})
 	if err != nil { t.Fatal(err) }
