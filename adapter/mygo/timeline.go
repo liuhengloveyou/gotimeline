@@ -1147,6 +1147,65 @@ func View(state *State, options Options) ui.Element {
 		if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
 		el.Repaint()
 	}
+
+	toggleSelectedClipMute := func() {
+		selection := state.Selection.Peek()
+		if len(selection.Clips) == 0 { return }
+		doc := state.Document.Peek()
+		allMuted := true
+		for _, ref := range selection.Clips {
+			_, clip, err := findClipInDocument(doc, ref.TrackID, ref.ClipID)
+			if err != nil { return }
+			if !clip.Muted { allMuted = false }
+		}
+		for _, ref := range selection.Clips {
+			updated, err := editing.SetClipMuted(doc, ref.TrackID, ref.ClipID, !allMuted)
+			if err != nil { return }
+			doc = updated
+		}
+		if err := state.CommitDocument(doc); err != nil { return }
+		if options.OnDocumentChange != nil { options.OnDocumentChange(doc) }
+		el.Repaint()
+	}
+	toggleSelectedTracks := func(kind string) {
+		selection := state.Selection.Peek()
+		if len(selection.Clips) == 0 { return }
+		doc := state.Document.Peek()
+		trackIDs := make([]string, 0)
+		seen := make(map[string]bool)
+		for _, ref := range selection.Clips {
+			if !seen[ref.TrackID] { seen[ref.TrackID] = true; trackIDs = append(trackIDs, ref.TrackID) }
+		}
+		allOn := true
+		for _, id := range trackIDs {
+			found := false
+			for _, track := range doc.Tracks {
+				if track.ID != id { continue }
+				found = true
+				switch kind {
+				case "mute": allOn = allOn && track.Muted
+				case "solo": allOn = allOn && track.Solo
+				case "lock": allOn = allOn && track.Locked
+				}
+				break
+			}
+			if !found { return }
+		}
+		for _, id := range trackIDs {
+			var updated timeline.Document
+			var err error
+			switch kind {
+			case "mute": updated, err = editing.SetTrackMuted(doc, id, !allOn)
+			case "solo": updated, err = editing.SetTrackSolo(doc, id, !allOn)
+			case "lock": updated, err = editing.SetTrackLocked(doc, id, !allOn)
+			}
+			if err != nil { return }
+			doc = updated
+		}
+		if err := state.CommitDocument(doc); err != nil { return }
+		if options.OnDocumentChange != nil { options.OnDocumentChange(doc) }
+		el.Repaint()
+	}
 	deleteSelected := func() {
 		if selectedMarkerID!="" {
 			id:=selectedMarkerID
@@ -1214,7 +1273,29 @@ func View(state *State, options Options) ui.Element {
 		OnShortcut(ui.Cmd, ui.KeyD, duplicateSelected).
 		OnShortcut(ui.Cmd, ui.KeyZ, undo).
 		OnShortcut(ui.Cmd|ui.Shift, ui.KeyZ, redo).
-		OnShortcut(ui.Cmd, ui.KeyY, redo)
+		OnShortcut(ui.Cmd, ui.KeyY, redo).
+		ContextMenu(func(m *ui.Menu) {
+			selection := state.Selection.Peek()
+			if len(selection.Clips) > 0 {
+				m.Item("Split at Playhead").OnClick(splitSelectedAtPlayhead)
+				m.Item("Duplicate").OnClick(duplicateSelected)
+				m.Item("Copy").OnClick(copySelected)
+				m.Item("Cut").OnClick(cutSelected)
+				m.Item("Mute Clips").OnClick(toggleSelectedClipMute)
+				m.Separator()
+				m.Item("Mute Selected Tracks").OnClick(func() { toggleSelectedTracks("mute") })
+				m.Item("Solo Selected Tracks").OnClick(func() { toggleSelectedTracks("solo") })
+				m.Item("Lock Selected Tracks").OnClick(func() { toggleSelectedTracks("lock") })
+				m.Separator()
+				m.Item("Ripple Delete").OnClick(rippleDeleteSelected)
+				m.Item("Ripple Delete Across Tracks").OnClick(rippleDeleteAcrossTracks)
+				m.Item("Delete").Danger().OnClick(deleteSelected)
+			}
+			if clipboard != nil {
+				if len(selection.Clips) > 0 { m.Separator() }
+				m.Item("Paste at Playhead").OnClick(pasteClipboard)
+			}
+		})
 
 	ui.Effect(func() {
 		state.Document.Get()
