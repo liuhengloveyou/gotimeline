@@ -36,7 +36,6 @@ type viewRuntime struct {
 	markerDrag *markerDragState
 	selectedMarkerID string
 	annotationDrag *annotationDragState
-	selectedAnnotationID string
 	trackReorder *trackReorderDragState
 	trackResize *trackResizeDragState
 	loopRegionDrag *loopRegionDragState
