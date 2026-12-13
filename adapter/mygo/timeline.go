@@ -2,9 +2,7 @@
 package mygo
 
 import (
-	"fmt"
 	"math"
-	"math/big"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -1270,93 +1268,6 @@ func View(state *State, options Options) ui.Element {
 }
 
 
-type trackContextTarget struct {
-	TrackID string
-	Top float32
-	Height float32
-}
-
-type clipContextTarget struct {
-	Ref editing.ClipRef
-	Left float32
-	Top float32
-	Width float32
-	Height float32
-}
-
-func buildTrackContextTargets(doc timeline.Document, scroll, rulerHeight float32, resize *trackResizeDragState) []trackContextTarget {
-	out := make([]trackContextTarget, 0, len(doc.Tracks))
-	top := rulerHeight - scroll
-	for i, track := range doc.Tracks {
-		height := trackHeightFor(doc, i, resize)
-		out = append(out, trackContextTarget{TrackID: track.ID, Top: top, Height: height})
-		top += height
-	}
-	return out
-}
-
-func buildClipContextTargets(doc timeline.Document, viewport engine.Viewport, scroll, surfaceWidth, headerWidth, rulerHeight float32, clipTop, clipHeight float64, resize *trackResizeDragState) []clipContextTarget {
-	out := make([]clipContextTarget, 0)
-	available := float64(surfaceWidth - headerWidth)
-	if available <= 0 { return out }
-	top := rulerHeight - scroll
-	for i, track := range doc.Tracks {
-		rowHeight := trackHeightFor(doc, i, resize)
-		if !track.Hidden {
-			for _, clip := range track.Clips {
-				end, err := clip.End()
-				if err != nil { continue }
-				x0, err0 := viewport.XAt(clip.Start)
-				x1, err1 := viewport.XAt(end)
-				if err0 != nil || err1 != nil || x1 <= 0 || x0 >= available { continue }
-				left := max(0.0, x0)
-				right := min(available, x1)
-				if right <= left { continue }
-				out = append(out, clipContextTarget{
-					Ref: editing.ClipRef{TrackID: track.ID, ClipID: clip.ID},
-					Left: headerWidth + float32(left),
-					Top: top + float32(clipTop),
-					Width: float32(right-left),
-					Height: float32(clipHeight),
-				})
-			}
-		}
-		top += rowHeight
-	}
-	return out
-}
-
-func findTrackValue(doc timeline.Document, trackID string) (timeline.Track, bool) {
-	for _, track := range doc.Tracks { if track.ID == trackID { return track, true } }
-	return timeline.Track{}, false
-}
-
-func trackClipsByID(doc timeline.Document, trackID string) []timeline.Clip {
-	for _, track := range doc.Tracks { if track.ID == trackID { return track.Clips } }
-	return nil
-}
-
-func toggleTrackContextState(state *State, options Options, el ui.Element, trackID, kind string) {
-	if state == nil || state.Document == nil { return }
-	doc := state.Document.Peek()
-	track, ok := findTrackValue(doc, trackID)
-	if !ok { return }
-	var updated timeline.Document
-	var err error
-	switch kind {
-	case "mute": updated, err = editing.SetTrackMuted(doc, trackID, !track.Muted)
-	case "solo": updated, err = editing.SetTrackSolo(doc, trackID, !track.Solo)
-	case "lock": updated, err = editing.SetTrackLocked(doc, trackID, !track.Locked)
-	case "hide": updated, err = editing.SetTrackHidden(doc, trackID, !track.Hidden)
-	default: return
-	}
-	if err != nil { return }
-	if err := state.CommitDocument(updated); err != nil { return }
-	if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
-	el.Repaint()
-}
-
-
 func fitTimelineRange(state *State, start, end timeline.Time, width float64) {
 	if state==nil || width<=0 || end<=start { return }
 	span:=end-start
@@ -1368,53 +1279,6 @@ func fitTimelineRange(state *State, start, end timeline.Time, width float64) {
 		state.Viewport.Set(next)
 	}
 }
-
-func gridSnapAnchor(gesture *interaction.Gesture, pointerTime timeline.Time) (timeline.Time, bool) {
-	if pointerTime < 0 { pointerTime = 0 }
-	if gesture == nil || gesture.Mode != interaction.ModeMove { return pointerTime, true }
-	delta := new(big.Int).Sub(big.NewInt(int64(pointerTime)), big.NewInt(int64(gesture.AnchorTime)))
-	anchor := new(big.Int).Add(big.NewInt(int64(gesture.OriginalStart)), delta)
-	if !anchor.IsInt64() { return 0, false }
-	if anchor.Sign() < 0 { return 0, true }
-	return timeline.Time(anchor.Int64()), true
-}
-
-func snapCandidates(doc timeline.Document, playhead timeline.Time, gesture *interaction.Gesture) []engine.SnapPoint {
-	points := []engine.SnapPoint{{Time: playhead, Kind: engine.SnapPlayhead, ID: "playhead"}}
-	for _,marker:=range doc.Markers {
-		points=append(points,engine.SnapPoint{Time:marker.Position,Kind:engine.SnapMarker,ID:marker.ID})
-	}
-	for _, track := range doc.Tracks {
-		for _, clip := range track.Clips {
-			if gesture != nil {
-				if _, _, moving := gesture.PreviewFor(track.ID, clip.ID); moving { continue }
-			}
-			end, err := clip.End()
-			if err != nil { continue }
-			points = append(points,
-				engine.SnapPoint{Time: clip.Start, Kind: engine.SnapClipStart, ID: clip.ID},
-				engine.SnapPoint{Time: end, Kind: engine.SnapClipEnd, ID: clip.ID},
-			)
-		}
-	}
-	return points
-}
-
-func tickStep(pixelsPerSecond float64) timeline.Time {
-	for _, seconds := range []int64{1, 2, 5, 10, 15, 30, 60, 120, 300, 600} {
-		if float64(seconds)*pixelsPerSecond >= 64 {
-			return timeline.Time(seconds) * timeline.Second
-		}
-	}
-	return 600 * timeline.Second
-}
-
-func formatTime(t timeline.Time) string {
-	if t < 0 { t = 0 }
-	total := int64(t / timeline.Second)
-	return fmt.Sprintf("%02d:%02d", total/60, total%60)
-}
-
 
 // setSelection updates editor-only selection state and notifies the host.
 func setSelection(state *State, options Options, selection editing.Selection) {
