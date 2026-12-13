@@ -19,7 +19,8 @@ Pointer interaction supports:
 
 
 - Playhead scrubbing
-- Single-clip and selected-group movement with preview and atomic commit
+- Single-clip, selected-group, and persistent linked/group movement with preview and atomic commit
+- Native clip context actions for Group, Ungroup, Link, and Unlink; grouped and linked relations persist in the host document
 - Left/right edge trimming and snapping
 - Modifier-key selection and marquee drag-selection
 - Delete/Backspace, Undo (Cmd/Ctrl+Z), and Redo (Cmd/Ctrl+Shift+Z or Cmd/Ctrl+Y)
