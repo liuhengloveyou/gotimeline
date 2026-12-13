@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"strings"
 )
 
 // Time is an absolute timeline or media time in nanoseconds.
@@ -74,6 +75,7 @@ const (
 type Track struct {
 	ID      string
 	Name    string
+	Color   string
 	Muted   bool
 	Solo    bool
 	Hidden  bool
@@ -322,3 +324,11 @@ func (d Document) Validate() error {
 }
 
 func finite(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
+
+func validHexColor(value string) bool {
+	if len(value) != 7 || value[0] != '#' { return false }
+	for _, r := range value[1:] {
+		if !strings.ContainsRune("0123456789abcdefABCDEF", r) { return false }
+	}
+	return true
+}
