@@ -195,4 +195,9 @@ func (s *State) prunePointSelections(doc timeline.Document) {
 		for _, marker := range doc.Markers { if marker.ID == id { found = true; break } }
 		if id != "" && !found { s.MarkerSelection.Set("") }
 	}
+	if s.TrackSelection != nil {
+		id, found := s.TrackSelection.Peek(), false
+		for _, track := range doc.Tracks { if track.ID == id { found = true; break } }
+		if id != "" && !found { s.TrackSelection.Set("") }
+	}
 }
