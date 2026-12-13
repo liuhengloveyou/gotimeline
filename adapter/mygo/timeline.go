@@ -1135,6 +1135,18 @@ func View(state *State, options Options) ui.Element {
 		if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
 		el.Repaint()
 	}
+	rippleInsertLoopAtPlayhead := func() {
+		automationPointSelection = nil
+		region := state.LoopRegion.Peek()
+		if !region.Valid() { return }
+		duration := region.Duration()
+		if duration <= 0 { return }
+		updated, err := editing.RippleInsertTimeAcrossTracks(state.Document.Peek(), state.Playhead.Peek(), duration)
+		if err != nil { return }
+		if err := state.CommitDocument(updated); err != nil { return }
+		if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+		el.Repaint()
+	}
 	deleteSelected := func() {
 		if selectedMarkerID!="" {
 			id:=selectedMarkerID
@@ -1198,6 +1210,7 @@ func View(state *State, options Options) ui.Element {
 		OnShortcut(0, ui.KeyDelete, deleteSelected).
 		OnShortcut(ui.Cmd|ui.Shift, ui.KeyBackspace, rippleDeleteSelected).
 		OnShortcut(ui.Cmd|ui.Shift|ui.Alt, ui.KeyBackspace, rippleDeleteAcrossTracks).
+		OnShortcut(ui.Cmd|ui.Shift, ui.KeyI, rippleInsertLoopAtPlayhead).
 		OnShortcut(ui.Cmd, ui.KeyD, duplicateSelected).
 		OnShortcut(ui.Cmd, ui.KeyZ, undo).
 		OnShortcut(ui.Cmd|ui.Shift, ui.KeyZ, redo).
