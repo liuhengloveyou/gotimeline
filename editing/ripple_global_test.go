@@ -68,23 +68,23 @@ func TestRippleDeleteClipsAcrossTracksRejectsLockedSelectedTrack(t *testing.T) {
 
 func TestGlobalRippleDeleteRemapsMarkersAndAnnotations(t *testing.T) {
 	doc := sampleDocument()
-	doc.Markers = []timeline.Marker{{ID:"before", Position:timeline.Second}, {ID:"inside", Position:2*timeline.Second}, {ID:"after", Position:5*timeline.Second}}
+	doc.Markers = []timeline.Marker{{ID:"before", Position:timeline.Second}, {ID:"inside", Position:7*timeline.Second}, {ID:"after", Position:12*timeline.Second}}
 	doc.Annotations = []timeline.Annotation{
 		{ID:"before", Start:0, End:timeline.Second},
-		{ID:"crossing", Start:timeline.Second, End:4*timeline.Second},
-		{ID:"removed", Start:2*timeline.Second, End:3*timeline.Second},
-		{ID:"after", Start:5*timeline.Second, End:6*timeline.Second},
+		{ID:"crossing", Start:4*timeline.Second, End:7*timeline.Second},
+		{ID:"removed", Start:7*timeline.Second, End:10*timeline.Second},
+		{ID:"after", Start:12*timeline.Second, End:13*timeline.Second},
 	}
-	updated, err := RippleDeleteClipsAcrossTracks(doc, []ClipRef{{TrackID:"track", ClipID:"a"}})
+	updated, err := RippleDeleteClipsAcrossTracks(doc, []ClipRef{{TrackID:"track", ClipID:"b"}})
 	if err != nil { t.Fatal(err) }
-	if updated.Markers[0].Position != timeline.Second || updated.Markers[1].Position != timeline.Second || updated.Markers[2].Position != 2*timeline.Second {
+	if updated.Markers[0].Position != timeline.Second || updated.Markers[1].Position != 6*timeline.Second || updated.Markers[2].Position != 7*timeline.Second {
 		t.Fatalf("markers not remapped: %+v", updated.Markers)
 	}
 	if len(updated.Annotations) != 3 { t.Fatalf("fully removed cue should be dropped: %+v", updated.Annotations) }
-	if updated.Annotations[1].Start != timeline.Second || updated.Annotations[1].End != 2*timeline.Second {
+	if updated.Annotations[1].Start != 4*timeline.Second || updated.Annotations[1].End != 6*timeline.Second {
 		t.Fatalf("crossing cue not compacted: %+v", updated.Annotations[1])
 	}
-	if updated.Annotations[2].Start != 2*timeline.Second || updated.Annotations[2].End != 3*timeline.Second {
+	if updated.Annotations[2].Start != 7*timeline.Second || updated.Annotations[2].End != 8*timeline.Second {
 		t.Fatalf("later cue not shifted: %+v", updated.Annotations[2])
 	}
 }
