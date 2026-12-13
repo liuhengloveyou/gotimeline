@@ -40,7 +40,8 @@ func SplitClip(doc timeline.Document, trackID, clipID string, at timeline.Time, 
 	clip.SourceOut = timeline.Time(sourceSplit.Int64())
 	clip.FadeOut = 0
 	if len(originalEnvelope) > 0 {
-		leftPoints, rightPoints := splitGainEnvelope(originalEnvelope, splitOffset)
+		leftPoints, rightPoints, splitErr := splitGainEnvelope(originalEnvelope, splitOffset)
+		if splitErr != nil { return timeline.Document{}, splitErr }
 		clip.GainEnvelope = leftPoints
 		right.GainEnvelope = rightPoints
 	}
@@ -53,47 +54,64 @@ func SplitClip(doc timeline.Document, trackID, clipID string, at timeline.Time, 
 
 // splitGainEnvelope divides clip-relative automation at a split offset while
 // preserving the interpolated gain and outgoing curve on both sides.
-func splitGainEnvelope(points []timeline.AutomationPoint, offset timeline.Time) ([]timeline.AutomationPoint,[]timeline.AutomationPoint) {
-	value:=points[0].Value
-	curve:=points[0].Curve
-	if offset>=points[len(points)-1].Offset {
-		value=points[len(points)-1].Value
-		curve=points[len(points)-1].Curve
-	} else if offset>points[0].Offset {
-		for i:=0;i+1<len(points);i++ {
-			left,right:=points[i],points[i+1]
-			if offset>right.Offset { continue }
-			curve=left.Curve
-			if left.Curve==timeline.AutomationHold {
-				value=left.Value
-			} else {
-				ratio:=float64(offset-left.Offset)/float64(right.Offset-left.Offset)
-				value=left.Value+(right.Value-left.Value)*ratio
-			}
-			break
-		}
-	}
+func splitGainEnvelope(points []timeline.AutomationPoint, offset timeline.Time) ([]timeline.AutomationPoint, []timeline.AutomationPoint, error) {
+	if len(points)==0 { return nil,nil,nil }
 	left:=make([]timeline.AutomationPoint,0,len(points)+1)
 	right:=make([]timeline.AutomationPoint,0,len(points)+1)
-	exact:=false
-	for _,point:=range points {
-		if point.Offset<offset { left=append(left,point) }
+	for i,point:=range points {
+		if point.Offset<offset { left=append(left,point); continue }
 		if point.Offset==offset {
-			exact=true
 			left=append(left,point)
 			copyPoint:=point
 			copyPoint.Offset=0
+			copyPoint.InHandle=timeline.AutomationHandle{}
+			copyPoint.HasInHandle=false
 			right=append(right,copyPoint)
+			for _,later:=range points[i+1:] { later.Offset-=offset; right=append(right,later) }
+			return left,right,nil
 		}
-		if point.Offset>offset {
-			copyPoint:=point
-			copyPoint.Offset-=offset
-			right=append(right,copyPoint)
+		// The split lies before this point. If it is inside a Bezier segment,
+		// subdivide the original cubic rather than approximating it linearly.
+		if i>0 {
+			previous:=points[i-1]
+			if previous.Curve==timeline.AutomationBezier && offset>previous.Offset {
+				leftSegment,mid,rightSegment,err:=timeline.SplitAutomationSegment(previous,point,offset)
+				if err!=nil { return nil,nil,err }
+				left[len(left)-1]=leftSegment
+				left=append(left,mid)
+				right=append(rightSegment,points[i+1:]...)
+				for j:=range right { right[j].Offset-=offset }
+				right[0].Offset=0
+				return left,right,nil
+			}
 		}
-	}
-	if !exact {
+		// Outside an animated segment, hold the nearest endpoint value.
+		value:=points[0].Value
+		curve:=points[0].Curve
+		if i>0 {
+			previous:=points[i-1]
+			value=previous.Value
+			curve=previous.Curve
+			if previous.Curve==timeline.AutomationLinear {
+				ratio:=float64(offset-previous.Offset)/float64(point.Offset-previous.Offset)
+				value=previous.Value+(point.Value-previous.Value)*ratio
+			}
+		}
 		left=append(left,timeline.AutomationPoint{Offset:offset,Value:value,Curve:timeline.AutomationLinear})
-		right=append([]timeline.AutomationPoint{{Offset:0,Value:value,Curve:curve}},right...)
+		first:=timeline.AutomationPoint{Offset:0,Value:value,Curve:curve}
+		right=append(right,first)
+		copyPoint:=point
+		copyPoint.Offset-=offset
+		copyPoint.InHandle=timeline.AutomationHandle{}
+		copyPoint.HasInHandle=false
+		right=append(right,copyPoint)
+		for _,later:=range points[i+1:] { later.Offset-=offset; right=append(right,later) }
+		return left,right,nil
 	}
-	return left,right
+	// Split after the final automation point: the right clip keeps a constant
+	// endpoint value; the left side retains the original curve.
+	last:=points[len(points)-1]
+	left=append(left,timeline.AutomationPoint{Offset:offset,Value:last.Value,Curve:timeline.AutomationLinear})
+	right=append(right,timeline.AutomationPoint{Offset:0,Value:last.Value,Curve:timeline.AutomationLinear})
+	return left,right,nil
 }
