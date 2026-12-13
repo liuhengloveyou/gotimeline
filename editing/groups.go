@@ -17,6 +17,13 @@ func GroupClips(doc timeline.Document, refs []ClipRef, groupID string) (timeline
 	for _, target := range indexes {
 		if id := out.Tracks[target.track].Clips[target.clip].GroupID; id != "" { oldGroups[id] = struct{}{} }
 	}
+	for _, track := range out.Tracks {
+		for _, clip := range track.Clips {
+			if clip.GroupID == groupID {
+				if _, replacing := oldGroups[groupID]; !replacing { return timeline.Document{}, fmt.Errorf("group ID %q is already in use", groupID) }
+			}
+		}
+	}
 	for ti := range out.Tracks {
 		for ci := range out.Tracks[ti].Clips {
 			if _, ok := oldGroups[out.Tracks[ti].Clips[ci].GroupID]; ok { out.Tracks[ti].Clips[ci].GroupID = "" }
@@ -52,6 +59,13 @@ func LinkClips(doc timeline.Document, refs []ClipRef, linkID string) (timeline.D
 	oldLinks := make(map[string]struct{})
 	for _, target := range indexes {
 		if id := out.Tracks[target.track].Clips[target.clip].LinkID; id != "" { oldLinks[id] = struct{}{} }
+	}
+	for _, track := range out.Tracks {
+		for _, clip := range track.Clips {
+			if clip.LinkID == linkID {
+				if _, replacing := oldLinks[linkID]; !replacing { return timeline.Document{}, fmt.Errorf("link ID %q is already in use", linkID) }
+			}
+		}
 	}
 	for ti := range out.Tracks {
 		for ci := range out.Tracks[ti].Clips {
