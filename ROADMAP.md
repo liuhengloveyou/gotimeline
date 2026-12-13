@@ -34,7 +34,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Multi-track clipboard copy/cut/paste with destination track mapping and native Cmd+C/X/V shortcuts
 - [x] Atomic per-track ripple delete for selected clips; rejects ambiguous overlaps with unselected clips
 - [x] Atomic cross-track ripple delete with merged global intervals, collision rejection, and one history commit
-- [ ] Ripple insert and grouped command transactions
+- [x] Per-track and linked cross-track ripple insert with overflow, lock, and crossing-clip rejection
+- [x] Grouped history transactions with preview updates, single-step commit, abort rollback, and no-op suppression
 - [x] Validated clip fade-duration and linear-gain editing commands
 
 ## Phase 3 — Native MyGo editor
@@ -69,7 +70,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Selected-clip gain handle with dB-scaled vertical drag, preview, and single history commit
 - [x] Clip-relative gain envelopes with linear/hold interpolation, point insertion, drag, deletion, and history
 - [x] Timeline marker model, validation, add/move/delete core commands, ruler/track rendering, snapping, add-at-playhead shortcut, and drag preview/commit/cancel
-- [ ] Exact numeric property editing
+- [ ] Exact numeric property editing UI (atomic Core timing/gain/fade commands already available)
 
 ## Phase 5 — Quality and integration
 
