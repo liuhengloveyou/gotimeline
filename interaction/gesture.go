@@ -93,19 +93,21 @@ func BeginSelected(doc timeline.Document, viewport engine.Viewport, layout engin
 }
 
 // BeginSelectedIndexed reuses a prebuilt clip index for group gestures.
-func BeginSelectedIndexed(doc timeline.Document,index *engine.HitIndex,viewport engine.Viewport,layout engine.HitLayout,x,y float64,selection editing.Selection)(Gesture,error) {
-	g, err := BeginIndexed(doc,index,viewport,layout,x,y)
-	if err != nil || (g.Mode != ModeMove && g.Mode != ModeTrimStart && g.Mode != ModeTrimEnd) || len(selection.Clips) < 2 {
+func BeginSelectedIndexed(doc timeline.Document, index *engine.HitIndex, viewport engine.Viewport, layout engine.HitLayout, x, y float64, selection editing.Selection) (Gesture, error) {
+	g, err := BeginIndexed(doc, index, viewport, layout, x, y)
+	if err != nil || (g.Mode != ModeMove && g.Mode != ModeTrimStart && g.Mode != ModeTrimEnd) {
 		return g, err
 	}
 	primary := editing.ClipRef{TrackID: g.TrackID, ClipID: g.ClipID}
-	if !selection.Contains(primary) {
-		return g, nil
-	}
-	previews := make([]ClipPreview, 0, len(selection.Clips))
-	for _, ref := range selection.Clips {
+	refs := []editing.ClipRef{primary}
+	if selection.Contains(primary) { refs = append([]editing.ClipRef(nil), selection.Clips...) }
+	expanded, err := editing.ExpandRelatedClips(doc, refs)
+	if err != nil { return Gesture{}, err }
+	if len(expanded) < 2 { return g, nil }
+	previews := make([]ClipPreview, 0, len(expanded))
+	for _, ref := range expanded {
 		if trackIsLocked(doc, ref.TrackID) {
-			return Gesture{}, errors.New("cannot edit a selection containing a locked track")
+			return Gesture{}, errors.New("cannot edit a group or linked selection containing a locked track")
 		}
 		clip, ok := findClip(doc, ref.TrackID, ref.ClipID)
 		if !ok { return Gesture{}, errors.New("selection contains a stale clip reference") }
