@@ -52,7 +52,9 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] UI-integrated Select All, Escape, 10 ms/1 s keyboard nudge, split, delete/ripple, copy/paste, duplicate, marker, loop-region, and Undo/Redo shortcuts; Space delegates transport to host
 - [x] Ruler loop region with Shift-drag creation, boundary resize, region move, preview/commit/cancel, host callbacks, and loop toggle intent
 - [x] Atomic clip timing command for start/source-in/source-out/rational rate, plus clip mute and track rename commands
-- [ ] Configurable keyboard command map and track/clip context menus
+- [x] Native context menu for selected clips: split, duplicate, copy, cut, mute, delete, per-track ripple delete, linked cross-track ripple delete, paste
+- [x] Context actions for tracks represented by the selected clips: mute, solo, lock
+- [ ] Direct per-track header context menus and configurable keyboard command map
 - [ ] Complete runnable audio-editor example
 
 ## Phase 4 — Waveform and track editing
@@ -71,7 +73,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Selected-clip gain handle with dB-scaled vertical drag, preview, and single history commit
 - [x] Clip-relative gain envelopes with linear/hold interpolation, point insertion, drag, deletion, and history
 - [x] Timeline marker model, validation, add/move/delete core commands, ruler/track rendering, snapping, add-at-playhead shortcut, and drag preview/commit/cancel
-- [ ] Exact numeric property editing UI (atomic Core timing/gain/fade commands already available)
+- [x] Standalone native clip inspector with exact start/end/duration/source-in/source-out timecodes, rational playback rate, gain, fade-in/out, and one-step history commit
 
 ## Phase 5 — Quality and integration
 
