@@ -58,3 +58,15 @@ go vet ./...
 ```
 
 See the root [roadmap](../../ROADMAP.md) and [feature acceptance specification](../../docs/FEATURE_PARITY.md) for the implementation contract.
+
+### Internal view structure
+
+The public `View` entry point creates a private `viewRuntime`. Runtime state is kept together in `view_runtime.go`; `timeline.go` only assembles the view and wires its lifecycle. The implementation is split by responsibility:
+
+- `view_render.go`: custom painting, visible-track/clip rendering, waveform and automation overlays.
+- `view_pointer.go`: pointer gesture state machine, drag previews and commit/cancel handling.
+- `view_scroll.go`: horizontal pan, vertical track scrolling and pointer-anchored zoom.
+- `view_actions.go`: editing commands and their document/history callbacks.
+- `view_context_menu.go`: target-aware track-row and clip context menus.
+
+Keep UI-only transient state in `viewRuntime`; keep document mutations in Core editing commands. Do not expose the runtime controller as public API or duplicate editing semantics in event handlers.
