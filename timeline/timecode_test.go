@@ -20,7 +20,7 @@ func TestParseAndFormatTimecodePreservesNanoseconds(t *testing.T) {
 }
 
 func TestParseTimecodeRejectsInvalidAndOverflow(t *testing.T) {
-	for _, input := range []string{"", "-1", "1:60", "1:2:60", "1.1234567890", "1.", "1:2:3:4", "999999999999999999999:00:00"} {
+	for _, input := range []string{"", "-1", "1:60", "1:2:60", "1.1234567890", "1.", "1:2:3:4", "999999999999999999999:00:00", "9223372036854775807:00"} {
 		if _, err := ParseTimecode(input); err == nil { t.Fatalf("ParseTimecode(%q) should fail", input) }
 	}
 }
