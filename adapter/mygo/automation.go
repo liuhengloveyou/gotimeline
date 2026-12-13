@@ -28,6 +28,7 @@ type automationHandleDragState struct {
 	Original, Preview timeline.AutomationHandle
 	Enabled bool
 	AnchorOffset timeline.Time
+	ClipStart timeline.Time
 	AnchorValue float64
 	SegmentSpan timeline.Time
 	Top, Height float64
@@ -65,7 +66,7 @@ func hitAutomationHandle(doc timeline.Document, selection editing.Selection, vie
 					px,err:=viewport.XAt(clip.Start+point.Offset+h.TimeOffset);if err==nil {
 						py:=clipGainY(point.Value+h.ValueOffset,top,float64(clipHeight))
 						if math.Abs(float64(x)-px)<=8&&math.Abs(float64(y)-py)<=8 {
-							return &automationHandleDragState{Ref:automationPointRef{track.ID,clip.ID,i},Side:automationIncoming,Original:h,Preview:h,Enabled:point.HasInHandle,AnchorOffset:point.Offset,AnchorValue:point.Value,SegmentSpan:point.Offset-points[i-1].Offset,Top:top,Height:float64(clipHeight)},true
+							return &automationHandleDragState{Ref:automationPointRef{track.ID,clip.ID,i},Side:automationIncoming,Original:h,Preview:h,Enabled:point.HasInHandle,AnchorOffset:point.Offset,ClipStart:clip.Start,AnchorValue:point.Value,SegmentSpan:point.Offset-points[i-1].Offset,Top:top,Height:float64(clipHeight)},true
 						}
 					}
 				}
@@ -75,7 +76,7 @@ func hitAutomationHandle(doc timeline.Document, selection editing.Selection, vie
 					px,err:=viewport.XAt(clip.Start+point.Offset+h.TimeOffset);if err==nil {
 						py:=clipGainY(point.Value+h.ValueOffset,top,float64(clipHeight))
 						if math.Abs(float64(x)-px)<=8&&math.Abs(float64(y)-py)<=8 {
-							return &automationHandleDragState{Ref:automationPointRef{track.ID,clip.ID,i},Side:automationOutgoing,Original:h,Preview:h,Enabled:point.HasOutHandle,AnchorOffset:point.Offset,AnchorValue:point.Value,SegmentSpan:points[i+1].Offset-point.Offset,Top:top,Height:float64(clipHeight)},true
+							return &automationHandleDragState{Ref:automationPointRef{track.ID,clip.ID,i},Side:automationOutgoing,Original:h,Preview:h,Enabled:point.HasOutHandle,AnchorOffset:point.Offset,ClipStart:clip.Start,AnchorValue:point.Value,SegmentSpan:points[i+1].Offset-point.Offset,Top:top,Height:float64(clipHeight)},true
 						}
 					}
 				}
@@ -88,7 +89,7 @@ func hitAutomationHandle(doc timeline.Document, selection editing.Selection, vie
 func updateAutomationHandlePreview(drag *automationHandleDragState, viewport engine.Viewport, x,y float32, doc timeline.Document) {
 	if drag==nil{return}
 	at,err:=viewport.TimeAt(float64(x));if err!=nil{return}
-	delta:=at-drag.AnchorOffset
+	delta:=at-(drag.ClipStart+drag.AnchorOffset)
 	minimum,maximum:= -drag.SegmentSpan,drag.SegmentSpan
 	for _,track:=range doc.Tracks { if track.ID!=drag.Ref.TrackID {continue}; for _,clip:=range track.Clips { if clip.ID!=drag.Ref.ClipID {continue}
 		points:=clip.GainEnvelope
