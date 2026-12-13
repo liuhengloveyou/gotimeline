@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/liuhengloveyou/gotimeline/editing"
 	"github.com/liuhengloveyou/gotimeline/engine"
+	"github.com/liuhengloveyou/gotimeline/interaction"
 	"github.com/liuhengloveyou/gotimeline/timeline"
 )
 
@@ -143,5 +144,23 @@ func TestViewOpensTargetedTrackAndClipContextMenus(t *testing.T) {
 	}
 	if menu := tester.Menu(); !slices.Contains(menu, "Split at Playhead") || !slices.Contains(menu, "Ripple Delete Across Tracks") {
 		t.Fatalf("clip context menu = %v", menu)
+	}
+}
+
+func TestGridSnapAnchorUsesClipStartForMovesAndPointerForTrims(t *testing.T) {
+	move := interaction.Gesture{
+		Mode: interaction.ModeMove,
+		AnchorTime: 3 * timeline.Second,
+		OriginalStart: 2 * timeline.Second,
+	}
+	if got, ok := gridSnapAnchor(&move, 4*timeline.Second); !ok || got != 3*timeline.Second {
+		t.Fatalf("move grid anchor = %v, %v", got, ok)
+	}
+	trim := interaction.Gesture{Mode: interaction.ModeTrimStart}
+	if got, ok := gridSnapAnchor(&trim, 4*timeline.Second); !ok || got != 4*timeline.Second {
+		t.Fatalf("trim grid anchor = %v, %v", got, ok)
+	}
+	if got, ok := gridSnapAnchor(&move, 0); !ok || got != 0 {
+		t.Fatalf("clamped move grid anchor = %v, %v", got, ok)
 	}
 }
