@@ -118,12 +118,12 @@ func TestRippleInsertAcrossTracksRejectsLockedOnlyWhenTrackChanges(t *testing.T)
 
 func TestRippleInsertAcrossTracksRejectsOverflowAtomically(t *testing.T) {
 	doc := sampleDocument()
-	doc.Tracks[0].Clips[1].Start = timeline.Time(1<<63 - 1 - int64(timeline.Second))
+	doc.Tracks[0].Clips[1].Start = timeline.Time(1<<63 - 1 - 6*int64(timeline.Second))
 	doc.Tracks[0].Clips[1].SourceOut = 2 * timeline.Second
 	if _, err := RippleInsertTimeAcrossTracks(doc, 6*timeline.Second, 2*timeline.Second); err == nil {
 		t.Fatal("expected shifted clip end overflow")
 	}
-	if doc.Tracks[0].Clips[1].Start != timeline.Time(1<<63-1-int64(timeline.Second)) {
+	if doc.Tracks[0].Clips[1].Start != timeline.Time(1<<63-1-6*int64(timeline.Second)) {
 		t.Fatal("input document changed after failed operation")
 	}
 }
