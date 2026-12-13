@@ -15,6 +15,9 @@ The adapter tracks the latest MyGo release. Update this requirement when a newer
 
 Pointer interaction supports:
 
+- Snapping to clip edges, playhead and markers; optional exact time-grid snapping through `Options.GridInterval` (zero disables the grid)
+
+
 - Playhead scrubbing
 - Single-clip and selected-group movement with preview and atomic commit
 - Left/right edge trimming and snapping
