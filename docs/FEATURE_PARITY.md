@@ -32,7 +32,7 @@ The host application owns media import and decoding, playback scheduling and clo
 | Split | Split selected clips at playhead or explicit time | Produces contiguous source intervals and adjacent timeline intervals; one undo restores original |
 | Delete/duplicate | Delete, duplicate, copy/paste, cut/paste | Stable IDs are regenerated; paste position and track mapping are deterministic |
 | Snapping | Clip edges, playhead, markers, range edges, grid/timecode/beat grid | Configurable tolerance in screen pixels; deterministic priority and tie-breaking; modifier bypass |
-| Ripple editing | Insert/delete time with downstream content movement | Track scope and cross-track scope are explicit; no unintended overlaps or gaps |
+| Ripple editing | Insert/delete time with downstream content movement | Per-track ripple and atomic linked cross-track ripple are implemented; selected intervals are unioned globally, and any unselected clip intersecting a removed interval rejects the operation atomically rather than silently truncating content. Ripple insert remains pending |
 | Fades | Clip-relative fade-in/out, adjustable handles and curve type | Fade duration is validated; curve data is serializable and host-renderable |
 | Gain/envelopes | Clip gain and editable automation points/curves | Point insertion, move, delete, interpolation, and undo are tested |
 | Waveform | Mono/stereo min/max peaks, multiresolution LOD, visible-range rendering | No media decode in paint; waveform aligns with source in/out and playback rate |
@@ -40,7 +40,7 @@ The host application owns media import and decoding, playback scheduling and clo
 | Track controls | Name, mute, solo, volume, pan, lock, visibility, color, height | Core commands cover rename, clip/track mute, solo, volume, pan, lock, visibility and height; native numeric/property inspector UI and color remain pending |
 | Track/layer extensibility | Audio, video, subtitle, marker, annotation, automation and custom temporal shapes | Core supports typed metadata and adapters can register/render custom shapes without forking core |
 | Playhead/range | Playhead, loop/range selection, marker/cue points | Scrubbing reports host time; ruler loop region supports create/resize/move with cancellation and host notifications; playback-clock updates do not create undo entries; host owns actual loop enforcement |
-| Keyboard | Space transport intent, delete, split, undo/redo, arrows, modifiers, select all, zoom | Shortcuts are configurable, focus-aware, and documented; text inputs retain normal editing |
+| Keyboard | Space transport intent, delete, split, undo/redo, arrows, modifiers, select all, zoom | Core editing shortcuts include per-track ripple (Cmd/Ctrl+Shift+Backspace) and linked cross-track ripple (Cmd/Ctrl+Alt+Shift+Backspace); configurable command maps and text-input focus arbitration remain pending |
 | Context actions | Track and clip context menus, duplicate, split, delete, properties | Adapter exposes semantic actions; core operations remain testable without UI |
 | Drag/drop | Reorder tracks, move clips, host-provided media drop/import hooks | Drop targets and previews are explicit; file decoding remains host-owned |
 | History | Transaction grouping, undo/redo, redo invalidation, bounded memory | A gesture is one history entry; no-op does not add history; abort leaves document unchanged |
