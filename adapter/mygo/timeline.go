@@ -219,7 +219,6 @@ func View(state *State, options Options) ui.Element {
 	var markerDrag *markerDragState
 	var selectedMarkerID string
 	var contextTrackID string
-	var contextClipRef *editing.ClipRef
 	var trackReorder *trackReorderDragState
 	var trackResize *trackResizeDragState
 	var loopRegionDrag *loopRegionDragState
@@ -476,9 +475,8 @@ func View(state *State, options Options) ui.Element {
 		switch ev.Kind {
 		case ui.PointerPress:
 			if ev.Button != 0 {
-				if ev.Button == 1 {
+				if ev.Button == 1 || ev.Button == 0 && ev.Mods&ui.Ctrl != 0 {
 					contextTrackID = ""
-					contextClipRef = nil
 					doc := state.Document.Peek()
 					if ev.X < headerWidth && ev.Y >= rulerHeight {
 						index := trackIndexAtY(doc, ev.Y, state.TrackScroll.Peek(), rulerHeight, nil)
@@ -488,7 +486,6 @@ func View(state *State, options Options) ui.Element {
 						hitY := ev.Y + state.TrackScroll.Peek()
 						if g, err := interaction.BeginIndexed(doc, state.cachedHitIndex(doc), state.Viewport.Peek(), layout, float64(ev.X-headerWidth), float64(hitY)); err == nil && g.ClipID != "" {
 							ref := editing.ClipRef{TrackID:g.TrackID, ClipID:g.ClipID}
-							contextClipRef = &ref
 							if !state.Selection.Peek().Contains(ref) {
 								if next, selectErr := (editing.Selection{}).Select(doc, ref); selectErr == nil { setSelection(state, options, next) }
 							}
@@ -498,7 +495,6 @@ func View(state *State, options Options) ui.Element {
 				return
 			}
 			contextTrackID = ""
-			contextClipRef = nil
 			automationPointSelection = nil
 			selectedMarkerID = ""
 			doc := state.Document.Peek()
