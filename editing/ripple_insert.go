@@ -130,6 +130,17 @@ func RippleInsertTimeAcrossTracksWithSplit(doc timeline.Document, position, dura
 			out.Markers[i].Position = timeline.Time(next.Int64())
 		}
 	}
+	// Inserting exactly at a linked boundary intentionally opens a gap, so
+	// the former adjacency relation must be removed rather than left dangling.
+	for i := range out.Annotations {
+		a := &out.Annotations[i]
+		if a.EndLinkID != "" && a.End == position {
+			if peer := annotationByID(out.Annotations, a.EndLinkID); peer >= 0 && out.Annotations[peer].StartLinkID == a.ID && out.Annotations[peer].Start == position {
+				a.EndLinkID = ""
+				out.Annotations[peer].StartLinkID = ""
+			}
+		}
+	}
 	for i := range out.Annotations {
 		a := &out.Annotations[i]
 		if a.Start >= position {
