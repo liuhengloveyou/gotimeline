@@ -28,7 +28,11 @@ func MoveAnnotation(doc timeline.Document, id string, start timeline.Time) (time
 		if out.Annotations[i].ID != id { continue }
 		duration := out.Annotations[i].End - out.Annotations[i].Start
 		if start > timeline.Time(1<<63-1)-duration { return timeline.Document{}, errors.New("annotation end overflows") }
-		out.Annotations[i].Start, out.Annotations[i].End = start, start+duration
+		old := out.Annotations[i]
+		newEnd := start + duration
+		if old.StartLinkID != "" { if peer := annotationByID(out.Annotations, old.StartLinkID); peer >= 0 { out.Annotations[peer].End = start } }
+		if old.EndLinkID != "" { if peer := annotationByID(out.Annotations, old.EndLinkID); peer >= 0 { out.Annotations[peer].Start = newEnd } }
+		out.Annotations[i].Start, out.Annotations[i].End = start, newEnd
 		return out, out.Validate()
 	}
 	return timeline.Document{}, fmt.Errorf("annotation %q not found", id)
@@ -44,9 +48,11 @@ func ResizeAnnotation(doc timeline.Document, id string, edge AnnotationEdge, pos
 		switch edge {
 		case AnnotationStart:
 			if position >= a.End { return timeline.Document{}, errors.New("annotation start must precede end") }
+			if a.StartLinkID != "" { if peer := annotationByID(out.Annotations, a.StartLinkID); peer >= 0 { out.Annotations[peer].End = position } }
 			a.Start = position
 		case AnnotationEnd:
 			if position <= a.Start { return timeline.Document{}, errors.New("annotation end must follow start") }
+			if a.EndLinkID != "" { if peer := annotationByID(out.Annotations, a.EndLinkID); peer >= 0 { out.Annotations[peer].Start = position } }
 			a.End = position
 		default:
 			return timeline.Document{}, errors.New("unknown annotation edge")
@@ -86,6 +92,8 @@ func DeleteAnnotations(doc timeline.Document, ids []string) (timeline.Document, 
 	kept := make([]timeline.Annotation, 0, len(out.Annotations))
 	for _, a := range out.Annotations {
 		if _, ok := wanted[a.ID]; ok { found[a.ID] = struct{}{}; continue }
+		if _, remove := wanted[a.StartLinkID]; remove { a.StartLinkID = "" }
+		if _, remove := wanted[a.EndLinkID]; remove { a.EndLinkID = "" }
 		kept = append(kept, a)
 	}
 	for id := range wanted {
@@ -93,4 +101,35 @@ func DeleteAnnotations(doc timeline.Document, ids []string) (timeline.Document, 
 	}
 	out.Annotations = kept
 	return out, out.Validate()
+}
+
+
+// LinkAnnotationEndpoints links the end of the earlier cue to the start of
+// the later cue. The shared boundary remains equal during subsequent edits.
+func LinkAnnotationEndpoints(doc timeline.Document, leftID, rightID string) (timeline.Document, error) {
+	if leftID == "" || rightID == "" || leftID == rightID { return timeline.Document{}, errors.New("two distinct annotation IDs are required") }
+	out := cloneDocument(doc)
+	left, right := annotationByID(out.Annotations, leftID), annotationByID(out.Annotations, rightID)
+	if left < 0 || right < 0 { return timeline.Document{}, errors.New("annotation to link was not found") }
+	if out.Annotations[left].End != out.Annotations[right].Start { return timeline.Document{}, errors.New("linked cue endpoints must already share the same time") }
+	if out.Annotations[left].EndLinkID != "" || out.Annotations[right].StartLinkID != "" { return timeline.Document{}, errors.New("cue endpoint is already linked") }
+	out.Annotations[left].EndLinkID = rightID
+	out.Annotations[right].StartLinkID = leftID
+	return out, out.Validate()
+}
+
+// UnlinkAnnotationEndpoints removes a reciprocal endpoint link without moving either cue.
+func UnlinkAnnotationEndpoints(doc timeline.Document, leftID, rightID string) (timeline.Document, error) {
+	out := cloneDocument(doc)
+	left, right := annotationByID(out.Annotations, leftID), annotationByID(out.Annotations, rightID)
+	if left < 0 || right < 0 { return timeline.Document{}, errors.New("annotation to unlink was not found") }
+	if out.Annotations[left].EndLinkID != rightID || out.Annotations[right].StartLinkID != leftID { return timeline.Document{}, errors.New("cue endpoints are not linked to each other") }
+	out.Annotations[left].EndLinkID = ""
+	out.Annotations[right].StartLinkID = ""
+	return out, out.Validate()
+}
+
+func annotationByID(annotations []timeline.Annotation, id string) int {
+	for i := range annotations { if annotations[i].ID == id { return i } }
+	return -1
 }
