@@ -10,6 +10,8 @@ const (
 	CommandAddAnnotation Command = "add-annotation"
 	CommandPreviousAnnotation Command = "previous-annotation"
 	CommandNextAnnotation Command = "next-annotation"
+	CommandLinkAnnotation Command = "link-annotation"
+	CommandUnlinkAnnotation Command = "unlink-annotation"
 	CommandSelectAll Command = "select-all"
 	CommandClearSelection Command = "clear-selection"
 	CommandNudgeLeft Command = "nudge-left"
@@ -51,6 +53,8 @@ func DefaultKeymap() map[Shortcut]Command {
 		{ui.Cmd | ui.Shift, ui.KeyA}: CommandAddAnnotation,
 		{ui.Cmd | ui.Alt, ui.KeyLeft}: CommandPreviousAnnotation,
 		{ui.Cmd | ui.Alt, ui.KeyRight}: CommandNextAnnotation,
+		{ui.Cmd | ui.Alt, ui.KeyK}: CommandLinkAnnotation,
+		{ui.Cmd | ui.Alt | ui.Shift, ui.KeyK}: CommandUnlinkAnnotation,
 		{ui.Cmd, ui.KeyA}: CommandSelectAll,
 		{0, ui.KeyEscape}: CommandClearSelection,
 		{0, ui.KeyLeft}: CommandNudgeLeft,
