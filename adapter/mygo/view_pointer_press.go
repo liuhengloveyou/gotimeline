@@ -12,7 +12,7 @@ import (
 func (v *viewRuntime) onPointerPress(ev ui.PointerEvent) {
 if ev.Button != 0 { return }
 			v.automationPointSelection = nil
-			v.selectedMarkerID = ""
+			v.state.MarkerSelection.Set("")
 			v.state.AnnotationSelection.Set("")
 			doc := v.state.Document.Peek()
 			if ev.X >= headerWidth && ev.Y <= rulerHeight {
