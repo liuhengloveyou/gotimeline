@@ -17,6 +17,9 @@ func GroupClips(doc timeline.Document, refs []ClipRef, groupID string) (timeline
 	for _, target := range indexes {
 		if id := out.Tracks[target.track].Clips[target.clip].GroupID; id != "" { oldGroups[id] = struct{}{} }
 	}
+	if err := validateCompleteRelationSelection(out, refs, func(c timeline.Clip) string { return c.GroupID }, oldGroups); err != nil {
+		return timeline.Document{}, fmt.Errorf("cannot regroup a partial existing group: %w", err)
+	}
 	for _, track := range out.Tracks {
 		for _, clip := range track.Clips {
 			if clip.GroupID == groupID {
@@ -59,6 +62,9 @@ func LinkClips(doc timeline.Document, refs []ClipRef, linkID string) (timeline.D
 	oldLinks := make(map[string]struct{})
 	for _, target := range indexes {
 		if id := out.Tracks[target.track].Clips[target.clip].LinkID; id != "" { oldLinks[id] = struct{}{} }
+	}
+	if err := validateCompleteRelationSelection(out, refs, func(c timeline.Clip) string { return c.LinkID }, oldLinks); err != nil {
+		return timeline.Document{}, fmt.Errorf("cannot relink a partial existing link set: %w", err)
 	}
 	for _, track := range out.Tracks {
 		for _, clip := range track.Clips {
@@ -165,4 +171,23 @@ func relationTargets(doc timeline.Document, refs []ClipRef, minimum int) (timeli
 		if !found { return timeline.Document{}, nil, fmt.Errorf("clip %q not found in track %q", ref.ClipID, ref.TrackID) }
 	}
 	return out, targets, nil
+}
+
+// validateCompleteRelationSelection prevents replacing only part of an existing
+// relation. Otherwise the unselected members would silently become detached.
+func validateCompleteRelationSelection(doc timeline.Document, refs []ClipRef, relationID func(timeline.Clip) string, touched map[string]struct{}) error {
+	selected := make(map[ClipRef]struct{}, len(refs))
+	for _, ref := range refs { selected[ref] = struct{}{} }
+	for _, track := range doc.Tracks {
+		for _, clip := range track.Clips {
+			id := relationID(clip)
+			if id == "" { continue }
+			if _, affected := touched[id]; !affected { continue }
+			ref := ClipRef{TrackID: track.ID, ClipID: clip.ID}
+			if _, included := selected[ref]; !included {
+				return fmt.Errorf("clip %q in relation %q was not selected", clip.ID, id)
+			}
+		}
+	}
+	return nil
 }
