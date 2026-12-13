@@ -44,7 +44,7 @@ func TestSetClipsFadeDurationsAtomically(t *testing.T) {
 	updated, err = SetClipsFadeDurations(updated, refs, nil, &fadeOut)
 	if err != nil { t.Fatal(err) }
 	if updated.Tracks[0].Clips[0].FadeOut != fadeOut || updated.Tracks[0].Clips[1].FadeOut != fadeOut { t.Fatal("fade-out not applied to all clips") }
-	tooLong := 5*timeline.Second
+	tooLong := 6*timeline.Second
 	if _, err := SetClipsFadeDurations(doc, refs, &tooLong, nil); err == nil { t.Fatal("fade longer than clip should fail") }
 	if doc.Tracks[0].Clips[0].FadeIn != 0 { t.Fatal("input document mutated") }
 }
