@@ -25,6 +25,7 @@ type viewRuntime struct {
 	fadeDrag *fadeDragState
 	gainDrag *clipGainDragState
 	automationDrag *automationPointDragState
+	automationHandleDrag *automationHandleDragState
 	automationPointSelection *automationPointRef
 	volumeDrag *trackVolumeDragState
 	dragging bool
