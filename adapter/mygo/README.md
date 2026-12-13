@@ -46,10 +46,14 @@ Editor state and history lifecycle live in `state.go`; host configuration is def
 ## Not yet implemented
 
 - Dedicated cue/annotation track behavior
-- Complete audio-editor demonstration with a host playback clock and loop-boundary enforcement
+- The runnable audio-editor example includes a synthetic host playback clock with Play/Pause, scrub-to-seek, Stop, automatic stop-at-end, and loop-boundary enforcement. It intentionally does not output audio; media decoding and actual playback remain host responsibilities.
 - Touch pinch zoom and full DPI/touch interaction review
 - Track color editing and full multi-selection property editing
 - Linked annotation endpoints and dedicated cue/annotation track behavior
+
+## Example
+
+Run `go run ./examples/audio-editor` from this module to launch the native editor. The demo clock drives the playhead at 60 Hz, supports seeking by scrubbing, stops at the 30-second document end, and wraps at the active loop region. It is a transport/clock integration example, not an audio playback engine.
 
 ## Use
 
