@@ -26,6 +26,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Single, additive, toggle, range, select-all, region, and pruned clip selection model
 - [x] Move and left/right trim operations with source-range constraints
 - [x] Atomic multi-clip move preserving relative offsets and track assignments
+- [x] Persistent clip groups and linked-edit sets with transitive relation expansion across tracks
 - [x] Atomic multi-clip delete with locked-track and stale-reference validation
 - [x] Split clip and selected clip groups at playhead with contiguous source/timeline ranges, fresh IDs, and gain-envelope continuity
 - [x] Snap candidates for playhead, markers and clip edges with configurable pixel tolerance
