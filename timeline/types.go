@@ -246,6 +246,7 @@ func (d Document) Validate() error {
 		if t.ID == "" { return errors.New("track ID is required") }
 		if _, exists := trackIDs[t.ID]; exists { return fmt.Errorf("duplicate track ID %q", t.ID) }
 		trackIDs[t.ID] = struct{}{}
+		if t.Color != "" && !validHexColor(t.Color) { return fmt.Errorf("track %q has invalid color", t.ID) }
 		if t.Kind < TrackAudio || t.Kind > TrackMarker { return fmt.Errorf("track %q has invalid kind", t.ID) }
 		if !finite(t.Volume) || t.Volume < 0 { return fmt.Errorf("track %q has invalid volume", t.ID) }
 		if !finite(t.Pan) || t.Pan < -1 || t.Pan > 1 { return fmt.Errorf("track %q has invalid pan", t.ID) }
