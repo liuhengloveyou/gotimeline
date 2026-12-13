@@ -87,9 +87,9 @@ func MultiClipInspector(state *State, options MultiClipInspectorOptions) ui.Elem
 				status.Set("Gain must be a finite non-negative number.")
 				return
 			}
-			var err error
-			updated, err = editing.SetClipsGain(updated, refs, value)
-			if err != nil { status.Set(err.Error()); return }
+			batchUpdated, batchErr := editing.SetClipsGain(updated, refs, value)
+			if batchErr != nil { status.Set(batchErr.Error()); return }
+			updated = batchUpdated
 			changed = true
 		}
 		var fadeInValue, fadeOutValue *timeline.Time
@@ -104,9 +104,9 @@ func MultiClipInspector(state *State, options MultiClipInspectorOptions) ui.Elem
 			fadeOutValue = &parsed
 		}
 		if fadeInValue != nil || fadeOutValue != nil {
-			var err error
-			updated, err = editing.SetClipsFadeDurations(updated, refs, fadeInValue, fadeOutValue)
-			if err != nil { status.Set(err.Error()); return }
+			batchUpdated, batchErr := editing.SetClipsFadeDurations(updated, refs, fadeInValue, fadeOutValue)
+			if batchErr != nil { status.Set(batchErr.Error()); return }
+			updated = batchUpdated
 			changed = true
 		}
 		if !changed { status.Set("Enter at least one common property value to apply."); return }
