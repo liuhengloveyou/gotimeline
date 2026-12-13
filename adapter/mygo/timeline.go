@@ -73,6 +73,7 @@ func (v *viewRuntime) build() ui.Element {
 		v.state.Playhead.Get()
 		v.state.Selection.Get()
 		v.state.AnnotationSelection.Get()
+		v.state.MarkerSelection.Get()
 		v.state.LoopRegion.Get()
 		v.state.LoopEnabled.Get()
 		if v.waveforms != nil { v.waveforms.Get() }
