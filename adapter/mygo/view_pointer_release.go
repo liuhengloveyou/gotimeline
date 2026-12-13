@@ -84,6 +84,28 @@ if v.loopRegionDrag != nil {
 				v.el.Repaint()
 				return
 			}
+			if v.annotationDrag != nil {
+				drag := v.annotationDrag
+				v.annotationDrag = nil
+				v.dragging = false
+				if drag.PreviewStart != drag.OriginalStart || drag.PreviewEnd != drag.OriginalEnd {
+					var updated timeline.Document
+					var err error
+					switch drag.Mode {
+					case annotationMove:
+						updated, err = editing.MoveAnnotation(v.state.Document.Peek(), drag.ID, drag.PreviewStart)
+					case annotationResizeStart:
+						updated, err = editing.ResizeAnnotation(v.state.Document.Peek(), drag.ID, editing.AnnotationStart, drag.PreviewStart)
+					case annotationResizeEnd:
+						updated, err = editing.ResizeAnnotation(v.state.Document.Peek(), drag.ID, editing.AnnotationEnd, drag.PreviewEnd)
+					}
+					if err == nil && v.state.CommitDocument(updated) == nil && v.options.OnDocumentChange != nil {
+						v.options.OnDocumentChange(updated)
+					}
+				}
+				v.el.Repaint()
+				return
+			}
 			if v.markerDrag!=nil {
 				drag:=v.markerDrag
 				v.markerDrag=nil
