@@ -617,9 +617,9 @@ func View(state *State, options Options) ui.Element {
 						if track.ID != hit.Ref.TrackID { continue }
 						for _, clip := range track.Clips {
 							if clip.ID != hit.Ref.ClipID { continue }
-							points := append([]timeline.AutomationPoint(nil), clip.GainEnvelope...)
-							if points[hit.Ref.Index].Curve == timeline.AutomationLinear { points[hit.Ref.Index].Curve = timeline.AutomationHold } else { points[hit.Ref.Index].Curve = timeline.AutomationLinear }
-							if updated, err := editing.SetClipGainEnvelope(doc, track.ID, clip.ID, points); err == nil && state.CommitDocument(updated) == nil {
+							curve := timeline.AutomationLinear
+							if clip.GainEnvelope[hit.Ref.Index].Curve == timeline.AutomationLinear { curve = timeline.AutomationHold }
+							if updated, err := editing.SetClipGainPointCurve(doc, track.ID, clip.ID, hit.Ref.Index, curve); err == nil && state.CommitDocument(updated) == nil {
 								if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
 							}
 						}
