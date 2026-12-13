@@ -33,7 +33,7 @@ func TestFormatTime(t *testing.T) {
 		{input: 0, want: "00:00"},
 		{input: 59 * timeline.Second, want: "00:59"},
 		{input: 60 * timeline.Second, want: "01:00"},
-		{input: 61*time.Second + 900*timeline.Millisecond, want: "01:01"},
+		{input: 61*timeline.Second + 900*timeline.Millisecond, want: "01:01"},
 		{input: -timeline.Second, want: "00:00"},
 	}
 	for _, tt := range tests {
