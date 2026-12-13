@@ -143,7 +143,11 @@ if ev.Button != 0 { return }
 			}
 			if hit, ok := hitAutomationHandle(doc,v.state.Selection.Peek(),v.state.Viewport.Peek(),pointerX,ev.Y,v.state.TrackScroll.Peek(),rulerHeight,clipTop,clipHeight); ok {
 				v.automationHandleDrag=hit
-				v.dragging,v.gesture,v.automationDrag,v.fadeDrag,v.gainDrag=nil,nil,nil,nil,nil
+				v.dragging=false
+				v.gesture=nil
+				v.automationDrag=nil
+				v.fadeDrag=nil
+				v.gainDrag=nil
 				v.el.Repaint()
 				return
 			}
