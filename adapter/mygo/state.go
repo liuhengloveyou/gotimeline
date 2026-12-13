@@ -20,6 +20,7 @@ type State struct {
 	Selection *ui.Store[editing.Selection]
 	AnnotationSelection *ui.Signal[string]
 	MarkerSelection *ui.Signal[string]
+	TrackSelection *ui.Signal[string]
 	LoopRegion *ui.Signal[timeline.TimeRange]
 	LoopEnabled *ui.Signal[bool]
 	PlaybackFollow *ui.Signal[bool]
@@ -57,6 +58,7 @@ func NewState(doc timeline.Document, viewport engine.Viewport) *State {
 		Selection: ui.NewStore(editing.Selection{}),
 		AnnotationSelection: ui.NewSignal(""),
 		MarkerSelection: ui.NewSignal(""),
+		TrackSelection: ui.NewSignal(""),
 		LoopRegion: ui.NewSignal(timeline.TimeRange{}),
 		LoopEnabled: ui.NewSignal(false),
 		PlaybackFollow: ui.NewSignal(false),
@@ -136,6 +138,7 @@ func (s *State) ReplaceDocument(doc timeline.Document) error {
 	s.prunePointSelections(doc)
 	if s.AnnotationSelection != nil { s.AnnotationSelection.Set("") }
 	if s.MarkerSelection != nil { s.MarkerSelection.Set("") }
+	if s.TrackSelection != nil { s.TrackSelection.Set("") }
 	if s.TrackScroll != nil {
 		s.TrackScroll.Set(0)
 	}
