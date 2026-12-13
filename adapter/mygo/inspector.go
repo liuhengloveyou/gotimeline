@@ -24,6 +24,9 @@ func ClipInspector(state *State, options InspectorOptions) ui.Element {
 		panic("gotimeline: ClipInspector requires a non-nil State")
 	}
 	start := ui.NewSignal("")
+	end := ui.NewSignal("")
+	duration := ui.NewSignal("")
+	baselineStart, baselineEnd, baselineDuration := "", "", ""
 	sourceIn := ui.NewSignal("")
 	sourceOut := ui.NewSignal("")
 	rate := ui.NewSignal("")
@@ -55,7 +58,13 @@ func ClipInspector(state *State, options InspectorOptions) ui.Element {
 		}
 		end, err := clip.End()
 		if err != nil { status.Set(err.Error()); return }
-		start.Set(timeline.FormatTimecode(clip.Start))
+		baselineStart = timeline.FormatTimecode(clip.Start)
+		baselineEnd = timeline.FormatTimecode(end)
+		clipDuration := end - clip.Start
+		baselineDuration = timeline.FormatTimecode(clipDuration)
+		start.Set(baselineStart)
+		end.Set(baselineEnd)
+		duration.Set(baselineDuration)
 		sourceIn.Set(timeline.FormatTimecode(clip.SourceIn))
 		sourceOut.Set(timeline.FormatTimecode(clip.SourceOut))
 		rate.Set(fmt.Sprintf("%d/%d", clip.Rate.Numerator, clip.Rate.Denominator))
@@ -69,6 +78,10 @@ func ClipInspector(state *State, options InspectorOptions) ui.Element {
 		if !ok { status.Set("Select exactly one clip before applying properties."); return }
 		startTime, err := timeline.ParseTimecode(start.Peek())
 		if err != nil { status.Set("Start: "+err.Error()); return }
+		endTime, err := timeline.ParseTimecode(end.Peek())
+		if err != nil { status.Set("End: "+err.Error()); return }
+		durationTime, err := timeline.ParseTimecode(duration.Peek())
+		if err != nil { status.Set("Duration: "+err.Error()); return }
 		inTime, err := timeline.ParseTimecode(sourceIn.Peek())
 		if err != nil { status.Set("Source In: "+err.Error()); return }
 		outTime, err := timeline.ParseTimecode(sourceOut.Peek())
@@ -79,6 +92,19 @@ func ClipInspector(state *State, options InspectorOptions) ui.Element {
 		if err != nil { status.Set("Invalid playback-rate numerator."); return }
 		denominator, err := strconv.ParseUint(parts[1], 10, 32)
 		if err != nil { status.Set("Invalid playback-rate denominator."); return }
+		playbackRate := timeline.Rate{Numerator:uint32(numerator), Denominator:uint32(denominator)}
+		if duration.Peek() != baselineDuration {
+			sourceDuration, conversionErr := playbackRate.SourceDurationForTimeline(durationTime)
+			if conversionErr != nil { status.Set(conversionErr.Error()); return }
+			if inTime > timeline.Time(1<<63-1)-sourceDuration { status.Set("Source range overflows timeline time."); return }
+			outTime = inTime + sourceDuration
+		} else if end.Peek() != baselineEnd && start.Peek() == baselineStart {
+			currentSourceDuration := outTime - inTime
+			currentDuration, conversionErr := playbackRate.TimelineDuration(currentSourceDuration)
+			if conversionErr != nil { status.Set(conversionErr.Error()); return }
+			if endTime < currentDuration { status.Set("End must be after the clip duration."); return }
+			startTime = endTime - currentDuration
+		}
 		gainValue, err := strconv.ParseFloat(strings.TrimSpace(gain.Peek()), 64)
 		if err != nil { status.Set("Gain must be a finite non-negative number."); return }
 		fadeInValue, err := timeline.ParseTimecode(fadeIn.Peek())
@@ -88,7 +114,7 @@ func ClipInspector(state *State, options InspectorOptions) ui.Element {
 
 		updated, err := editing.SetClipTiming(doc, track.ID, clip.ID, editing.ClipTiming{
 			Start: startTime, SourceIn: inTime, SourceOut: outTime,
-			Rate: timeline.Rate{Numerator:uint32(numerator), Denominator:uint32(denominator)},
+			Rate: playbackRate,
 		})
 		if err != nil { status.Set(err.Error()); return }
 		updated, err = editing.SetClipGain(updated, track.ID, clip.ID, gainValue)
