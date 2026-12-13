@@ -2,6 +2,7 @@ package mygo
 
 import (
 	"testing"
+	"slices"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/liuhengloveyou/gotimeline/editing"
@@ -113,4 +114,34 @@ func TestStateAbortTransactionRestoresDocumentAndHitIndex(t *testing.T) {
 	if got := state.Document.Peek().Tracks[0].Clips[0].Start; got != timeline.Second { t.Fatalf("aborted document start = %v", got) }
 	if state.cachedHitIndex(state.Document.Peek()) == originalIndex { t.Fatal("abort did not invalidate hit index") }
 	if _, ok := state.Undo(); ok { t.Fatal("aborted transaction must not create history") }
+}
+
+func TestViewOpensTargetedTrackAndClipContextMenus(t *testing.T) {
+	doc := timeline.Document{
+		ID: "targeted-context-menu",
+		Media: []timeline.Media{{ID: "voice", Duration: 20 * timeline.Second}},
+		Tracks: []timeline.Track{{ID: "voice-track", Name: "Voice", Kind: timeline.TrackAudio, Volume: 1, Clips: []timeline.Clip{
+			{ID: "voice-clip", MediaID: "voice", Start: timeline.Second, SourceIn: 0, SourceOut: 4 * timeline.Second, Rate: timeline.NormalRate(), Gain: 1},
+		}}},
+	}
+	state := NewState(doc, engine.Viewport{PixelsPerSecond: 80})
+	tester := ui.NewTester(func() { View(state, Options{}) }, 800, 260)
+
+	// The row's header area opens the menu for that track, not the current
+	// clip selection menu attached to the whole timeline surface.
+	tester.RightClickAt(ui.Point{X: 24, Y: 60})
+	if menu := tester.Menu(); !slices.Contains(menu, "Mute Track") || !slices.Contains(menu, "Select Clips on Track") {
+		t.Fatalf("track context menu = %v", menu)
+	}
+	tester.CloseMenu()
+
+	// Right-clicking an unselected clip selects it before building the menu,
+	// so clip commands apply to the clip under the pointer.
+	tester.RightClickAt(ui.Point{X: 288, Y: 74})
+	if got := state.Selection.Peek().Clips; len(got) != 1 || got[0] != (editing.ClipRef{TrackID: "voice-track", ClipID: "voice-clip"}) {
+		t.Fatalf("right-click selection = %+v", got)
+	}
+	if menu := tester.Menu(); !slices.Contains(menu, "Split at Playhead") || !slices.Contains(menu, "Ripple Delete Across Tracks") {
+		t.Fatalf("clip context menu = %v", menu)
+	}
 }
