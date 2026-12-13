@@ -83,7 +83,9 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Core cubic Bezier gain automation model, evaluation, handle validation, and De Casteljau split/ripple-insert continuity
 - [x] MyGo Bezier curve rendering, incoming/outgoing handle hit testing, constrained drag preview, single history commit, and pointer-cancel rollback
 - [x] Basic timeline marker model, validation, add/move/delete core commands, ruler/track rendering, snapping, add-at-playhead shortcut, and drag preview/commit/cancel
-- [ ] Cue/annotation editing, range-bound markers, marker labels/colors editing, and dedicated cue/annotation track behavior
+- [x] Core annotation/cue range model with validation, add/move/resize/metadata-update/atomic-delete commands and tests; cross-track ripple insert/delete remap cue ranges and markers
+- [ ] Native annotation/cue lane rendering, range drag/resize preview-commit-cancel, selection, keyboard navigation, and cue property editing
+- [ ] Point-marker label/color editing and dedicated cue/annotation track behavior
 - [x] Standalone native clip inspector with exact start/end/duration/source-in/source-out timecodes, rational playback rate, gain, fade-in/out, and one-step history commit
 
 ## Phase 5 — Quality and integration
