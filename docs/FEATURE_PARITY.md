@@ -46,7 +46,7 @@ The host application owns media import and decoding, playback scheduling and clo
 | History | Transaction grouping, undo/redo, redo invalidation, bounded memory | A gesture is one history entry; no-op does not add history; abort leaves document unchanged |
 | Rendering | Visible-range culling, cached geometry, stable layer ordering | Clip interval index serves visible-range rendering and hit tests; 10k-clip query/build benchmarks exist; full renderer profiling remains required |
 | Input | Mouse, pen/touch, touchpad pan/zoom, high-DPI coordinates | Pointer capture/cancel, gesture arbitration, and DPI behavior are tested |
-| Integration | Host playback clock, document change events, serialization boundary | Example demonstrates host-controlled playback synchronization without embedding an audio engine |
+| Integration | Host playback clock, document change events, serialization boundary | Host can push a shared playback position without creating history entries; optional viewport follow keeps look-ahead; runnable example demonstrates synchronization without embedding an audio engine |
 | Quality | Unit/property tests, adapter tests, examples, docs, CI | Every public operation has semantic tests; every UI gesture has interaction tests and a runnable demo |
 
 ## Explicitly out of scope for the timeline component
