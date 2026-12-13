@@ -266,7 +266,7 @@ func (v *viewRuntime) draw(p *ui.Painter, r ui.Rect) {
 			px:=r.X+headerWidth+float32(x)
 			lineWidth:=float32(1)
 			handleSize:=float32(6)
-			if v.selectedMarkerID==marker.ID { lineWidth=2; handleSize=8 }
+			if v.state.MarkerSelection.Peek()==marker.ID { lineWidth=2; handleSize=8 }
 			p.Line(px,r.Y+rulerHeight,px,r.Y+r.H,lineWidth,s.Palette.Warning.Alpha(0.75))
 			p.Fill(ui.Rect{X:px-handleSize/2,Y:r.Y+2,W:handleSize,H:handleSize},s.Palette.Warning,2)
 			labelText:=marker.Name
