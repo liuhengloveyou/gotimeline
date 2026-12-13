@@ -33,7 +33,7 @@ func TestRippleInsertAcrossTracksGeneratesFreshSplitIDs(t *testing.T) {
 	if updated.Tracks[0].Clips[1].Start != 5*timeline.Second || updated.Tracks[1].Clips[1].Start != 5*timeline.Second {
 		t.Fatalf("right segments not moved behind insertion: %+v / %+v", updated.Tracks[0].Clips, updated.Tracks[1].Clips)
 	}
-	if doc.Tracks[0].Clips[0].End() != 6*timeline.Second { t.Fatal("input document was mutated") }
+	if end, err := doc.Tracks[0].Clips[0].End(); err != nil || end != 6*timeline.Second { t.Fatal("input document was mutated") }
 }
 
 func TestRippleInsertAcrossTracksRejectsInvalidDocument(t *testing.T) {
@@ -51,7 +51,7 @@ func TestRippleInsertAdapterHelperCompilesWithStateAPI(t *testing.T) {
 		}}},
 	}
 	state:=NewState(doc,engine.Viewport{PixelsPerSecond:80})
-	if _,err:=rippleInsertAcrossTracks(state.Document.Peek(),timeline.Second, timeline.Second);err==nil {
-		t.Fatal("insert at clip start should shift the clip, not split; operation remains valid")
-	}
+	updated,err:=rippleInsertAcrossTracks(state.Document.Peek(),timeline.Second, timeline.Second)
+	if err!=nil { t.Fatal(err) }
+	if got:=updated.Tracks[0].Clips[0].Start; got!=2*timeline.Second { t.Fatalf("clip start after insert = %v, want 2s",got) }
 }
