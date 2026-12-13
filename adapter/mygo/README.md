@@ -64,7 +64,7 @@ See the root [roadmap](../../ROADMAP.md) and [feature acceptance specification](
 The public `View` entry point creates a private `viewRuntime`. Runtime state is kept together in `view_runtime.go`; `timeline.go` only assembles the view and wires its lifecycle. The implementation is split by responsibility:
 
 - `view_render.go`: custom painting, visible-track/clip rendering, waveform and automation overlays.
-- `view_pointer.go`: pointer gesture state machine, drag previews and commit/cancel handling.
+- `view_pointer.go`: pointer event dispatch only; press, move, release and cancel phases live in `view_pointer_press.go`, `view_pointer_move.go`, `view_pointer_release.go`, and `view_pointer_cancel.go`.
 - `view_scroll.go`: horizontal pan, vertical track scrolling and pointer-anchored zoom.
 - `view_actions.go`: editing commands and their document/history callbacks.
 - `view_context_menu.go`: target-aware track-row and clip context menus.
