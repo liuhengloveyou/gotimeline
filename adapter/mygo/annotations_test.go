@@ -20,7 +20,7 @@ func TestHitTimelineAnnotationOnAssignedTrack(t *testing.T) {
 	if !ok || hit.ID != "cue-1" || hit.Mode != annotationMove { t.Fatalf("annotation body hit = %+v, %v", hit, ok) }
 	hit, ok = hitTimelineAnnotation(doc, 102, 110, 0, vp)
 	if !ok || hit.Mode != annotationResizeStart { t.Fatalf("start edge hit = %+v, %v", hit, ok) }
-	if _, ok := hitTimelineAnnotation(doc, 200, 110, 0, vp); ok { t.Fatal("annotation should not hit outside its assigned row") }
+	if _, ok := hitTimelineAnnotation(doc, 200, 40, 0, vp); ok { t.Fatal("annotation should not hit outside its assigned row") }
 }
 
 func TestAnnotationDragPreviewMoveAndResize(t *testing.T) {
