@@ -42,7 +42,9 @@ func ParseTimecode(input string) (Time, error) {
 	}
 	totalSeconds := big.NewInt(hours)
 	totalSeconds.Mul(totalSeconds, big.NewInt(3600))
-	totalSeconds.Add(totalSeconds, big.NewInt(minutes*60+seconds))
+	minuteSeconds := new(big.Int).Mul(big.NewInt(minutes), big.NewInt(60))
+	minuteSeconds.Add(minuteSeconds, big.NewInt(seconds))
+	totalSeconds.Add(totalSeconds, minuteSeconds)
 	totalNanos := new(big.Int).Mul(totalSeconds, big.NewInt(int64(Second)))
 	totalNanos.Add(totalNanos, big.NewInt(nanos))
 	if !totalNanos.IsInt64() || totalNanos.Sign() < 0 {
