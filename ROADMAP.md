@@ -35,7 +35,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Multi-track clipboard copy/cut/paste with destination track mapping and native Cmd+C/X/V shortcuts
 - [x] Atomic per-track ripple delete for selected clips; rejects ambiguous overlaps with unselected clips
 - [x] Atomic cross-track ripple delete with merged global intervals, collision rejection, and one history commit
-- [x] Per-track and linked cross-track ripple insert with overflow, lock, and crossing-clip rejection
+- [x] Per-track ripple insert with atomic validation, overflow and lock handling
+- [x] Cross-track ripple insert with explicit-ID clip splitting, rational source mapping, fade/automation continuity, and atomic validation
 - [x] Grouped history transactions with preview updates, single-step commit, abort rollback, and no-op suppression
 - [x] Validated clip fade-duration and linear-gain editing commands
 
