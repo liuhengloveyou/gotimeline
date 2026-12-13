@@ -20,6 +20,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Pointer-anchored zoom, horizontal pan, visible-range query, and fit-range helper
 - [x] Timeline clip hit testing
 - [x] Immutable interval-tree hit index with cached adapter integration and 10k-clip query/build benchmarks\n- [x] Visible-range clip culling and vertical track culling in the native renderer\n- [ ] Large-document rendering and interaction profiling on named hardware
+- [ ] Track color editing and full multi-selection property inspector
 
 ## Phase 2 — Editing engine
 
@@ -59,8 +60,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Target-aware clip context menus: right-click selects an unselected clip and exposes split, duplicate, copy, cut, mute, delete, ripple delete, and paste actions
 - [x] Direct track-row context menus: select all clips on the track, mute, solo, lock, and hide
 - [x] Transparent row/clip hit targets track vertical scroll, variable row heights, viewport zoom, and clip positions
-- [ ] Configurable keyboard command map and text-input focus arbitration
-- [ ] Complete runnable audio-editor example
+- [x] Configurable keyboard command map and text-input focus arbitration
+- [ ] Complete runnable audio-editor example with host playback clock, play/pause transport, and loop-boundary enforcement
 
 ## Phase 4 — Waveform and track editing
 
@@ -77,13 +78,16 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Selected-clip fade-in/fade-out handles with constrained drag preview, single history commit, and cancel rollback
 - [x] Selected-clip gain handle with dB-scaled vertical drag, preview, and single history commit
 - [x] Clip-relative gain envelopes with linear/hold interpolation, point insertion, drag, deletion, and history
-- [x] Timeline marker model, validation, add/move/delete core commands, ruler/track rendering, snapping, add-at-playhead shortcut, and drag preview/commit/cancel
+- [ ] Advanced automation interpolation (Bezier/control handles), including split/trim/move continuity and UI handle editing
+- [x] Basic timeline marker model, validation, add/move/delete core commands, ruler/track rendering, snapping, add-at-playhead shortcut, and drag preview/commit/cancel
+- [ ] Cue/annotation editing, range-bound markers, marker labels/colors editing, and dedicated cue/annotation track behavior
 - [x] Standalone native clip inspector with exact start/end/duration/source-in/source-out timecodes, rational playback rate, gain, fade-in/out, and one-step history commit
 
 ## Phase 5 — Quality and integration
 
 - [ ] Property-based and regression tests for editing invariants
 - [ ] DPI, touchpad, keyboard-only, and multi-platform interaction review
+- [ ] Touch pinch zoom and pointer gesture arbitration on touch-capable platforms
 - [ ] Benchmarks for large track/clip counts and visible-range rendering
 - [x] Host-driven playback-position API that stays outside document history, with optional viewport follow mode
 - [ ] Runnable host playback-clock example with actual loop-boundary enforcement by the host
@@ -91,8 +95,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 
 ## Later extensibility
 
-- Video, subtitle, marker, annotation, and automation track types
-- Custom temporal layers and shapes
+- Full video/subtitle/annotation/automation track behavior and host integration
+- Custom temporal layers and shapes / extensible layer API
 - Advanced waveform/spectrogram visualizations
 
 ## Acceptance principles
