@@ -93,7 +93,6 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Reciprocal cue endpoint links with validation, resize/move propagation, unlink, and deletion cleanup; native link/unlink shortcuts
 - [ ] Dedicated cue/annotation track behavior
 - [x] Point-marker label/color core command and native standalone property inspector
-- [ ] Dedicated cue/annotation track behavior
 - [x] Standalone native clip inspector with exact start/end/duration/source-in/source-out timecodes, rational playback rate, gain, fade-in/out, and one-step history commit
 
 ## Phase 5 — Quality and integration
