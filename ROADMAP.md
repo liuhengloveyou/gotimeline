@@ -81,7 +81,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Selected-clip gain handle with dB-scaled vertical drag, preview, and single history commit
 - [x] Clip-relative gain envelopes with linear/hold interpolation, point insertion, drag, deletion, and history
 - [x] Core cubic Bezier gain automation model, evaluation, handle validation, and De Casteljau split/ripple-insert continuity
-- [ ] MyGo Bezier control-handle rendering, hit testing, drag preview/commit/cancel, and history integration
+- [x] MyGo Bezier curve rendering, incoming/outgoing handle hit testing, constrained drag preview, single history commit, and pointer-cancel rollback
 - [x] Basic timeline marker model, validation, add/move/delete core commands, ruler/track rendering, snapping, add-at-playhead shortcut, and drag preview/commit/cancel
 - [ ] Cue/annotation editing, range-bound markers, marker labels/colors editing, and dedicated cue/annotation track behavior
 - [x] Standalone native clip inspector with exact start/end/duration/source-in/source-out timecodes, rational playback rate, gain, fade-in/out, and one-step history commit
