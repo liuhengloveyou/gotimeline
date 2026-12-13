@@ -7,6 +7,7 @@ type Command string
 
 const (
 	CommandAddMarker Command = "add-marker"
+	CommandAddAnnotation Command = "add-annotation"
 	CommandSelectAll Command = "select-all"
 	CommandClearSelection Command = "clear-selection"
 	CommandNudgeLeft Command = "nudge-left"
@@ -45,6 +46,7 @@ type Shortcut struct {
 func DefaultKeymap() map[Shortcut]Command {
 	return map[Shortcut]Command{
 		{ui.Cmd | ui.Shift, ui.KeyM}: CommandAddMarker,
+		{ui.Cmd | ui.Shift, ui.KeyA}: CommandAddAnnotation,
 		{ui.Cmd, ui.KeyA}: CommandSelectAll,
 		{0, ui.KeyEscape}: CommandClearSelection,
 		{0, ui.KeyLeft}: CommandNudgeLeft,
