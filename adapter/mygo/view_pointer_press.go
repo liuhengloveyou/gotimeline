@@ -64,6 +64,12 @@ if ev.Button != 0 { return }
 				trackIndex := trackIndexAtY(doc,ev.Y,scrollY,rulerHeight,nil)
 				if trackIndex < 0 || trackIndex >= len(doc.Tracks) { return }
 				rowY := trackTopFor(doc,trackIndex,scrollY,rulerHeight,nil)
+				trackID := doc.Tracks[trackIndex].ID
+				if ev.X >= 8 && ev.X <= 65 && ev.Y >= rowY+3 && ev.Y <= rowY+24 {
+					v.state.TrackSelection.Set(trackID)
+					v.el.Repaint()
+					return
+				}
 				if ev.X>65 && ev.X<headerWidth-84 {
 					v.trackReorder=&trackReorderDragState{TrackID:doc.Tracks[trackIndex].ID,SourceIndex:trackIndex,TargetIndex:trackIndex}
 					v.dragging=true
@@ -85,7 +91,6 @@ if ev.Button != 0 { return }
 					v.el.Repaint()
 					return
 				}
-				trackID := doc.Tracks[trackIndex].ID
 				if ev.X >= headerWidth-84 && ev.X < headerWidth-64 {
 					updated, err := editing.SetTrackHidden(doc, trackID, !doc.Tracks[trackIndex].Hidden)
 					if err == nil && v.state.CommitDocument(updated) == nil {
@@ -260,6 +265,7 @@ if ev.Button != 0 { return }
 				}
 				if g.Mode == interaction.ModeIdle { return }
 			} else {
+				v.state.TrackSelection.Set(g.TrackID)
 				ref := editing.ClipRef{TrackID: g.TrackID, ClipID: g.ClipID}
 				current := v.state.Selection.Peek()
 				var selected editing.Selection
