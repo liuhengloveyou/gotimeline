@@ -22,6 +22,11 @@ func main() {
 			{ID: "voice-a", Duration: 30 * timeline.Second, SampleRate: 48000, Channels: 2},
 			{ID: "voice-b", Duration: 30 * timeline.Second, SampleRate: 48000, Channels: 2},
 		},
+		Markers: []timeline.Marker{{ID: "intro", Position: 6 * timeline.Second, Name: "Intro", Color: "#E6A23C"}},
+		Annotations: []timeline.Annotation{
+			{ID: "cue-a", TrackID: "track-a", Start: timeline.Second, End: 3 * timeline.Second, Text: "Hello, welcome back.", Speaker: "Speaker A", Color: "#4F8EF7", EndLinkID: "cue-b"},
+			{ID: "cue-b", TrackID: "track-a", Start: 3 * timeline.Second, End: 5 * timeline.Second, Text: "Let us begin.", Speaker: "Speaker A", Color: "#4F8EF7", StartLinkID: "cue-a"},
+		},
 		Tracks: []timeline.Track{
 			{ID: "track-a", Name: "Speaker A", Kind: timeline.TrackAudio, Volume: 1, Clips: []timeline.Clip{
 				{ID: "take-01", MediaID: "voice-a", Start: timeline.Second, SourceIn: 0, SourceOut: 5 * timeline.Second, Rate: timeline.NormalRate(), Gain: 1},
@@ -35,6 +40,7 @@ func main() {
 
 	var state *timelineui.State
 	var transport *hostPlayback
+	var inspectorMode *ui.Signal[string]
 	mygo.App.WhenReady(func() {
 		mygo.NewWindow(mygo.WindowOptions{
 			Title:  "GoTimeline — Audio Editor",
@@ -44,6 +50,7 @@ func main() {
 				if state == nil {
 					state = timelineui.NewState(doc, engine.Viewport{PixelsPerSecond: 80})
 					transport = newHostPlayback(state, 30*timeline.Second)
+					inspectorMode = ui.NewSignal("clip")
 				}
 				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(8)).Children(func() {
 					ui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
@@ -60,7 +67,18 @@ func main() {
 							})
 						})
 						ui.Box().Style(s.Width(320), s.Height(s.Fill)).Children(func() {
-							timelineui.ClipInspector(state, timelineui.InspectorOptions{})
+							ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(8)).Children(func() {
+								ui.Row().Style(s.Gap(4)).Children(func() {
+									ui.Button("Clip").OnClick(func() { inspectorMode.Set("clip") })
+									ui.Button("Cue").OnClick(func() { inspectorMode.Set("cue") })
+									ui.Button("Marker").OnClick(func() { inspectorMode.Set("marker") })
+								})
+								switch inspectorMode.Get() {
+								case "cue": timelineui.AnnotationInspector(state, timelineui.AnnotationInspectorOptions{})
+								case "marker": timelineui.MarkerInspector(state, timelineui.MarkerInspectorOptions{})
+								default: timelineui.ClipInspector(state, timelineui.InspectorOptions{})
+								}
+							})
 						})
 					})
 				})
