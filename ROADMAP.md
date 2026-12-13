@@ -63,7 +63,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Direct track-row context menus: select all clips on the track, mute, solo, lock, and hide
 - [x] Transparent row/clip hit targets track vertical scroll, variable row heights, viewport zoom, and clip positions
 - [x] Configurable keyboard command map and text-input focus arbitration
-- [ ] Complete runnable audio-editor example with host playback clock, play/pause transport, and loop-boundary enforcement
+- [x] Runnable audio-editor example with host playback clock, Play/Pause, scrub-to-seek, Stop, stop-at-end, and host-enforced loop boundaries (clock-only demo; no audio engine)
 
 ## Phase 4 — Waveform and track editing
 
@@ -101,7 +101,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [ ] Touch pinch zoom and pointer gesture arbitration on touch-capable platforms
 - [ ] Benchmarks for large track/clip counts and visible-range rendering
 - [x] Host-driven playback-position API that stays outside document history, with optional viewport follow mode
-- [ ] Complete runnable audio-editor example: host playback clock, play/pause transport, seek, stop-at-end, and loop-boundary enforcement by the host
+- [x] Complete runnable audio-editor example: host playback clock, play/pause transport, seek, stop-at-end, and loop-boundary enforcement by the host (synthetic clock; no audio output)
 - [ ] API stability review and tagged pre-release
 
 ## Later extensibility
