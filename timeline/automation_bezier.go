@@ -62,17 +62,16 @@ func SplitAutomationSegment(left,right AutomationPoint,at Time) (AutomationPoint
 	d:=lerpXY(a,b,u); e:=lerpXY(b,c,u); m:=lerpXY(d,e,u)
 	// Timeline positions are integer nanoseconds. Quantization is bounded to
 	// one nanosecond and the requested split anchor remains authoritative.
-	m.Offset=at
+	splitPoint:=AutomationPoint{Offset:at,Value:m.y,Curve:AutomationBezier}
 	left.Curve=AutomationBezier
 	left.OutHandle=AutomationHandle{TimeOffset:Time(math.Round(a.x-p0.x)),ValueOffset:a.y-p0.y}
 	left.HasOutHandle=true
-	m.Curve=AutomationBezier
-	m.InHandle=AutomationHandle{TimeOffset:Time(math.Round(d.x-m.x)),ValueOffset:d.y-m.y}
-	m.OutHandle=AutomationHandle{TimeOffset:Time(math.Round(e.x-m.x)),ValueOffset:e.y-m.y}
-	m.HasInHandle,m.HasOutHandle=true,true
+	splitPoint.InHandle=AutomationHandle{TimeOffset:Time(math.Round(d.x-m.x)),ValueOffset:d.y-m.y}
+	splitPoint.OutHandle=AutomationHandle{TimeOffset:Time(math.Round(e.x-m.x)),ValueOffset:e.y-m.y}
+	splitPoint.HasInHandle,splitPoint.HasOutHandle=true,true
 	right.InHandle=AutomationHandle{TimeOffset:Time(math.Round(c.x-p3.x)),ValueOffset:c.y-p3.y}
 	right.HasInHandle=true
-	return left,m,right,nil
+	return left,splitPoint,right,nil
 }
 
 func lerpXY(a,b automationXY,u float64) automationXY {
