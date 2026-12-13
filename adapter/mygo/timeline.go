@@ -4,6 +4,7 @@ package mygo
 import (
 	"fmt"
 	"math"
+	"math/big"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -173,6 +174,8 @@ func (s *State) cachedHitIndex(doc timeline.Document) *engine.HitIndex {
 // Options configures host notifications from the editor.
 type Options struct {
 	SnapPixels       float64
+	// GridInterval enables time-grid snapping when positive; zero disables it.
+	GridInterval     timeline.Time
 	OnPlayheadChange func(timeline.Time)
 	OnDocumentChange func(timeline.Document)
 	OnSelectionChange func(editing.Selection)
@@ -777,12 +780,20 @@ func View(state *State, options Options) ui.Element {
 				return
 			}
 			if !dragging || gesture == nil { return }
+			viewport := state.Viewport.Peek()
 			candidates := snapCandidates(state.Document.Peek(), state.Playhead.Peek(), gesture)
+			if options.GridInterval > 0 {
+				if pointerTime, err := viewport.TimeAt(float64(ev.X-headerWidth)); err == nil {
+					if gridAt, ok := gridSnapAnchor(gesture, pointerTime); ok {
+						candidates = append(candidates, engine.GridSnapCandidates(gridAt, options.GridInterval)...)
+					}
+				}
+			}
 			snapPixels := options.SnapPixels
 			if snapPixels == 0 { snapPixels = 8 }
-			tolerance := engine.PixelsToTolerance(snapPixels, state.Viewport.Peek().PixelsPerSecond)
+			tolerance := engine.PixelsToTolerance(snapPixels, viewport.PixelsPerSecond)
 			if snapPixels < 0 { tolerance = 0 }
-			if err := gesture.Update(state.Viewport.Peek(), float64(ev.X-headerWidth), candidates, tolerance); err != nil { return }
+			if err := gesture.Update(viewport, float64(ev.X-headerWidth), candidates, tolerance); err != nil { return }
 			el.Repaint()
 		case ui.PointerRelease:
 			if loopRegionDrag != nil {
@@ -1481,6 +1492,16 @@ func fitTimelineRange(state *State, start, end timeline.Time, width float64) {
 	if next,err:=engine.FitRange(start,end,width,0);err==nil {
 		state.Viewport.Set(next)
 	}
+}
+
+func gridSnapAnchor(gesture *interaction.Gesture, pointerTime timeline.Time) (timeline.Time, bool) {
+	if pointerTime < 0 { pointerTime = 0 }
+	if gesture == nil || gesture.Mode != interaction.ModeMove { return pointerTime, true }
+	delta := new(big.Int).Sub(big.NewInt(int64(pointerTime)), big.NewInt(int64(gesture.AnchorTime)))
+	anchor := new(big.Int).Add(big.NewInt(int64(gesture.OriginalStart)), delta)
+	if !anchor.IsInt64() { return 0, false }
+	if anchor.Sign() < 0 { return 0, true }
+	return timeline.Time(anchor.Int64()), true
 }
 
 func snapCandidates(doc timeline.Document, playhead timeline.Time, gesture *interaction.Gesture) []engine.SnapPoint {
