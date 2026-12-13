@@ -68,3 +68,49 @@ func TestStateInvalidatesHitIndexAcrossCommitUndoRedoAndReplace(t *testing.T) {
 	fifth:=state.cachedHitIndex(doc)
 	if fourth==fifth { t.Fatal("replace did not invalidate hit index") }
 }
+
+func TestStateGroupedTransactionPublishesPreviewAndCommitsOneUndo(t *testing.T) {
+	doc := timeline.Document{
+		ID: "transaction",
+		Media: []timeline.Media{{ID: "voice", Duration: 20 * timeline.Second}},
+		Tracks: []timeline.Track{{ID: "track", Kind: timeline.TrackAudio, Volume: 1, Clips: []timeline.Clip{
+			{ID: "clip", MediaID: "voice", Start: timeline.Second, SourceIn: 0, SourceOut: 4 * timeline.Second, Rate: timeline.NormalRate(), Gain: 1},
+		}}},
+	}
+	state := NewState(doc, engine.Viewport{PixelsPerSecond: 80})
+	if err := state.BeginTransaction(); err != nil { t.Fatal(err) }
+	first, err := editing.MoveClip(state.Document.Peek(), "track", "clip", 2*timeline.Second)
+	if err != nil { t.Fatal(err) }
+	if err := state.UpdateTransaction(first); err != nil { t.Fatal(err) }
+	second, err := editing.SetClipGain(state.Document.Peek(), "track", "clip", 0.5)
+	if err != nil { t.Fatal(err) }
+	if err := state.UpdateTransaction(second); err != nil { t.Fatal(err) }
+	if _, ok := state.Undo(); ok { t.Fatal("undo must be disabled during active transaction") }
+	if err := state.CommitTransaction(); err != nil { t.Fatal(err) }
+	if got := state.Document.Peek().Tracks[0].Clips[0].Gain; got != 0.5 { t.Fatalf("committed gain = %v", got) }
+	restored, ok := state.Undo()
+	if !ok { t.Fatal("expected one undo for grouped edits") }
+	if restored.Tracks[0].Clips[0].Start != timeline.Second || restored.Tracks[0].Clips[0].Gain != 1 {
+		t.Fatalf("undo did not restore grouped transaction: %+v", restored.Tracks[0].Clips[0])
+	}
+}
+
+func TestStateAbortTransactionRestoresDocumentAndHitIndex(t *testing.T) {
+	doc := timeline.Document{
+		ID: "transaction-abort",
+		Media: []timeline.Media{{ID: "voice", Duration: 20 * timeline.Second}},
+		Tracks: []timeline.Track{{ID: "track", Kind: timeline.TrackAudio, Volume: 1, Clips: []timeline.Clip{
+			{ID: "clip", MediaID: "voice", Start: timeline.Second, SourceIn: 0, SourceOut: 4 * timeline.Second, Rate: timeline.NormalRate(), Gain: 1},
+		}}},
+	}
+	state := NewState(doc, engine.Viewport{PixelsPerSecond: 80})
+	originalIndex := state.cachedHitIndex(doc)
+	if err := state.BeginTransaction(); err != nil { t.Fatal(err) }
+	updated, err := editing.MoveClip(doc, "track", "clip", 3*timeline.Second)
+	if err != nil { t.Fatal(err) }
+	if err := state.UpdateTransaction(updated); err != nil { t.Fatal(err) }
+	if !state.AbortTransaction() { t.Fatal("expected transaction abort") }
+	if got := state.Document.Peek().Tracks[0].Clips[0].Start; got != timeline.Second { t.Fatalf("aborted document start = %v", got) }
+	if state.cachedHitIndex(state.Document.Peek()) == originalIndex { t.Fatal("abort did not invalidate hit index") }
+	if _, ok := state.Undo(); ok { t.Fatal("aborted transaction must not create history") }
+}
