@@ -300,3 +300,22 @@ func TestSetTrackHeightValidatesAndCopies(t *testing.T) {
 	}
 	if _,err:=SetTrackHeight(doc,"missing",100);err==nil { t.Fatal("missing track should be rejected") }
 }
+
+func TestDeleteClipsCleansUpSingletonGroupAndLinkRelations(t *testing.T) {
+	doc := sampleDocument()
+	doc.Tracks[0].Clips[0].GroupID = "pair"
+	doc.Tracks[0].Clips[1].GroupID = "pair"
+	doc.Tracks[0].Clips[0].LinkID = "linked-pair"
+	doc.Tracks[0].Clips[1].LinkID = "linked-pair"
+
+	updated, err := DeleteClips(doc, []ClipRef{{TrackID: "track", ClipID: "a"}})
+	if err != nil { t.Fatal(err) }
+	if len(updated.Tracks[0].Clips) != 1 { t.Fatalf("remaining clips = %+v", updated.Tracks[0].Clips) }
+	remaining := updated.Tracks[0].Clips[0]
+	if remaining.GroupID != "" || remaining.LinkID != "" {
+		t.Fatalf("singleton relation metadata was not cleaned: %+v", remaining)
+	}
+	if doc.Tracks[0].Clips[1].GroupID != "pair" || doc.Tracks[0].Clips[1].LinkID != "linked-pair" {
+		t.Fatal("delete mutated the original document")
+	}
+}
