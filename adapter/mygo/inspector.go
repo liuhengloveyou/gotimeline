@@ -24,7 +24,7 @@ func ClipInspector(state *State, options InspectorOptions) ui.Element {
 		panic("gotimeline: ClipInspector requires a non-nil State")
 	}
 	start := ui.NewSignal("")
-	end := ui.NewSignal("")
+	endField := ui.NewSignal("")
 	duration := ui.NewSignal("")
 	baselineStart, baselineEnd, baselineDuration := "", "", ""
 	sourceIn := ui.NewSignal("")
@@ -63,7 +63,7 @@ func ClipInspector(state *State, options InspectorOptions) ui.Element {
 		clipDuration := end - clip.Start
 		baselineDuration = timeline.FormatTimecode(clipDuration)
 		start.Set(baselineStart)
-		end.Set(baselineEnd)
+		endField.Set(baselineEnd)
 		duration.Set(baselineDuration)
 		sourceIn.Set(timeline.FormatTimecode(clip.SourceIn))
 		sourceOut.Set(timeline.FormatTimecode(clip.SourceOut))
@@ -78,7 +78,7 @@ func ClipInspector(state *State, options InspectorOptions) ui.Element {
 		if !ok { status.Set("Select exactly one clip before applying properties."); return }
 		startTime, err := timeline.ParseTimecode(start.Peek())
 		if err != nil { status.Set("Start: "+err.Error()); return }
-		endTime, err := timeline.ParseTimecode(end.Peek())
+		endTime, err := timeline.ParseTimecode(endField.Peek())
 		if err != nil { status.Set("End: "+err.Error()); return }
 		durationTime, err := timeline.ParseTimecode(duration.Peek())
 		if err != nil { status.Set("Duration: "+err.Error()); return }
@@ -98,7 +98,7 @@ func ClipInspector(state *State, options InspectorOptions) ui.Element {
 			if conversionErr != nil { status.Set(conversionErr.Error()); return }
 			if inTime > timeline.Time(1<<63-1)-sourceDuration { status.Set("Source range overflows timeline time."); return }
 			outTime = inTime + sourceDuration
-		} else if end.Peek() != baselineEnd && start.Peek() == baselineStart {
+		} else if endField.Peek() != baselineEnd && start.Peek() == baselineStart {
 			currentSourceDuration := outTime - inTime
 			currentDuration, conversionErr := playbackRate.TimelineDuration(currentSourceDuration)
 			if conversionErr != nil { status.Set(conversionErr.Error()); return }
@@ -139,6 +139,16 @@ func ClipInspector(state *State, options InspectorOptions) ui.Element {
 				ui.Text("Timeline start")
 				ui.TextInput(start).Placeholder("00:00:00.000000000").Disabled(func() bool { return !ready.Get() })
 			})
+			ui.Column().Style(s.Grow(1), s.Gap(4)).Children(func() {
+				ui.Text("Timeline end")
+				ui.TextInput(endField).Placeholder("00:00:00.000000000").Disabled(func() bool { return !ready.Get() })
+			})
+			ui.Column().Style(s.Grow(1), s.Gap(4)).Children(func() {
+				ui.Text("Duration")
+				ui.TextInput(duration).Placeholder("00:00:00.000000000").Disabled(func() bool { return !ready.Get() })
+			})
+		})
+		ui.Row().Style(s.Gap(8)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.Gap(4)).Children(func() {
 				ui.Text("Playback rate")
 				ui.TextInput(rate).Placeholder("1/1").Disabled(func() bool { return !ready.Get() })
