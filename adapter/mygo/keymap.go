@@ -69,6 +69,10 @@ func DefaultKeymap() map[Shortcut]Command {
 		{ui.Cmd, ui.KeyZ}: CommandUndo,
 		{ui.Cmd | ui.Shift, ui.KeyZ}: CommandRedo,
 		{ui.Cmd, ui.KeyY}: CommandRedo,
+		{ui.Cmd, ui.KeyG}: CommandGroup,
+		{ui.Cmd | ui.Shift, ui.KeyG}: CommandUngroup,
+		{ui.Cmd | ui.Alt, ui.KeyG}: CommandLink,
+		{ui.Cmd | ui.Alt | ui.Shift, ui.KeyG}: CommandUnlink,
 	}
 }
 
