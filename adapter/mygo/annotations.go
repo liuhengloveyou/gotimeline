@@ -1,6 +1,7 @@
 package mygo
 
 import (
+	"fmt"
 	"math"
 
 	"github.com/liuhengloveyou/gotimeline/engine"
@@ -63,5 +64,14 @@ func updateAnnotationDragPreview(drag *annotationDragState, viewport engine.View
 	case annotationResizeEnd:
 		if at <= drag.PreviewStart { at = drag.PreviewStart+1 }
 		drag.PreviewEnd = at
+	}
+}
+
+func nextTimelineAnnotationID(doc timeline.Document) string {
+	used := make(map[string]struct{}, len(doc.Annotations))
+	for _, annotation := range doc.Annotations { used[annotation.ID] = struct{}{} }
+	for i := 1; ; i++ {
+		id := fmt.Sprintf("cue-%d", i)
+		if _, exists := used[id]; !exists { return id }
 	}
 }
