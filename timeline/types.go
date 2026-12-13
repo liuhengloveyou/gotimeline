@@ -194,6 +194,9 @@ type Annotation struct {
 	ID string
 	// TrackID assigns the annotation to a visual timeline row. Empty means global.
 	TrackID string
+	// StartLinkID and EndLinkID identify reciprocal links to adjacent cue endpoints.
+	StartLinkID string
+	EndLinkID string
 	Start Time
 	End Time
 	Text string
@@ -298,9 +301,21 @@ func (d Document) Validate() error {
 			}
 		}
 	}
+	annotationByID := make(map[string]Annotation, len(d.Annotations))
+	for _, annotation := range d.Annotations { annotationByID[annotation.ID] = annotation }
 	for _, annotation := range d.Annotations {
 		if annotation.TrackID != "" {
 			if _, ok := trackIDs[annotation.TrackID]; !ok { return fmt.Errorf("annotation %q references unknown track %q", annotation.ID, annotation.TrackID) }
+		}
+		if annotation.StartLinkID != "" {
+			if annotation.StartLinkID == annotation.ID { return fmt.Errorf("annotation %q cannot link its start to itself", annotation.ID) }
+			peer, ok := annotationByID[annotation.StartLinkID]
+			if !ok || peer.EndLinkID != annotation.ID || peer.End != annotation.Start { return fmt.Errorf("annotation %q has an invalid start endpoint link", annotation.ID) }
+		}
+		if annotation.EndLinkID != "" {
+			if annotation.EndLinkID == annotation.ID { return fmt.Errorf("annotation %q cannot link its end to itself", annotation.ID) }
+			peer, ok := annotationByID[annotation.EndLinkID]
+			if !ok || peer.StartLinkID != annotation.ID || peer.Start != annotation.End { return fmt.Errorf("annotation %q has an invalid end endpoint link", annotation.ID) }
 		}
 	}
 	return nil
