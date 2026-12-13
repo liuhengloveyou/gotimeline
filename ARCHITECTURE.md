@@ -4,7 +4,7 @@
 
 ## 1. Package boundaries
 
-The initial implementation deliberately keeps the public surface small. Packages should be split only when a boundary is justified by independent responsibilities or dependencies.
+The public surface stays small, while source files are split by domain responsibility. Packages should be split only when a boundary is justified by independent responsibilities or dependencies.
 
 | Area | Responsibility | Dependency policy |
 |---|---|---|
@@ -15,6 +15,22 @@ The initial implementation deliberately keeps the public surface small. Packages
 | `adapter/mygo` | Native controls, painting, pointer/keyboard translation | Optional MyGo dependency |
 
 The model and editing engine must remain usable in headless programs and tests. The MyGo adapter is an optional integration, not a dependency of the core.
+
+## 1.1 Editing source-file boundaries
+
+The `editing` package is one Go package, but its files are organized by domain:
+
+- `commands.go`: atomic clip deletion and relation cleanup.
+- `split.go`: single-clip splitting and automation partitioning at the split boundary.
+- `clip.go`, `move_clips.go`, `trim_clips.go`, `split_clips.go`: clip arrangement geometry.
+- `clip_properties.go`: clip gain and fades.
+- `automation.go`: gain-envelope point and interpolation-mode operations.
+- `track_properties.go`, `track_order.go`: track controls and arrangement order.
+- `groups.go`: persistent group/link relations and related-selection expansion.
+- `clipboard.go`, `duplicate.go`: copy, cut, paste and duplicate.
+- `markers.go`, `selection*.go`, `history*.go`: independent marker, selection and history domains.
+
+Keep each file focused on one domain. Do not put unrelated exported commands into a generic catch-all file merely because they share a package.
 
 ## 2. Document model
 
@@ -54,7 +70,7 @@ If sample-exact editing proves to require a rational project timebase, the model
 - **Rate change:** changes the mapping between source duration and timeline duration. Actual time-stretch/pitch processing belongs to the host playback engine.
 - **Fade:** stores a clip-relative envelope; rendering and DSP interpretation are host responsibilities.
 
-Every edit is validated atomically. Invalid edits must not leave a partially modified document.
+Every edit is validated atomically. Editing functions return a new document or an error; invalid edits must not leave the caller's document or nested slices partially modified. UI adapters must call these core operations rather than duplicating lock, overlap, group/link, ripple or automation rules.
 
 ## 5. Viewport and coordinates
 
