@@ -13,6 +13,8 @@ The adapter tracks the latest MyGo release. Update this requirement when a newer
 
 `View` draws a native ruler, fixed track-header area, track rows, clip blocks, and playhead. The ruler and clip area share one horizontal time viewport while track names remain fixed.
 
+Keyboard shortcuts use the default native command map, which hosts can replace through `Options.Keymap` using exported `Shortcut` and `Command` values. MyGo dispatches shortcuts only when focus is within the timeline and the focused text editor has not claimed the key.
+
 Pointer interaction supports:
 
 - Snapping to clip edges, playhead and markers; optional exact time-grid snapping through `Options.GridInterval` (zero disables the grid)
