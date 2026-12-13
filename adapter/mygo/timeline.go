@@ -1,42 +1,11 @@
-// Package mygo provides a native UI adapter for GoTimeline.
-package mygo
-
 import (
-	"math"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/liuhengloveyou/gotimeline/editing"
 	"github.com/liuhengloveyou/gotimeline/engine"
-	"github.com/liuhengloveyou/gotimeline/interaction"
 	"github.com/liuhengloveyou/gotimeline/timeline"
 )
-
-const (
-	rulerHeight = float32(28)
-	headerWidth = float32(168)
-	trackHeight = float32(72)
-	clipTop = 29.0
-	clipHeight = 34.0
-)
-
-import (
-	"math"
-
-	s "github.com/egoist/mygo/style"
-	"github.com/egoist/mygo/ui"
-	"github.com/liuhengloveyou/gotimeline/editing"
-	"github.com/liuhengloveyou/gotimeline/engine"
-	"github.com/liuhengloveyou/gotimeline/interaction"
-	"github.com/liuhengloveyou/gotimeline/timeline"
-)
-
-// View builds a native custom-painted, interactive timeline editor.
-// It supports playhead scrubbing, clip movement, and left/right edge trimming.
-func View(v.state *State, v.options Options) ui.Element {
-	if v.state == nil || v.state.Document == nil || v.state.Viewport == nil || v.state.TrackScroll == nil || v.state.Playhead == nil || v.state.Selection == nil || v.state.WaveformWidth == nil {
-		panic("gotimeline: View requires a non-nil State and signals")
-	}
+func (v *viewRuntime) build() ui.Element {
 
 	v.layout = engine.HitLayout{
 		RulerHeight: float64(rulerHeight),
@@ -50,11 +19,11 @@ func View(v.state *State, v.options Options) ui.Element {
 		Style(s.Width(s.Fill), s.Height(260), s.Background(s.Palette.Surface)).
 		Focusable()
 
-	v.v.el = v.v.el.Draw(v.draw)
+	v.el = v.el.Draw(v.draw)
 
-	v.v.el = v.v.el.OnPointer(v.onPointer)
+	v.el = v.el.OnPointer(v.onPointer)
 
-	v.v.el = v.v.el.OnScroll(v.onScroll)
+	v.el = v.el.OnScroll(v.onScroll)
 
 	fitSelection := func() {
 		doc:=v.state.Document.Peek()
@@ -484,7 +453,7 @@ func View(v.state *State, v.options Options) ui.Element {
 		v.state.Selection.Get()
 		v.state.LoopRegion.Get()
 		v.state.LoopEnabled.Get()
-		if waveforms != nil { waveforms.Get() }
+		if v.waveforms != nil { v.waveforms.Get() }
 		v.el.Repaint()
 	})
 	return v.el
