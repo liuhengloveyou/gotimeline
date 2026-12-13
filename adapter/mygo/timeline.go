@@ -1124,6 +1124,40 @@ func View(state *State, options Options) ui.Element {
 		if options.OnDocumentChange!=nil { options.OnDocumentChange(updated) }
 		el.Repaint()
 	}
+	groupSelected := func() {
+		selection := state.Selection.Peek()
+		if len(selection.Clips) < 2 { return }
+		doc := state.Document.Peek()
+		updated, err := editing.GroupClips(doc, selection.Clips, nextClipRelationID(doc, "group", selection.Clips))
+		if err != nil || state.CommitDocument(updated) != nil { return }
+		if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+		el.Repaint()
+	}
+	ungroupSelected := func() {
+		selection := state.Selection.Peek()
+		if len(selection.Clips) == 0 { return }
+		updated, err := editing.UngroupClips(state.Document.Peek(), selection.Clips)
+		if err != nil || state.CommitDocument(updated) != nil { return }
+		if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+		el.Repaint()
+	}
+	linkSelected := func() {
+		selection := state.Selection.Peek()
+		if len(selection.Clips) < 2 { return }
+		doc := state.Document.Peek()
+		updated, err := editing.LinkClips(doc, selection.Clips, nextClipRelationID(doc, "link", selection.Clips))
+		if err != nil || state.CommitDocument(updated) != nil { return }
+		if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+		el.Repaint()
+	}
+	unlinkSelected := func() {
+		selection := state.Selection.Peek()
+		if len(selection.Clips) == 0 { return }
+		updated, err := editing.UnlinkClips(state.Document.Peek(), selection.Clips)
+		if err != nil || state.CommitDocument(updated) != nil { return }
+		if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+		el.Repaint()
+	}
 	rippleDeleteSelected := func() {
 		automationPointSelection = nil
 		selection:=state.Selection.Peek()
@@ -1306,6 +1340,10 @@ func View(state *State, options Options) ui.Element {
 				m.Item("Copy").OnClick(copySelected)
 				m.Item("Cut").OnClick(cutSelected)
 				m.Item("Mute Clips").OnClick(toggleSelectedClipMute)
+				m.Item("Group Clips").OnClick(groupSelected)
+				m.Item("Ungroup Clips").OnClick(ungroupSelected)
+				m.Item("Link Clips").OnClick(linkSelected)
+				m.Item("Unlink Clips").OnClick(unlinkSelected)
 				m.Separator()
 				m.Item("Mute Selected Tracks").OnClick(func() { toggleSelectedTracks("mute") })
 				m.Item("Solo Selected Tracks").OnClick(func() { toggleSelectedTracks("solo") })
@@ -1372,6 +1410,10 @@ func View(state *State, options Options) ui.Element {
 				m.Item("Copy").OnClick(copySelected)
 				m.Item("Cut").OnClick(cutSelected)
 				m.Item("Mute Clips").OnClick(toggleSelectedClipMute)
+				m.Item("Group Clips").OnClick(groupSelected)
+				m.Item("Ungroup Clips").OnClick(ungroupSelected)
+				m.Item("Link Clips").OnClick(linkSelected)
+				m.Item("Unlink Clips").OnClick(unlinkSelected)
 				m.Separator()
 				m.Item("Ripple Delete").OnClick(rippleDeleteSelected)
 				m.Item("Ripple Delete Across Tracks").OnClick(rippleDeleteAcrossTracks)
