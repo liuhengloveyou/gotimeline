@@ -23,6 +23,9 @@ func TrimClipsEnd(doc timeline.Document, refs []ClipRef, delta timeline.Time) (t
 
 func trimClips(doc timeline.Document, refs []ClipRef, delta timeline.Time, startEdge bool) (timeline.Document,error) {
 	if len(refs)==0 { return timeline.Document{},errors.New("at least one clip is required") }
+	expanded, err := ExpandRelatedClips(doc, refs)
+	if err != nil { return timeline.Document{}, err }
+	refs = expanded
 	out:=cloneDocument(doc)
 	seen:=make(map[ClipRef]struct{},len(refs))
 	affected:=make(map[string]struct{})
