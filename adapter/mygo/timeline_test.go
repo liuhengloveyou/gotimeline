@@ -145,7 +145,7 @@ func TestViewOpensTargetedTrackAndClipContextMenus(t *testing.T) {
 	if err := tester.ChooseMenuItem("Select Clips on Track"); err != nil {
 		t.Fatalf("choose Select Clips on Track: %v", err)
 	}
-	if got := state.Selection.Peek().Clips; len(got) != 1 || got[0].ClipID != "voice-clip" {
+	if got := state.Selection.Peek().Clips; len(got) != 2 || !state.Selection.Peek().Contains(editing.ClipRef{TrackID: "voice-track", ClipID: "voice-clip-2"}) {
 		t.Fatalf("track context selection = %+v", got)
 	}
 
