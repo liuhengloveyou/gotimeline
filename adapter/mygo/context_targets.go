@@ -1,7 +1,6 @@
 package mygo
 
 import (
-	"math"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/liuhengloveyou/gotimeline/editing"
