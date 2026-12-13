@@ -20,6 +20,8 @@ Pointer interaction supports:
 - Left/right edge trimming and snapping
 - Modifier-key selection and marquee drag-selection
 - Delete/Backspace, Undo (Cmd/Ctrl+Z), and Redo (Cmd/Ctrl+Shift+Z or Cmd/Ctrl+Y)
+- Native selected-clip context menu: split, duplicate, copy, cut, paste, mute, delete, and ripple-delete commands
+- Context actions for tracks represented by the current clip selection: mute, solo, lock
 
 Navigation supports:
 
@@ -28,18 +30,20 @@ Navigation supports:
 - Mouse-wheel vertical track scrolling
 - Ctrl/Cmd + wheel pointer-anchored zoom
 
-The adapter keeps a bounded document history. A completed edit is recorded once at gesture commit; preview updates do not enter history. Replacing the document resets selection, track scroll, and undo history. Track headers include a mute toggle; mute changes are validated editing commands, undoable, and reported through the document-change callback.
+The adapter keeps a bounded document history. A completed edit is recorded once at gesture commit; preview updates do not enter history. Explicit grouped transactions are available through State.BeginTransaction, UpdateTransaction, CommitTransaction, and AbortTransaction. Replacing the document resets selection, track scroll, and undo history. Track headers include mute, solo, lock, visibility, volume and pan controls; these are validated editing commands, undoable, and reported through the document-change callback.
+
+`ClipInspector(state, InspectorOptions{OnDocumentChange: onChange})` builds a separate native inspector panel. It edits one selected clip at a time and accepts exact `HH:MM:SS[.nnnnnnnnn]` timecodes for timeline start/end/duration and source in/out, rational playback rates such as `3/2`, linear gain, and fade durations. Changing duration maps back to the smallest source interval that can represent at least that timeline duration at the selected rate. All property changes are validated and committed as one undo step. Multi-selection is intentionally read-only in the inspector.
 
 The host owns the document and receives committed document, playhead, and selection callbacks. The adapter remains an actively developed editor component, not yet a complete professional timeline.
 
 ## Not yet implemented
 
-- Visible-range waveform rendering and asynchronous waveform request orchestration in the MyGo view
-- Track solo/volume/pan/lock/visibility controls
-- Clip fade handles, gain envelopes, and automation editing
-- Complete keyboard command map, context menus, and track/clip property panels
-- Complete audio-editor demonstration with a host playback clock
+- Direct header-targeted track context menus (track actions currently target tracks represented by selected clips)
+- Configurable keyboard command map and text-input focus arbitration
+- Context-menu selection-on-right-click for an unselected clip
+- Complete audio-editor demonstration with a host playback clock and loop-boundary enforcement
 - Touch pinch zoom and full DPI/touch interaction review
+- Track color editing and full multi-selection property editing
 
 ## Use
 
