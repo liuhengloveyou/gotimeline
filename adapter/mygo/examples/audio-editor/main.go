@@ -28,11 +28,11 @@ func main() {
 			{ID: "cue-b", TrackID: "track-a", Start: 3 * timeline.Second, End: 5 * timeline.Second, Text: "Let us begin.", Speaker: "Speaker A", Color: "#4F8EF7", StartLinkID: "cue-a"},
 		},
 		Tracks: []timeline.Track{
-			{ID: "track-a", Name: "Speaker A", Kind: timeline.TrackAudio, Volume: 1, Clips: []timeline.Clip{
+			{ID: "track-a", Name: "Speaker A", Color: "#4F8EF7", Kind: timeline.TrackAudio, Volume: 1, Clips: []timeline.Clip{
 				{ID: "take-01", MediaID: "voice-a", Start: timeline.Second, SourceIn: 0, SourceOut: 5 * timeline.Second, Rate: timeline.NormalRate(), Gain: 1},
 				{ID: "take-02", MediaID: "voice-a", Start: 8 * timeline.Second, SourceIn: 5 * timeline.Second, SourceOut: 11 * timeline.Second, Rate: timeline.NormalRate(), Gain: 1},
 			}},
-			{ID: "track-b", Name: "Speaker B", Kind: timeline.TrackAudio, Volume: 1, Clips: []timeline.Clip{
+			{ID: "track-b", Name: "Speaker B", Color: "#31A879", Kind: timeline.TrackAudio, Volume: 1, Clips: []timeline.Clip{
 				{ID: "take-03", MediaID: "voice-b", Start: 4 * timeline.Second, SourceIn: 0, SourceOut: 6 * timeline.Second, Rate: timeline.NormalRate(), Gain: 1},
 			}},
 		},
@@ -72,10 +72,14 @@ func main() {
 									ui.Button("Clip").OnClick(func() { inspectorMode.Set("clip") })
 									ui.Button("Cue").OnClick(func() { inspectorMode.Set("cue") })
 									ui.Button("Marker").OnClick(func() { inspectorMode.Set("marker") })
+									ui.Button("Track").OnClick(func() { inspectorMode.Set("track") })
+									ui.Button("Multi").OnClick(func() { inspectorMode.Set("multi") })
 								})
 								switch inspectorMode.Get() {
 								case "cue": timelineui.AnnotationInspector(state, timelineui.AnnotationInspectorOptions{})
 								case "marker": timelineui.MarkerInspector(state, timelineui.MarkerInspectorOptions{})
+								case "track": timelineui.TrackInspector(state, timelineui.TrackInspectorOptions{})
+								case "multi": timelineui.MultiClipInspector(state, timelineui.MultiClipInspectorOptions{})
 								default: timelineui.ClipInspector(state, timelineui.InspectorOptions{})
 								}
 							})
