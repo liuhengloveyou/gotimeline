@@ -112,6 +112,10 @@ type AutomationPoint struct {
 
 type Clip struct {
 	ID          string
+	// GroupID keeps clips in an editable group; LinkID keeps their edits linked.
+	// Empty values mean the clip is not a member of that relation.
+	GroupID     string
+	LinkID      string
 	MediaID     string
 	Start       Time
 	SourceIn    Time
