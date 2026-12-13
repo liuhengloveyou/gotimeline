@@ -18,6 +18,7 @@ type State struct {
 	WaveformWidth *ui.Signal[float32]
 	Playhead *ui.Signal[timeline.Time]
 	Selection *ui.Store[editing.Selection]
+	AnnotationSelection *ui.Signal[string]
 	LoopRegion *ui.Signal[timeline.TimeRange]
 	LoopEnabled *ui.Signal[bool]
 	PlaybackFollow *ui.Signal[bool]
@@ -53,6 +54,7 @@ func NewState(doc timeline.Document, viewport engine.Viewport) *State {
 		WaveformWidth: ui.NewSignal(float32(0)),
 		Playhead: ui.NewSignal(timeline.Time(0)),
 		Selection: ui.NewStore(editing.Selection{}),
+		AnnotationSelection: ui.NewSignal(""),
 		LoopRegion: ui.NewSignal(timeline.TimeRange{}),
 		LoopEnabled: ui.NewSignal(false),
 		PlaybackFollow: ui.NewSignal(false),
@@ -125,6 +127,7 @@ func (s *State) ReplaceDocument(doc timeline.Document) error {
 	s.hitIndex = nil
 	s.Document.Set(doc)
 	s.Selection.Set(editing.Selection{})
+	if s.AnnotationSelection != nil { s.AnnotationSelection.Set("") }
 	if s.TrackScroll != nil {
 		s.TrackScroll.Set(0)
 	}
