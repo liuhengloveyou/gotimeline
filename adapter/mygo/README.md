@@ -11,7 +11,7 @@ The adapter tracks the latest MyGo release. Update this requirement when a newer
 
 ## Implemented
 
-`View` draws a native ruler, fixed track-header area, track rows, clip blocks, labeled annotation ranges, and playhead. An annotation with a `TrackID` is rendered in that row's upper annotation lane; drag the body to move it and drag either edge to resize it. Each completed gesture is one undoable edit, pointer cancellation discards the preview, and Delete removes the selected annotation. Annotations without a `TrackID` remain document-level data and are not painted in a row.
+`View` draws a native ruler, fixed track-header area, track rows, clip blocks, labeled annotation ranges, and playhead. An annotation with a `TrackID` is rendered in that row's upper annotation lane; press Cmd+Shift+A to add a three-second cue at the playhead on the selected clip's track (or the first track), drag the body to move it, and drag either edge to resize it. Each completed gesture is one undoable edit, pointer cancellation discards the preview, and Delete removes the selected annotation. Annotations without a `TrackID` remain document-level data and are not painted in a row.
 
 Keyboard shortcuts use the default native command map, which hosts can replace through `Options.Keymap` using exported `Shortcut` and `Command` values. MyGo dispatches shortcuts only when focus is within the timeline and the focused text editor has not claimed the key.
 
@@ -45,7 +45,7 @@ Editor state and history lifecycle live in `state.go`; host configuration is def
 
 ## Not yet implemented
 
-- Annotation creation UI, keyboard navigation, and a dedicated cue property inspector
+- Cue text/speaker/color property inspector and keyboard navigation between cues
 - Complete audio-editor demonstration with a host playback clock and loop-boundary enforcement
 - Touch pinch zoom and full DPI/touch interaction review
 - Track color editing and full multi-selection property editing
