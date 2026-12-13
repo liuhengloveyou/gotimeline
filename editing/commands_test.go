@@ -319,3 +319,17 @@ func TestDeleteClipsCleansUpSingletonGroupAndLinkRelations(t *testing.T) {
 		t.Fatal("delete mutated the original document")
 	}
 }
+
+func TestSetClipGainPointCurve(t *testing.T) {
+	doc := sampleDocument()
+	doc.Tracks[0].Clips[0].GainEnvelope = []timeline.AutomationPoint{
+		{Offset: timeline.Second, Value: 1, Curve: timeline.AutomationLinear},
+		{Offset: 3 * timeline.Second, Value: 0.5, Curve: timeline.AutomationLinear},
+	}
+	updated, err := SetClipGainPointCurve(doc, "track", "a", 0, timeline.AutomationHold)
+	if err != nil { t.Fatal(err) }
+	if updated.Tracks[0].Clips[0].GainEnvelope[0].Curve != timeline.AutomationHold { t.Fatal("curve mode was not updated") }
+	if doc.Tracks[0].Clips[0].GainEnvelope[0].Curve != timeline.AutomationLinear { t.Fatal("input document was mutated") }
+	if _, err := SetClipGainPointCurve(doc, "track", "a", 5, timeline.AutomationHold); err == nil { t.Fatal("expected invalid point index to fail") }
+	if _, err := SetClipGainPointCurve(doc, "track", "a", 0, timeline.AutomationCurve(99)); err == nil { t.Fatal("expected invalid curve mode to fail") }
+}
