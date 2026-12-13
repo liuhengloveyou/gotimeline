@@ -75,6 +75,7 @@ func (s *State) CommitDocument(doc timeline.Document) error {
 	}
 	s.hitIndex = nil
 	s.Document.Set(doc)
+	s.prunePointSelections(doc)
 	return nil
 }
 
@@ -91,6 +92,7 @@ func (s *State) UpdateTransaction(doc timeline.Document) error {
 	if err := s.history.UpdateTransaction(doc); err != nil { return err }
 	s.hitIndex = nil
 	s.Document.Set(doc)
+	s.prunePointSelections(doc)
 	return nil
 }
 
@@ -101,6 +103,7 @@ func (s *State) CommitTransaction() error {
 	doc := s.history.Current()
 	s.hitIndex = nil
 	s.Document.Set(doc)
+	s.prunePointSelections(doc)
 	return nil
 }
 
@@ -112,6 +115,7 @@ func (s *State) AbortTransaction() bool {
 	s.hitIndex = nil
 	s.Document.Set(doc)
 	s.Selection.Set(s.Selection.Peek().Prune(doc))
+	s.prunePointSelections(doc)
 	return true
 }
 
@@ -129,6 +133,7 @@ func (s *State) ReplaceDocument(doc timeline.Document) error {
 	s.hitIndex = nil
 	s.Document.Set(doc)
 	s.Selection.Set(editing.Selection{})
+	s.prunePointSelections(doc)
 	if s.AnnotationSelection != nil { s.AnnotationSelection.Set("") }
 	if s.MarkerSelection != nil { s.MarkerSelection.Set("") }
 	if s.TrackScroll != nil {
@@ -146,6 +151,7 @@ func (s *State) Undo() (timeline.Document, bool) {
 		s.hitIndex = nil
 		s.Document.Set(doc)
 		s.Selection.Set(s.Selection.Peek().Prune(doc))
+		s.prunePointSelections(doc)
 	}
 	return doc, ok
 }
@@ -169,4 +175,20 @@ func (s *State) Redo() (timeline.Document, bool) {
 func (s *State) cachedHitIndex(doc timeline.Document) *engine.HitIndex {
 	if s.hitIndex==nil { s.hitIndex=engine.BuildHitIndex(doc) }
 	return s.hitIndex
+}
+
+
+// prunePointSelections clears selected point/range metadata that no longer
+// exists after an edit, undo, redo, or document replacement.
+func (s *State) prunePointSelections(doc timeline.Document) {
+	if s.AnnotationSelection != nil {
+		id, found := s.AnnotationSelection.Peek(), false
+		for _, annotation := range doc.Annotations { if annotation.ID == id { found = true; break } }
+		if id != "" && !found { s.AnnotationSelection.Set("") }
+	}
+	if s.MarkerSelection != nil {
+		id, found := s.MarkerSelection.Peek(), false
+		for _, marker := range doc.Markers { if marker.ID == id { found = true; break } }
+		if id != "" && !found { s.MarkerSelection.Set("") }
+	}
 }
