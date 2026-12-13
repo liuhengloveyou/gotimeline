@@ -125,7 +125,7 @@ if ev.Button != 0 { return }
 			v.layout.TrackHeights=trackHeightList(doc)
 			pointerX := ev.X - headerWidth
 			if hit, ok := hitTimelineAnnotation(doc, float64(pointerX), ev.Y, v.state.TrackScroll.Peek(), v.state.Viewport.Peek()); ok {
-				v.selectedAnnotationID = hit.ID
+				v.state.AnnotationSelection.Set(hit.ID)
 				if ev.Mods&ui.Cmd != 0 {
 					v.annotationDrag = nil
 					v.dragging = false
