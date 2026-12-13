@@ -33,8 +33,8 @@ func (h *History) Current() timeline.Document {
 	return cloneDocument(h.states[h.cursor])
 }
 
-func (h *History) CanUndo() bool { return h != nil && h.cursor > 0 }
-func (h *History) CanRedo() bool { return h != nil && h.cursor+1 < len(h.states) }
+func (h *History) CanUndo() bool { return h != nil && !h.transactionActive && h.cursor > 0 }
+func (h *History) CanRedo() bool { return h != nil && !h.transactionActive && h.cursor+1 < len(h.states) }
 
 // Commit adds one user-visible edit. Call once per completed gesture, not for
 // each pointer-move preview. Committing after Undo discards the redo branch.
