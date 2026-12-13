@@ -108,6 +108,11 @@ func RippleDeleteClipsAcrossTracks(doc timeline.Document, refs []ClipRef) (timel
 		sortTrackClips(track)
 	}
 
+	shiftTimelineAnnotationsAfterRippleDelete(&out, merged)
+	for i := range out.Markers {
+		out.Markers[i].Position = mapTimeAfterRippleDelete(out.Markers[i].Position, merged)
+	}
+
 	if err := out.Validate(); err != nil {
 		return timeline.Document{}, err
 	}
@@ -117,4 +122,32 @@ func RippleDeleteClipsAcrossTracks(doc timeline.Document, refs []ClipRef) (timel
 		}
 	}
 	return out, nil
+}
+
+
+// mapTimeAfterRippleDelete maps an old timeline point into the compacted
+// timeline. Points inside a removed interval collapse to that interval's new
+// boundary; points after it lose the removed duration.
+func mapTimeAfterRippleDelete(at timeline.Time, removed []timeInterval) timeline.Time {
+	var shift timeline.Time
+	for _, cut := range removed {
+		if at <= cut.start { break }
+		if at < cut.end { return cut.start - shift }
+		shift += cut.end - cut.start
+	}
+	return at - shift
+}
+
+// shiftTimelineAnnotationsAfterRippleDelete preserves the surviving portion
+// of each range. A range fully consumed by deleted time is removed.
+func shiftTimelineAnnotationsAfterRippleDelete(doc *timeline.Document, removed []timeInterval) {
+	kept := make([]timeline.Annotation, 0, len(doc.Annotations))
+	for _, annotation := range doc.Annotations {
+		start := mapTimeAfterRippleDelete(annotation.Start, removed)
+		end := mapTimeAfterRippleDelete(annotation.End, removed)
+		if end <= start { continue }
+		annotation.Start, annotation.End = start, end
+		kept = append(kept, annotation)
+	}
+	doc.Annotations = kept
 }
