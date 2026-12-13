@@ -28,7 +28,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Atomic multi-clip move preserving relative offsets and track assignments
 - [x] Atomic multi-clip delete with locked-track and stale-reference validation
 - [x] Split clip and selected clip groups at playhead with contiguous source/timeline ranges, fresh IDs, and gain-envelope continuity
-- [x] Snap candidates and configurable pixel tolerance
+- [x] Snap candidates for playhead, markers and clip edges with configurable pixel tolerance
+- [x] Exact time-grid snapping with host-configurable interval and deterministic tie-breaking
 - [x] Bounded document snapshot history, undo/redo, redo-branch invalidation, and no-op suppression
 - [x] Atomic batch left/right trim and selected-group trim gestures across tracks
 - [x] Atomic multi-clip duplication with stable caller-provided IDs and native Cmd+D shortcut
@@ -53,9 +54,9 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] UI-integrated Select All, Escape, 10 ms/1 s keyboard nudge, split, delete/ripple, copy/paste, duplicate, marker, loop-region, and Undo/Redo shortcuts; Space delegates transport to host
 - [x] Ruler loop region with Shift-drag creation, boundary resize, region move, preview/commit/cancel, host callbacks, and loop toggle intent
 - [x] Atomic clip timing command for start/source-in/source-out/rational rate, plus clip mute and track rename commands
-- [x] Native context menu for selected clips: split, duplicate, copy, cut, mute, delete, per-track ripple delete, linked cross-track ripple delete, paste
-- [x] Context actions for tracks represented by the selected clips: mute, solo, lock
-- [ ] Direct header-targeted track context menus and row-level hit targets
+- [x] Target-aware clip context menus: right-click selects an unselected clip and exposes split, duplicate, copy, cut, mute, delete, ripple delete, and paste actions
+- [x] Direct track-row context menus: select all clips on the track, mute, solo, lock, and hide
+- [x] Transparent row/clip hit targets track vertical scroll, variable row heights, viewport zoom, and clip positions
 - [ ] Configurable keyboard command map and text-input focus arbitration
 - [ ] Complete runnable audio-editor example
 
