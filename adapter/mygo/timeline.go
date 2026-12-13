@@ -1141,7 +1141,7 @@ func View(state *State, options Options) ui.Element {
 		if !region.Valid() { return }
 		duration, durationErr := region.Duration()
 		if durationErr != nil || duration <= 0 { return }
-		updated, err := editing.RippleInsertTimeAcrossTracks(state.Document.Peek(), state.Playhead.Peek(), duration)
+		updated, err := rippleInsertAcrossTracks(state.Document.Peek(), state.Playhead.Peek(), duration)
 		if err != nil { return }
 		if err := state.CommitDocument(updated); err != nil { return }
 		if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
