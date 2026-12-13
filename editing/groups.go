@@ -11,7 +11,7 @@ import (
 // groupID must be a fresh, non-empty identifier.
 func GroupClips(doc timeline.Document, refs []ClipRef, groupID string) (timeline.Document, error) {
 	if groupID == "" { return timeline.Document{}, errors.New("group ID is required") }
-	out, indexes, err := relationTargets(doc, refs)
+	out, indexes, err := relationTargets(doc, refs, 2)
 	if err != nil { return timeline.Document{}, err }
 	oldGroups := make(map[string]struct{})
 	for _, target := range indexes {
@@ -113,7 +113,9 @@ func ExpandRelatedClips(doc timeline.Document, refs []ClipRef) ([]ClipRef, error
 	queue := make([]ClipRef, 0, len(refs))
 	for _, ref := range refs {
 		if _, ok := byRef[ref]; !ok { return nil, fmt.Errorf("clip %q not found in track %q", ref.ClipID, ref.TrackID) }
-		if _, exists := selected[ref]; !exists { selected[ref] = struct{}{}; queue = append(queue, ref) }
+		if _, exists := selected[ref]; exists { return nil, fmt.Errorf("duplicate clip reference %q", ref.ClipID) }
+		selected[ref] = struct{}{}
+		queue = append(queue, ref)
 	}
 	for len(queue) > 0 {
 		ref := queue[0]
@@ -139,8 +141,8 @@ func ExpandRelatedClips(doc timeline.Document, refs []ClipRef) ([]ClipRef, error
 
 type relationTarget struct { track, clip int }
 
-func relationTargets(doc timeline.Document, refs []ClipRef) (timeline.Document, []relationTarget, error) {
-	if len(refs) < 2 { return timeline.Document{}, nil, errors.New("at least two clips are required") }
+func relationTargets(doc timeline.Document, refs []ClipRef, minimum int) (timeline.Document, []relationTarget, error) {
+	if len(refs) < minimum { return timeline.Document{}, nil, fmt.Errorf("at least %d clip(s) are required", minimum) }
 	out := cloneDocument(doc)
 	seen := make(map[ClipRef]struct{}, len(refs))
 	targets := make([]relationTarget, 0, len(refs))
