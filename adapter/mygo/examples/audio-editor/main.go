@@ -4,6 +4,7 @@ import (
 	"log"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	timelineui "github.com/liuhengloveyou/gotimeline/adapter/mygo"
 	"github.com/liuhengloveyou/gotimeline/engine"
@@ -42,7 +43,14 @@ func main() {
 				if state == nil {
 					state = timelineui.NewState(doc, engine.Viewport{PixelsPerSecond: 80})
 				}
-				timelineui.View(state, timelineui.Options{WaveformProvider: waveformProvider})
+				ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(8)).Children(func() {
+					ui.Box().Style(s.Grow(1), s.Height(s.Fill)).Children(func() {
+						timelineui.View(state, timelineui.Options{WaveformProvider: waveformProvider})
+					})
+					ui.Box().Style(s.Width(320), s.Height(s.Fill)).Children(func() {
+						timelineui.ClipInspector(state, timelineui.InspectorOptions{})
+					})
+				})
 			}),
 		})
 	})
