@@ -231,7 +231,7 @@ func (v *viewRuntime) draw(p *ui.Painter, r ui.Rect) {
 				if right <= left { continue }
 				fill := s.Palette.Accent.Alpha(0.18)
 				border := s.Palette.Accent.Alpha(0.8)
-				if v.selectedAnnotationID == annotation.ID {
+				if v.state.AnnotationSelection.Peek() == annotation.ID {
 					fill = s.Palette.Accent.Alpha(0.34)
 					border = s.Palette.Text
 				}
