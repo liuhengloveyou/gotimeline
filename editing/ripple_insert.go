@@ -170,7 +170,8 @@ func splitClipValue(clip timeline.Clip, at timeline.Time, rightID string) (timel
 	right.FadeIn = 0
 
 	if len(clip.GainEnvelope) > 0 {
-		leftPoints, rightPoints := splitGainEnvelope(clip.GainEnvelope, at-clip.Start)
+		leftPoints, rightPoints, splitErr := splitGainEnvelope(clip.GainEnvelope, at-clip.Start)
+		if splitErr != nil { return timeline.Clip{}, timeline.Clip{}, splitErr }
 		left.GainEnvelope = leftPoints
 		right.GainEnvelope = rightPoints
 	}
