@@ -11,7 +11,7 @@ The adapter tracks the latest MyGo release. Update this requirement when a newer
 
 ## Implemented
 
-`View` draws a native ruler, fixed track-header area, track rows, clip blocks, and playhead. The ruler and clip area share one horizontal time viewport while track names remain fixed.
+`View` draws a native ruler, fixed track-header area, track rows, clip blocks, labeled annotation ranges, and playhead. An annotation with a `TrackID` is rendered in that row's upper annotation lane; drag the body to move it and drag either edge to resize it. Each completed gesture is one undoable edit, pointer cancellation discards the preview, and Delete removes the selected annotation. Annotations without a `TrackID` remain document-level data and are not painted in a row.
 
 Keyboard shortcuts use the default native command map, which hosts can replace through `Options.Keymap` using exported `Shortcut` and `Command` values. MyGo dispatches shortcuts only when focus is within the timeline and the focused text editor has not claimed the key.
 
@@ -20,6 +20,7 @@ Pointer interaction supports:
 - Snapping to clip edges, playhead and markers; optional exact time-grid snapping through `Options.GridInterval` (zero disables the grid)
 
 
+- Annotation range rendering, row-local hit testing, move/edge-resize preview and commit, pointer-cancel rollback, and Delete
 - Playhead scrubbing
 - Single-clip, selected-group, and persistent linked/group movement with preview and atomic commit
 - Native clip context actions for Group, Ungroup, Link, and Unlink; grouped and linked relations persist in the host document
@@ -44,6 +45,7 @@ Editor state and history lifecycle live in `state.go`; host configuration is def
 
 ## Not yet implemented
 
+- Annotation creation UI, keyboard navigation, and a dedicated cue property inspector
 - Complete audio-editor demonstration with a host playback clock and loop-boundary enforcement
 - Touch pinch zoom and full DPI/touch interaction review
 - Track color editing and full multi-selection property editing
@@ -63,7 +65,7 @@ See the root [roadmap](../../ROADMAP.md) and [feature acceptance specification](
 
 The public `View` entry point creates a private `viewRuntime`. Runtime state is kept together in `view_runtime.go`; `timeline.go` only assembles the view and wires its lifecycle. The implementation is split by responsibility:
 
-- `view_render.go`: custom painting, visible-track/clip rendering, waveform and automation overlays.
+- `view_render.go`: custom painting, visible-track/clip rendering, waveform, automation, and annotation overlays.
 - `view_pointer.go`: pointer event dispatch only; press, move, release and cancel phases live in `view_pointer_press.go`, `view_pointer_move.go`, `view_pointer_release.go`, and `view_pointer_cancel.go`.
 - `view_scroll.go`: horizontal pan, vertical track scrolling and pointer-anchored zoom.
 - `view_actions.go`: editing commands and their document/history callbacks.
