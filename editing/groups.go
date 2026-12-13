@@ -36,7 +36,7 @@ func GroupClips(doc timeline.Document, refs []ClipRef, groupID string) (timeline
 
 // UngroupClips removes the group relation for every group touched by refs.
 func UngroupClips(doc timeline.Document, refs []ClipRef) (timeline.Document, error) {
-	out, indexes, err := relationTargets(doc, refs, 2)
+	out, indexes, err := relationTargets(doc, refs, 1)
 	if err != nil { return timeline.Document{}, err }
 	groups := make(map[string]struct{})
 	for _, target := range indexes {
