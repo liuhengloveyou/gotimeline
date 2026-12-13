@@ -216,6 +216,35 @@ func (v *viewRuntime) draw(p *ui.Painter, r ui.Rect) {
 				name := p.ShapeText(clip.ID, s.FontSize(10), 0)
 				p.Text(name, left+6, y+29, s.Palette.Text)
 			}
+
+			for _, annotation := range doc.Annotations {
+				if annotation.TrackID != track.ID { continue }
+				start, end := annotation.Start, annotation.End
+				if v.annotationDrag != nil && v.annotationDrag.ID == annotation.ID {
+					start, end = v.annotationDrag.PreviewStart, v.annotationDrag.PreviewEnd
+				}
+				x0, e0 := viewport.XAt(start)
+				x1, e1 := viewport.XAt(end)
+				if e0 != nil || e1 != nil || x1 <= 0 || x0 >= float64(r.W-headerWidth) { continue }
+				left := max(r.X+headerWidth, r.X+headerWidth+float32(x0))
+				right := min(r.X+r.W, r.X+headerWidth+float32(x1))
+				if right <= left { continue }
+				fill := s.Palette.Accent.Alpha(0.18)
+				border := s.Palette.Accent.Alpha(0.8)
+				if v.selectedAnnotationID == annotation.ID {
+					fill = s.Palette.Accent.Alpha(0.34)
+					border = s.Palette.Text
+				}
+				rect := ui.Rect{X:left, Y:y+5, W:right-left, H:18}
+				p.Fill(rect, fill, 3)
+				p.Border(rect, border, 1, 3)
+				labelText := annotation.Text
+				if annotation.Speaker != "" { labelText = annotation.Speaker + ": " + labelText }
+				if labelText == "" { labelText = annotation.ID }
+				label := p.ShapeText(labelText, s.FontSize(9), 0)
+				p.Text(label, left+4, rect.Y+4, s.Palette.Text)
+			}
+
 			borderColor:=s.Palette.Border
 			borderWidth:=float32(1)
 			if v.trackResize!=nil && v.trackResize.TrackID==track.ID { borderColor=s.Palette.Accent; borderWidth=2 }
