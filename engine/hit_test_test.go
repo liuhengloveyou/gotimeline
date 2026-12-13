@@ -127,3 +127,27 @@ func TestHitTestSupportsVariableTrackHeights(t *testing.T) {
 	layout.TrackHeights=[]float64{72}
 	if _,err:=HitTestIndexed(doc,BuildHitIndex(doc),Viewport{PixelsPerSecond:100},150,135,layout);err==nil { t.Fatal("mismatched track height list should fail") }
 }
+
+
+func benchmarkTimelineDocument(clipCount int) timeline.Document {
+	clips := make([]timeline.Clip, clipCount)
+	for i := range clips {
+		start := timeline.Time(i) * 2 * timeline.Second
+		clips[i] = timeline.Clip{ID:fmt.Sprintf("clip-%06d", i), Start:start, SourceIn:0, SourceOut:timeline.Second, Rate:timeline.NormalRate()}
+	}
+	return timeline.Document{Tracks:[]timeline.Track{{ID:"track",Kind:timeline.TrackAudio,Clips:clips}}}
+}
+
+func BenchmarkBuildHitIndex100K(b *testing.B) {
+	doc := benchmarkTimelineDocument(100_000)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ { _ = BuildHitIndex(doc) }
+}
+
+func BenchmarkVisibleClipQuery100K(b *testing.B) {
+	index := BuildHitIndex(benchmarkTimelineDocument(100_000))
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ { _ = index.VisibleClips("track", 199_998*timeline.Second, 199_999*timeline.Second) }
+}
