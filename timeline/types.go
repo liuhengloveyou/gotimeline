@@ -187,15 +187,38 @@ type Marker struct {
 	Color string
 }
 
+// Annotation is a labeled half-open timeline range, suitable for dialogue cues,
+// subtitles, transcript segments, and review notes. It is document data so edits
+// participate in persistence and undo/redo.
+type Annotation struct {
+	ID string
+	Start Time
+	End Time
+	Text string
+	Speaker string
+	Color string
+}
+
+// Cue is an equivalent domain name for an annotation used by audio editors.
+type Cue = Annotation
+
 type Document struct {
 	ID     string
 	Tracks []Track
 	Media  []Media
 	Markers []Marker
+	Annotations []Annotation
 }
 
 func (d Document) Validate() error {
 	if d.ID == "" { return errors.New("document ID is required") }
+	annotationIDs := make(map[string]struct{}, len(d.Annotations))
+	for _, annotation := range d.Annotations {
+		if annotation.ID == "" { return errors.New("annotation ID is required") }
+		if _, exists := annotationIDs[annotation.ID]; exists { return fmt.Errorf("duplicate annotation ID %q", annotation.ID) }
+		annotationIDs[annotation.ID] = struct{}{}
+		if annotation.Start < 0 || annotation.End <= annotation.Start { return fmt.Errorf("annotation %q has invalid time range", annotation.ID) }
+	}
 	markerIDs:=make(map[string]struct{},len(d.Markers))
 	for _,marker:=range d.Markers {
 		if marker.ID=="" { return errors.New("marker ID is required") }
