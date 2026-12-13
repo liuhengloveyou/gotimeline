@@ -173,6 +173,9 @@ func (s *State) cachedHitIndex(doc timeline.Document) *engine.HitIndex {
 
 // Options configures host notifications from the editor.
 type Options struct {
+	// Keymap replaces the default keyboard shortcuts when non-nil. The MyGo
+	// shortcut dispatcher respects text-input focus and platform modifiers.
+	Keymap           map[Shortcut]Command
 	SnapPixels       float64
 	// GridInterval enables time-grid snapping when positive; zero disables it.
 	GridInterval     timeline.Time
@@ -1303,33 +1306,37 @@ func View(state *State, options Options) ui.Element {
 			el.Repaint()
 		}
 	}
-	el = el.
-		OnShortcut(ui.Cmd|ui.Shift, ui.KeyM, addMarkerAtPlayhead).
-		OnShortcut(ui.Cmd, ui.KeyA, selectAll).
-		OnShortcut(0, ui.KeyEscape, clearSelection).
-		OnShortcut(0, ui.KeyLeft, nudgeLeft).
-		OnShortcut(0, ui.KeyRight, nudgeRight).
-		OnShortcut(ui.Shift, ui.KeyLeft, nudgeLeftLarge).
-		OnShortcut(ui.Shift, ui.KeyRight, nudgeRightLarge).
-		OnShortcut(0, ui.KeySpace, playPause).
-		OnShortcut(0, ui.KeyL, toggleLoop).
-		OnShortcut(ui.Cmd|ui.Shift, ui.KeyL, clearLoopRegion).
-		OnShortcut(ui.Cmd, ui.KeyB, splitSelectedAtPlayhead).
-		OnShortcut(ui.Cmd, ui.KeyC, copySelected).
-		OnShortcut(ui.Cmd|ui.Shift, ui.KeyF, fitSelection).
-		OnShortcut(ui.Cmd, ui.Key0, fitAll).
-		OnShortcut(ui.Cmd, ui.KeyX, cutSelected).
-		OnShortcut(ui.Cmd, ui.KeyV, pasteClipboard).
-		OnShortcut(0, ui.KeyBackspace, deleteSelected).
-		OnShortcut(0, ui.KeyDelete, deleteSelected).
-		OnShortcut(ui.Cmd|ui.Shift, ui.KeyBackspace, rippleDeleteSelected).
-		OnShortcut(ui.Cmd|ui.Shift|ui.Alt, ui.KeyBackspace, rippleDeleteAcrossTracks).
-		OnShortcut(ui.Cmd|ui.Shift, ui.KeyI, rippleInsertLoopAtPlayhead).
-		OnShortcut(ui.Cmd, ui.KeyD, duplicateSelected).
-		OnShortcut(ui.Cmd, ui.KeyZ, undo).
-		OnShortcut(ui.Cmd|ui.Shift, ui.KeyZ, redo).
-		OnShortcut(ui.Cmd, ui.KeyY, redo).
-		ContextMenu(func(m *ui.Menu) {
+	keyHandlers := map[Command]func(){
+		CommandAddMarker: addMarkerAtPlayhead,
+		CommandSelectAll: selectAll,
+		CommandClearSelection: clearSelection,
+		CommandNudgeLeft: nudgeLeft,
+		CommandNudgeRight: nudgeRight,
+		CommandNudgeLeftLarge: nudgeLeftLarge,
+		CommandNudgeRightLarge: nudgeRightLarge,
+		CommandPlayPause: playPause,
+		CommandToggleLoop: toggleLoop,
+		CommandClearLoop: clearLoopRegion,
+		CommandSplitAtPlayhead: splitSelectedAtPlayhead,
+		CommandCopy: copySelected,
+		CommandCut: cutSelected,
+		CommandPaste: pasteClipboard,
+		CommandDelete: deleteSelected,
+		CommandRippleDelete: rippleDeleteSelected,
+		CommandRippleDeleteAcrossTracks: rippleDeleteAcrossTracks,
+		CommandRippleInsertLoop: rippleInsertLoopAtPlayhead,
+		CommandDuplicate: duplicateSelected,
+		CommandUndo: undo,
+		CommandRedo: redo,
+		CommandFitSelection: fitSelection,
+		CommandFitAll: fitAll,
+		CommandGroup: groupSelected,
+		CommandUngroup: ungroupSelected,
+		CommandLink: linkSelected,
+		CommandUnlink: unlinkSelected,
+	}
+	el = applyKeymap(el, options.Keymap, keyHandlers)
+	el = el.ContextMenu(func(m *ui.Menu) {
 			selection := state.Selection.Peek()
 			if state.LoopRegion.Peek().Valid() {
 				m.Item("Ripple Insert Loop at Playhead").OnClick(rippleInsertLoopAtPlayhead)
