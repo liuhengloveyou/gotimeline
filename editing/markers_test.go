@@ -31,3 +31,15 @@ func TestMarkerCommandsRejectInvalidAndStaleReferences(t *testing.T) {
 	if _,err:=DeleteMarkers(added,[]string{"m","missing"});err==nil { t.Fatal("atomic marker delete should reject stale ID") }
 	if len(added.Markers)!=1 { t.Fatal("failed delete mutated input") }
 }
+
+
+func TestUpdateMarkerMetadata(t *testing.T) {
+	doc := sampleDocument()
+	added, err := AddMarker(doc, timeline.Marker{ID:"chapter", Position:timeline.Second, Name:"Intro"})
+	if err != nil { t.Fatal(err) }
+	updated, err := UpdateMarkerMetadata(added, "chapter", "Opening", "#E6A23C")
+	if err != nil { t.Fatal(err) }
+	if updated.Markers[0].Name != "Opening" || updated.Markers[0].Color != "#E6A23C" { t.Fatalf("marker metadata = %+v", updated.Markers[0]) }
+	if added.Markers[0].Name != "Intro" || added.Markers[0].Color != "" { t.Fatal("metadata update mutated input document") }
+	if _, err := UpdateMarkerMetadata(added, "missing", "x", ""); err == nil { t.Fatal("missing marker should fail") }
+}
