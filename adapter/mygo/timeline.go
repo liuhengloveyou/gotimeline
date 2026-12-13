@@ -15,6 +15,10 @@ func (v *viewRuntime) build() ui.Element {
 		EdgeTolerance: 6,
 	}
 
+	if v.options.WaveformProvider != nil {
+		v.waveforms = newWaveformAsync(v.state, v.options.WaveformProvider, float64(headerWidth))
+	}
+
 	v.el = ui.Box().
 		Style(s.Width(s.Fill), s.Height(260), s.Background(s.Palette.Surface)).
 		Focusable()
@@ -29,14 +33,14 @@ func (v *viewRuntime) build() ui.Element {
 		doc:=v.state.Document.Peek()
 		start,end,ok,err:=v.state.Selection.Peek().Bounds(doc)
 		if err!=nil || !ok { return }
-		fitTimelineRange(v.state, start, end, float64(surfaceWidth-headerWidth))
+		fitTimelineRange(v.state, start, end, float64(v.surfaceWidth-headerWidth))
 	}
 	fitAll := func() {
 		doc:=v.state.Document.Peek()
 		selection:=(editing.Selection{}).SelectAll(doc)
 		start,end,ok,err:=selection.Bounds(doc)
 		if err!=nil || !ok { return }
-		fitTimelineRange(v.state,start,end,float64(surfaceWidth-headerWidth))
+		fitTimelineRange(v.state,start,end,float64(v.surfaceWidth-headerWidth))
 	}
 	splitSelectedAtPlayhead := func() {
 		selection:=v.state.Selection.Peek()
@@ -96,7 +100,7 @@ func (v *viewRuntime) build() ui.Element {
 		updated,err:=editing.AddMarker(doc,timeline.Marker{ID:id,Position:v.state.Playhead.Peek(),Name:id})
 		if err!=nil { return }
 		if err:=v.state.CommitDocument(updated);err!=nil { return }
-		selectedMarkerID=id
+		v.selectedMarkerID=id
 		if v.options.OnDocumentChange!=nil { v.options.OnDocumentChange(updated) }
 		v.el.Repaint()
 	}
@@ -104,21 +108,21 @@ func (v *viewRuntime) build() ui.Element {
 		selection:=v.state.Selection.Peek()
 		if len(selection.Clips)==0 { return }
 		copied,err:=editing.CopyClips(v.state.Document.Peek(),selection.Clips)
-		if err==nil { clipboard=&copied }
+		if err==nil { v.clipboard=&copied }
 	}
 	cutSelected := func() {
 		selection:=v.state.Selection.Peek()
 		if len(selection.Clips)==0 { return }
 		updated,copied,err:=editing.CutClips(v.state.Document.Peek(),selection.Clips)
 		if err!=nil || v.state.CommitDocument(updated)!=nil { return }
-		clipboard=&copied
+		v.clipboard=&copied
 		setSelection(v.state,v.options,editing.Selection{})
 		if v.options.OnDocumentChange!=nil { v.options.OnDocumentChange(updated) }
 		v.el.Repaint()
 	}
 	pasteClipboard := func() {
-		if clipboard==nil { return }
-		updated,refs,err:=pasteTimelineClipboard(v.state.Document.Peek(),*clipboard,v.state.Playhead.Peek())
+		if v.clipboard==nil { return }
+		updated,refs,err:=pasteTimelineClipboard(v.state.Document.Peek(),*v.clipboard,v.state.Playhead.Peek())
 		if err!=nil || v.state.CommitDocument(updated)!=nil { return }
 		next:=editing.Selection{}
 		for _,ref:=range refs {
@@ -129,7 +133,7 @@ func (v *viewRuntime) build() ui.Element {
 		v.el.Repaint()
 	}
 	duplicateSelected := func() {
-		automationPointSelection = nil
+		v.automationPointSelection = nil
 		selection := v.state.Selection.Peek()
 		if len(selection.Clips)==0 { return }
 		updated,refs,err:=duplicateSelectedClips(v.state.Document.Peek(),selection.Clips)
@@ -178,7 +182,7 @@ func (v *viewRuntime) build() ui.Element {
 		v.el.Repaint()
 	}
 	rippleDeleteSelected := func() {
-		automationPointSelection = nil
+		v.automationPointSelection = nil
 		selection:=v.state.Selection.Peek()
 		if len(selection.Clips)==0 { return }
 		updated,err:=editing.RippleDeleteClips(v.state.Document.Peek(),selection.Clips)
@@ -189,7 +193,7 @@ func (v *viewRuntime) build() ui.Element {
 		v.el.Repaint()
 	}
 	rippleDeleteAcrossTracks := func() {
-		automationPointSelection = nil
+		v.automationPointSelection = nil
 		selection := v.state.Selection.Peek()
 		if len(selection.Clips) == 0 { return }
 		updated, err := editing.RippleDeleteClipsAcrossTracks(v.state.Document.Peek(), selection.Clips)
@@ -200,7 +204,7 @@ func (v *viewRuntime) build() ui.Element {
 		v.el.Repaint()
 	}
 	rippleInsertLoopAtPlayhead := func() {
-		automationPointSelection = nil
+		v.automationPointSelection = nil
 		region := v.state.LoopRegion.Peek()
 		if !region.Valid() { return }
 		duration, durationErr := region.Duration()
@@ -281,18 +285,18 @@ func (v *viewRuntime) build() ui.Element {
 		v.el.Repaint()
 	}
 	deleteSelected := func() {
-		if selectedMarkerID!="" {
-			id:=selectedMarkerID
-			selectedMarkerID=""
+		if v.selectedMarkerID!="" {
+			id:=v.selectedMarkerID
+			v.selectedMarkerID=""
 			if updated,err:=editing.DeleteMarkers(v.state.Document.Peek(),[]string{id});err==nil && v.state.CommitDocument(updated)==nil {
 				if v.options.OnDocumentChange!=nil { v.options.OnDocumentChange(updated) }
 				v.el.Repaint()
 			}
 			return
 		}
-		if automationPointSelection != nil {
-			ref := *automationPointSelection
-			automationPointSelection = nil
+		if v.automationPointSelection != nil {
+			ref := *v.automationPointSelection
+			v.automationPointSelection = nil
 			if updated, err := editing.DeleteClipGainPoint(v.state.Document.Peek(),ref.TrackID,ref.ClipID,ref.Index); err == nil && v.state.CommitDocument(updated) == nil {
 				if v.options.OnDocumentChange != nil { v.options.OnDocumentChange(updated) }
 				v.el.Repaint()
@@ -309,14 +313,14 @@ func (v *viewRuntime) build() ui.Element {
 		v.el.Repaint()
 	}
 	undo := func() {
-		automationPointSelection = nil
+		v.automationPointSelection = nil
 		if doc, ok := v.state.Undo(); ok {
 			if v.options.OnDocumentChange != nil { v.options.OnDocumentChange(doc) }
 			v.el.Repaint()
 		}
 	}
 	redo := func() {
-		automationPointSelection = nil
+		v.automationPointSelection = nil
 		if doc, ok := v.state.Redo(); ok {
 			if v.options.OnDocumentChange != nil { v.options.OnDocumentChange(doc) }
 			v.el.Repaint()
@@ -376,7 +380,7 @@ func (v *viewRuntime) build() ui.Element {
 				m.Item("Ripple Delete Across Tracks").OnClick(rippleDeleteAcrossTracks)
 				m.Item("Delete").Danger().OnClick(deleteSelected)
 			}
-			if clipboard != nil {
+			if v.clipboard != nil {
 				if len(selection.Clips) > 0 { m.Separator() }
 				m.Item("Paste at Playhead").OnClick(pasteClipboard)
 			}
@@ -388,7 +392,7 @@ func (v *viewRuntime) build() ui.Element {
 	// the timeline surface below.
 	v.el = v.el.Children(func() {
 		ui.ForStore(func() []trackContextTarget {
-			return buildTrackContextTargets(v.state.Document.Get(), v.state.TrackScroll.Get(), rulerHeight, trackResize)
+			return buildTrackContextTargets(v.state.Document.Get(), v.state.TrackScroll.Get(), rulerHeight, v.trackResize)
 		}, func(target trackContextTarget) string { return target.TrackID }, func(row *ui.Store[trackContextTarget]) {
 			top := row.Select(func(target *trackContextTarget) float32 { return target.Top })
 			height := row.Select(func(target *trackContextTarget) float32 { return target.Height })
@@ -415,7 +419,7 @@ func (v *viewRuntime) build() ui.Element {
 		})
 
 		ui.ForStore(func() []clipContextTarget {
-			return buildClipContextTargets(v.state.Document.Get(), v.state.Viewport.Get(), v.state.TrackScroll.Get(), v.state.WaveformWidth.Get(), headerWidth, rulerHeight, clipTop, clipHeight, trackResize)
+			return buildClipContextTargets(v.state.Document.Get(), v.state.Viewport.Get(), v.state.TrackScroll.Get(), v.state.WaveformWidth.Get(), headerWidth, rulerHeight, clipTop, clipHeight, v.trackResize)
 		}, func(target clipContextTarget) string { return target.Ref.TrackID + "/" + target.Ref.ClipID }, func(item *ui.Store[clipContextTarget]) {
 			left := item.Select(func(target *clipContextTarget) float32 { return target.Left })
 			top := item.Select(func(target *clipContextTarget) float32 { return target.Top })
