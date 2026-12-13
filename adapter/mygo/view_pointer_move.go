@@ -40,6 +40,11 @@ if v.loopRegionDrag != nil {
 				v.el.Repaint()
 				return
 			}
+			if v.annotationDrag != nil {
+				updateAnnotationDragPreview(v.annotationDrag, v.state.Viewport.Peek(), ev.X-headerWidth)
+				v.el.Repaint()
+				return
+			}
 			if v.markerDrag!=nil {
 				if at,err:=v.state.Viewport.Peek().TimeAt(float64(ev.X-headerWidth));err==nil {
 					if at<0 { at=0 }
