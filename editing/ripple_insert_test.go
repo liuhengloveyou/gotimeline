@@ -73,8 +73,9 @@ func TestRippleInsertAcrossTracksSplitsCrossingClipAndPreservesMapping(t *testin
 	if left.FadeIn != 200*timeline.Millisecond || left.FadeOut != 0 || right.FadeIn != 0 || right.FadeOut != 300*timeline.Millisecond {
 		t.Fatalf("outer fades were not preserved: left=%+v right=%+v", left, right)
 	}
-	if len(left.GainEnvelope) != 2 || len(right.GainEnvelope) != 2 ||
-		left.GainEnvelope[1].Offset != timeline.Second || right.GainEnvelope[0].Offset != 0 {
+	if len(left.GainEnvelope) != 2 || len(right.GainEnvelope) != 3 ||
+		left.GainEnvelope[1].Offset != timeline.Second || right.GainEnvelope[0].Offset != 0 ||
+		left.GainEnvelope[1].Value != 0.75 || right.GainEnvelope[0].Value != 0.75 {
 		t.Fatalf("automation was not split at the edit point: left=%+v right=%+v", left.GainEnvelope, right.GainEnvelope)
 	}
 	if got.Tracks[0].Clips[2].Start != 8*timeline.Second {
