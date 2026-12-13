@@ -115,3 +115,20 @@ func TestGlobalRippleDeleteUnlinksSurvivingCueWhenPeerIsRemoved(t *testing.T) {
 	if len(updated.Annotations) != 1 { t.Fatalf("expected deleted cue to be removed: %+v", updated.Annotations) }
 	if updated.Annotations[0].EndLinkID != "" { t.Fatalf("surviving cue retained dangling endpoint link: %+v", updated.Annotations[0]) }
 }
+
+
+func TestGlobalRippleInsertUnlinksBoundaryWhenItCreatesGap(t *testing.T) {
+	doc := sampleDocument()
+	doc.Annotations = []timeline.Annotation{
+		{ID:"left", Start:4*timeline.Second, End:5*timeline.Second, EndLinkID:"right"},
+		{ID:"right", Start:5*timeline.Second, End:6*timeline.Second, StartLinkID:"left"},
+	}
+	updated, err := RippleInsertTimeAcrossTracks(doc, 5*timeline.Second, timeline.Second)
+	if err != nil { t.Fatal(err) }
+	if updated.Annotations[0].End != 5*timeline.Second || updated.Annotations[1].Start != 6*timeline.Second {
+		t.Fatalf("ripple insert did not open the expected gap: %+v", updated.Annotations)
+	}
+	if updated.Annotations[0].EndLinkID != "" || updated.Annotations[1].StartLinkID != "" {
+		t.Fatalf("link should be removed when insertion separates endpoints: %+v", updated.Annotations)
+	}
+}
