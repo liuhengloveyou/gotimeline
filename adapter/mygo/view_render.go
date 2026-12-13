@@ -98,6 +98,9 @@ func (v *viewRuntime) draw(p *ui.Painter, r ui.Rect) {
 			if y>=r.Y+r.H { break }
 			if y+rowHeight<r.Y { continue }
 			p.Line(r.X, y, r.X+r.W, y, 1, s.Palette.Border)
+			trackColor := s.Palette.Accent
+			if track.Color != "" { if parsed, colorErr := s.ParseHex(track.Color); colorErr == nil { trackColor = parsed } }
+			p.Fill(ui.Rect{X:r.X+1, Y:y+1, W:3, H:max(float32(0), rowHeight-2)}, trackColor, 1)
 			labelColor := s.Palette.Text
 			if track.Muted || track.Locked {
 				labelColor = s.Palette.TextMuted
@@ -157,8 +160,8 @@ func (v *viewRuntime) draw(p *ui.Painter, r ui.Rect) {
 				right := min(r.X+r.W, r.X+headerWidth+float32(x1))
 				if right <= left { continue }
 				rect := ui.Rect{X: left, Y: y+float32(clipTop), W: right-left, H: float32(clipHeight)}
-				fill := s.Palette.Accent.Alpha(0.24)
-				border := s.Palette.Accent
+				fill := trackColor.Alpha(0.24)
+				border := trackColor
 				if track.Muted || track.Locked || clip.Muted {
 					fill = s.Palette.TextMuted.Alpha(0.10)
 					border = s.Palette.TextMuted
@@ -167,7 +170,7 @@ func (v *viewRuntime) draw(p *ui.Painter, r ui.Rect) {
 					if track.Muted || clip.Muted {
 						fill = s.Palette.TextMuted.Alpha(0.20)
 					} else {
-						fill = s.Palette.Accent.Alpha(0.42)
+						fill = trackColor.Alpha(0.42)
 					}
 					border = s.Palette.Text
 				}
