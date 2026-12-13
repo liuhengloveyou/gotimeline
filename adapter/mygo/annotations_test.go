@@ -55,3 +55,17 @@ func TestAdjacentAnnotationIDChronologicalAndClamped(t *testing.T) {
 	if got := adjacentAnnotationID(doc, "missing", -1); got != "later" { t.Fatalf("stale selection should choose last cue, got %q", got) }
 	if got := adjacentAnnotationID(timeline.Document{}, "", 1); got != "" { t.Fatalf("empty document cue = %q", got) }
 }
+
+
+func TestAdjacentAnnotationPairUsesChronologicalOrder(t *testing.T) {
+	doc := timeline.Document{Annotations: []timeline.Annotation{
+		{ID:"last", Start:3*timeline.Second, End:4*timeline.Second},
+		{ID:"first", Start:timeline.Second, End:2*timeline.Second},
+		{ID:"middle", Start:2*timeline.Second, End:3*timeline.Second},
+	}}
+	left, right, ok := adjacentAnnotationPair(doc, "middle")
+	if !ok || left != "middle" || right != "last" { t.Fatalf("middle pair = %q, %q, %v", left, right, ok) }
+	left, right, ok = adjacentAnnotationPair(doc, "last")
+	if !ok || left != "middle" || right != "last" { t.Fatalf("last pair = %q, %q, %v", left, right, ok) }
+	if _, _, ok := adjacentAnnotationPair(doc, "missing"); ok { t.Fatal("missing cue should not resolve a link pair") }
+}
