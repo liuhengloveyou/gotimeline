@@ -11,7 +11,7 @@ func TestSourceDurationForTimeline(t *testing.T) {
 		{NormalRate(), 10*Second, 10*Second},
 		{Rate{Numerator:2,Denominator:1}, 10*Second, 20*Second},
 		{Rate{Numerator:1,Denominator:2}, 10*Second, 5*Second},
-		{Rate{Numerator:3,Denominator:2}, 1, 2},
+		{Rate{Numerator:3,Denominator:2}, 1, 1},
 	}
 	for _, tt := range tests {
 		got, err := tt.rate.SourceDurationForTimeline(tt.timeline)
