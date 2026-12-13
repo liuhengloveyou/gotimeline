@@ -36,7 +36,7 @@ func GroupClips(doc timeline.Document, refs []ClipRef, groupID string) (timeline
 
 // UngroupClips removes the group relation for every group touched by refs.
 func UngroupClips(doc timeline.Document, refs []ClipRef) (timeline.Document, error) {
-	out, indexes, err := relationTargets(doc, refs)
+	out, indexes, err := relationTargets(doc, refs, 2)
 	if err != nil { return timeline.Document{}, err }
 	groups := make(map[string]struct{})
 	for _, target := range indexes {
@@ -54,7 +54,7 @@ func UngroupClips(doc timeline.Document, refs []ClipRef) (timeline.Document, err
 // Moving or trimming any member will move or trim every linked member.
 func LinkClips(doc timeline.Document, refs []ClipRef, linkID string) (timeline.Document, error) {
 	if linkID == "" { return timeline.Document{}, errors.New("link ID is required") }
-	out, indexes, err := relationTargets(doc, refs)
+	out, indexes, err := relationTargets(doc, refs, 2)
 	if err != nil { return timeline.Document{}, err }
 	oldLinks := make(map[string]struct{})
 	for _, target := range indexes {
@@ -79,7 +79,7 @@ func LinkClips(doc timeline.Document, refs []ClipRef, linkID string) (timeline.D
 
 // UnlinkClips removes the link relation for every linked set touched by refs.
 func UnlinkClips(doc timeline.Document, refs []ClipRef) (timeline.Document, error) {
-	out, indexes, err := relationTargets(doc, refs)
+	out, indexes, err := relationTargets(doc, refs, 1)
 	if err != nil { return timeline.Document{}, err }
 	links := make(map[string]struct{})
 	for _, target := range indexes {
