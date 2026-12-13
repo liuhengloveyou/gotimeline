@@ -39,3 +39,19 @@ func TestNextTimelineAnnotationID(t *testing.T) {
 	doc := timeline.Document{Annotations: []timeline.Annotation{{ID:"cue-1"}, {ID:"cue-3"}}}
 	if got := nextTimelineAnnotationID(doc); got != "cue-2" { t.Fatalf("cue ID = %q", got) }
 }
+
+
+func TestAdjacentAnnotationIDChronologicalAndClamped(t *testing.T) {
+	doc := timeline.Document{Annotations: []timeline.Annotation{
+		{ID:"later", Start:3*timeline.Second, End:4*timeline.Second},
+		{ID:"first", Start:timeline.Second, End:2*timeline.Second},
+		{ID:"middle", Start:2*timeline.Second, End:3*timeline.Second},
+	}}
+	if got := adjacentAnnotationID(doc, "", 1); got != "first" { t.Fatalf("first cue = %q", got) }
+	if got := adjacentAnnotationID(doc, "first", 1); got != "middle" { t.Fatalf("next cue = %q", got) }
+	if got := adjacentAnnotationID(doc, "middle", 1); got != "later" { t.Fatalf("last cue = %q", got) }
+	if got := adjacentAnnotationID(doc, "later", 1); got != "later" { t.Fatalf("navigation should clamp at end, got %q", got) }
+	if got := adjacentAnnotationID(doc, "", -1); got != "later" { t.Fatalf("last cue from empty selection = %q", got) }
+	if got := adjacentAnnotationID(doc, "missing", -1); got != "later" { t.Fatalf("stale selection should choose last cue, got %q", got) }
+	if got := adjacentAnnotationID(timeline.Document{}, "", 1); got != "" { t.Fatalf("empty document cue = %q", got) }
+}
