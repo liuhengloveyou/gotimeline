@@ -1154,9 +1154,19 @@ func View(state *State, options Options) ui.Element {
 		doc := state.Document.Peek()
 		allMuted := true
 		for _, ref := range selection.Clips {
-			_, clip, err := findClipInDocument(doc, ref.TrackID, ref.ClipID)
-			if err != nil { return }
-			if !clip.Muted { allMuted = false }
+			found := false
+			for _, track := range doc.Tracks {
+				if track.ID != ref.TrackID { continue }
+				for _, clip := range track.Clips {
+					if clip.ID == ref.ClipID {
+						found = true
+						if !clip.Muted { allMuted = false }
+						break
+					}
+				}
+				break
+			}
+			if !found { return }
 		}
 		for _, ref := range selection.Clips {
 			updated, err := editing.SetClipMuted(doc, ref.TrackID, ref.ClipID, !allMuted)
