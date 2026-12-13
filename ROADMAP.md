@@ -15,6 +15,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Document, track, media, and clip model
 - [x] Document validation and stable IDs
 - [x] Nanosecond time and rational playback-rate model
+- [x] Exact timecode parse/format helpers supporting nanosecond precision
 - [x] Viewport coordinate transforms
 - [x] Pointer-anchored zoom, horizontal pan, visible-range query, and fit-range helper
 - [x] Timeline clip hit testing
