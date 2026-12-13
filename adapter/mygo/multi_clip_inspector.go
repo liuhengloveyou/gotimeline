@@ -26,14 +26,12 @@ func MultiClipInspector(state *State, options MultiClipInspectorOptions) ui.Elem
 	gain := ui.NewSignal("")
 	status := ui.NewSignal("Select two or more clips to edit common properties.")
 	ready := ui.NewSignal(false)
-	muteLabel := ui.NewSignal("Mute selected")
 	allMuted := ui.NewSignal(false)
 	refresh := func() {
 		doc, selection := state.Document.Peek(), state.Selection.Peek()
 		if len(selection.Clips) < 2 {
 			ready.Set(false)
 			gain.Set("")
-			muteLabel.Set("Mute selected")
 			status.Set("Select two or more clips to edit common properties.")
 			return
 		}
@@ -62,7 +60,6 @@ func MultiClipInspector(state *State, options MultiClipInspectorOptions) ui.Elem
 		if mixedGain { gain.Set("") } else { gain.Set(strconv.FormatFloat(firstGain, 'g', -1, 64)) }
 		all := mutedCount == len(selection.Clips)
 		allMuted.Set(all)
-		if all { muteLabel.Set("Unmute selected") } else { muteLabel.Set("Mute selected") }
 		status.Set(fmt.Sprintf("%d clips selected · %d muted", len(selection.Clips), mutedCount))
 	}
 	applyGain := func() {
@@ -102,7 +99,8 @@ func MultiClipInspector(state *State, options MultiClipInspectorOptions) ui.Elem
 		})
 		ui.Row().Style(s.Justify(s.End), s.Gap(8)).Children(func() {
 			ui.Button("Reload").OnClick(refresh)
-			ui.Button(func() string { return muteLabel.Get() }).Disabled(func() bool { return !ready.Get() }).OnClick(toggleMute)
+			ui.Button("Mute selected").Disabled(func() bool { return !ready.Get() || allMuted.Get() }).OnClick(toggleMute)
+			ui.Button("Unmute selected").Disabled(func() bool { return !ready.Get() || !allMuted.Get() }).OnClick(toggleMute)
 			ui.PrimaryButton("Apply gain").Disabled(func() bool { return !ready.Get() }).OnClick(applyGain)
 		})
 	})
