@@ -14,6 +14,7 @@ if v.loopRegionDrag != nil {
 			v.trackResize = nil
 			v.trackReorder = nil
 			v.markerDrag = nil
+			v.annotationDrag = nil
 			v.volumeDrag = nil
 			v.gainDrag = nil
 			v.automationDrag = nil
