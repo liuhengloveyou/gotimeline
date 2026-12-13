@@ -36,6 +36,8 @@ func (v *viewRuntime) build() ui.Element {
 		CommandAddAnnotation: actions.addAnnotationAtPlayhead,
 		CommandPreviousAnnotation: actions.previousAnnotation,
 		CommandNextAnnotation: actions.nextAnnotation,
+		CommandLinkAnnotation: actions.linkAnnotation,
+		CommandUnlinkAnnotation: actions.unlinkAnnotation,
 		CommandSelectAll: actions.selectAll,
 		CommandClearSelection: actions.clearSelection,
 		CommandNudgeLeft: actions.nudgeLeft,
