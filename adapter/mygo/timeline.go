@@ -25,6 +25,7 @@ type State struct {
 	Selection *ui.Store[editing.Selection]
 	LoopRegion *ui.Signal[timeline.TimeRange]
 	LoopEnabled *ui.Signal[bool]
+	PlaybackFollow *ui.Signal[bool]
 	history   *editing.History
 	hitIndex *engine.HitIndex
 }
@@ -59,6 +60,7 @@ func NewState(doc timeline.Document, viewport engine.Viewport) *State {
 		Selection: ui.NewStore(editing.Selection{}),
 		LoopRegion: ui.NewSignal(timeline.TimeRange{}),
 		LoopEnabled: ui.NewSignal(false),
+		PlaybackFollow: ui.NewSignal(false),
 		history: history,
 	}
 }
