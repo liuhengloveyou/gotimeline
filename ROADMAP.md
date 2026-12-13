@@ -75,7 +75,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [ ] Property-based and regression tests for editing invariants
 - [ ] DPI, touchpad, keyboard-only, and multi-platform interaction review
 - [ ] Benchmarks for large track/clip counts and visible-range rendering
-- [ ] Host playback-clock and transport integration example, including actual loop-boundary enforcement by the host
+- [x] Host-driven playback-position API that stays outside document history, with optional viewport follow mode
+- [ ] Runnable host playback-clock example with actual loop-boundary enforcement by the host
 - [ ] API stability review and tagged pre-release
 
 ## Later extensibility
