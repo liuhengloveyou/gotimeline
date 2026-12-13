@@ -192,6 +192,8 @@ type Marker struct {
 // participate in persistence and undo/redo.
 type Annotation struct {
 	ID string
+	// TrackID assigns the annotation to a visual timeline row. Empty means global.
+	TrackID string
 	Start Time
 	End Time
 	Text string
@@ -294,6 +296,11 @@ func (d Document) Validate() error {
 				}
 				previousOffset = point.Offset
 			}
+		}
+	}
+	for _, annotation := range d.Annotations {
+		if annotation.TrackID != "" {
+			if _, ok := trackIDs[annotation.TrackID]; !ok { return fmt.Errorf("annotation %q references unknown track %q", annotation.ID, annotation.TrackID) }
 		}
 	}
 	return nil
