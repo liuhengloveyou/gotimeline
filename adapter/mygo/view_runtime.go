@@ -7,6 +7,14 @@ import (
 	"github.com/liuhengloveyou/gotimeline/interaction"
 )
 
+const (
+	rulerHeight = float32(28)
+	headerWidth = float32(168)
+	trackHeight = float32(72)
+	clipTop = 29.0
+	clipHeight = 34.0
+)
+
 type viewRuntime struct {
 	state *State
 	options Options
