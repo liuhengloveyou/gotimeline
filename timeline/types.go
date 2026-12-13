@@ -100,14 +100,26 @@ type AutomationCurve uint8
 const (
 	AutomationLinear AutomationCurve = iota
 	AutomationHold
+	AutomationBezier
 )
 
 // AutomationPoint is a clip-relative gain value. Curve controls interpolation
 // from this point to the next point.
+type AutomationHandle struct {
+	// TimeOffset is relative to the owning point. Outgoing handles are
+	// positive; incoming handles are negative.
+	TimeOffset Time
+	ValueOffset float64
+}
+
 type AutomationPoint struct {
 	Offset Time
 	Value float64
 	Curve AutomationCurve
+	InHandle AutomationHandle
+	OutHandle AutomationHandle
+	HasInHandle bool
+	HasOutHandle bool
 }
 
 type Clip struct {
@@ -143,10 +155,9 @@ func (c Clip) GainAt(offset Time) (float64, error) {
 	for i := 0; i+1 < len(points); i++ {
 		left, right := points[i], points[i+1]
 		if offset >= right.Offset { continue }
-		if left.Curve == AutomationHold { return c.Gain * left.Value, nil }
-		span := float64(right.Offset-left.Offset)
-		ratio := float64(offset-left.Offset)/span
-		return c.Gain * (left.Value+(right.Value-left.Value)*ratio), nil
+		value, evalErr := EvaluateAutomationSegment(left, right, offset)
+		if evalErr != nil { return 0, evalErr }
+		return c.Gain * value, nil
 	}
 	return c.Gain * last.Value, nil
 }
@@ -233,8 +244,30 @@ func (d Document) Validate() error {
 				if !finite(point.Value) || point.Value < 0 {
 					return fmt.Errorf("clip %q has invalid gain-envelope point %d value", c.ID, pointIndex)
 				}
-				if point.Curve > AutomationHold {
+				if point.Curve > AutomationBezier {
 					return fmt.Errorf("clip %q has invalid gain-envelope point %d curve", c.ID, pointIndex)
+				}
+				if point.HasInHandle && (!finite(point.InHandle.ValueOffset) || point.InHandle.TimeOffset >= 0) {
+					return fmt.Errorf("clip %q has invalid gain-envelope point %d incoming handle", c.ID, pointIndex)
+				}
+				if point.HasOutHandle && (!finite(point.OutHandle.ValueOffset) || point.OutHandle.TimeOffset <= 0) {
+					return fmt.Errorf("clip %q has invalid gain-envelope point %d outgoing handle", c.ID, pointIndex)
+				}
+				if point.Curve == AutomationBezier && pointIndex+1 < len(c.GainEnvelope) {
+					next := c.GainEnvelope[pointIndex+1]
+					span := next.Offset-point.Offset
+					outTime := span/3
+					inTime := -span/3
+					if point.HasOutHandle { outTime = point.OutHandle.TimeOffset }
+					if next.HasInHandle { inTime = next.InHandle.TimeOffset }
+					if outTime < 0 || inTime > 0 || outTime > span || -inTime > span || outTime-inTime > span {
+						return fmt.Errorf("clip %q has non-monotone bezier time handles at point %d", c.ID, pointIndex)
+					}
+					outValue := point.Value+(next.Value-point.Value)/3
+					inValue := point.Value+2*(next.Value-point.Value)/3
+					if point.HasOutHandle { outValue = point.Value+point.OutHandle.ValueOffset }
+					if next.HasInHandle { inValue = next.Value+next.InHandle.ValueOffset }
+					if outValue < 0 || inValue < 0 { return fmt.Errorf("clip %q has negative bezier control value at point %d", c.ID, pointIndex) }
 				}
 				previousOffset = point.Offset
 			}
