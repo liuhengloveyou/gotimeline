@@ -1087,6 +1087,17 @@ func View(state *State, options Options) ui.Element {
 		if options.OnDocumentChange!=nil { options.OnDocumentChange(updated) }
 		el.Repaint()
 	}
+	rippleDeleteAcrossTracks := func() {
+		automationPointSelection = nil
+		selection := state.Selection.Peek()
+		if len(selection.Clips) == 0 { return }
+		updated, err := editing.RippleDeleteClipsAcrossTracks(state.Document.Peek(), selection.Clips)
+		if err != nil { return }
+		if err := state.CommitDocument(updated); err != nil { return }
+		setSelection(state, options, editing.Selection{})
+		if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
+		el.Repaint()
+	}
 	deleteSelected := func() {
 		if selectedMarkerID!="" {
 			id:=selectedMarkerID
@@ -1149,6 +1160,7 @@ func View(state *State, options Options) ui.Element {
 		OnShortcut(0, ui.KeyBackspace, deleteSelected).
 		OnShortcut(0, ui.KeyDelete, deleteSelected).
 		OnShortcut(ui.Cmd|ui.Shift, ui.KeyBackspace, rippleDeleteSelected).
+		OnShortcut(ui.Cmd|ui.Shift|ui.Alt, ui.KeyBackspace, rippleDeleteAcrossTracks).
 		OnShortcut(ui.Cmd, ui.KeyD, duplicateSelected).
 		OnShortcut(ui.Cmd, ui.KeyZ, undo).
 		OnShortcut(ui.Cmd|ui.Shift, ui.KeyZ, redo).
