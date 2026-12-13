@@ -31,3 +31,30 @@ func TestMultiClipPropertyCommandsRejectPartialUpdates(t *testing.T) {
 	if _, err := SetClipsGain(locked, []ClipRef{{TrackID:"track",ClipID:"a"}}, 0.5); err == nil { t.Fatal("gain edit on locked track should fail") }
 	if _, err := SetClipsGain(doc, []ClipRef{{TrackID:"track",ClipID:"a"},{TrackID:"track",ClipID:"a"}}, 0.5); err == nil { t.Fatal("duplicate refs should fail") }
 }
+
+
+func TestSetClipsFadeDurationsAtomically(t *testing.T) {
+	doc := sampleDocument()
+	refs := []ClipRef{{TrackID:"track",ClipID:"a"},{TrackID:"track",ClipID:"b"}}
+	fadeIn := timeline.Second
+	updated, err := SetClipsFadeDurations(doc, refs, &fadeIn, nil)
+	if err != nil { t.Fatal(err) }
+	if updated.Tracks[0].Clips[0].FadeIn != fadeIn || updated.Tracks[0].Clips[1].FadeIn != fadeIn { t.Fatal("fade-in not applied to all clips") }
+	fadeOut := timeline.Second
+	updated, err = SetClipsFadeDurations(updated, refs, nil, &fadeOut)
+	if err != nil { t.Fatal(err) }
+	if updated.Tracks[0].Clips[0].FadeOut != fadeOut || updated.Tracks[0].Clips[1].FadeOut != fadeOut { t.Fatal("fade-out not applied to all clips") }
+	tooLong := 5*timeline.Second
+	if _, err := SetClipsFadeDurations(doc, refs, &tooLong, nil); err == nil { t.Fatal("fade longer than clip should fail") }
+	if doc.Tracks[0].Clips[0].FadeIn != 0 { t.Fatal("input document mutated") }
+}
+
+func TestSetClipsFadeDurationsCanSwapBothEdgesAtomically(t *testing.T) {
+	doc := sampleDocument()
+	doc.Tracks[0].Clips[0].FadeIn = 4*timeline.Second
+	doc.Tracks[0].Clips[0].FadeOut = timeline.Second
+	fadeIn, fadeOut := timeline.Second, 4*timeline.Second
+	updated, err := SetClipsFadeDurations(doc, []ClipRef{{TrackID:"track",ClipID:"a"}}, &fadeIn, &fadeOut)
+	if err != nil { t.Fatal(err) }
+	if updated.Tracks[0].Clips[0].FadeIn != fadeIn || updated.Tracks[0].Clips[0].FadeOut != fadeOut { t.Fatal("both edges were not applied atomically") }
+}
