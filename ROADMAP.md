@@ -93,7 +93,7 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [ ] Touch pinch zoom and pointer gesture arbitration on touch-capable platforms
 - [ ] Benchmarks for large track/clip counts and visible-range rendering
 - [x] Host-driven playback-position API that stays outside document history, with optional viewport follow mode
-- [ ] Runnable host playback-clock example with actual loop-boundary enforcement by the host
+- [ ] Complete runnable audio-editor example: host playback clock, play/pause transport, seek, stop-at-end, and loop-boundary enforcement by the host
 - [ ] API stability review and tagged pre-release
 
 ## Later extensibility
