@@ -13,6 +13,7 @@ type viewActions struct {
 	nudgeLeft, nudgeRight, nudgeLeftLarge, nudgeRightLarge func()
 	playPause, toggleLoop, clearLoopRegion, addMarkerAtPlayhead, addAnnotationAtPlayhead func()
 	previousAnnotation, nextAnnotation func()
+	linkAnnotation, unlinkAnnotation func()
 	copySelected, cutSelected, pasteClipboard, duplicateSelected func()
 	groupSelected, ungroupSelected, linkSelected, unlinkSelected func()
 	rippleDeleteSelected, rippleDeleteAcrossTracks, rippleInsertLoopAtPlayhead func()
@@ -87,6 +88,31 @@ func (v *viewRuntime) buildActions() *viewActions {
 		if v.options.OnLoopRegionChange != nil { v.options.OnLoopRegionChange(timeline.TimeRange{}) }
 		if v.options.OnLoopEnabledChange != nil { v.options.OnLoopEnabledChange(false) }
 		v.el.Repaint()
+	}
+	actions.linkAnnotation = func() {
+		doc := v.state.Document.Peek()
+		left, right, ok := adjacentAnnotationPair(doc, v.state.AnnotationSelection.Peek())
+		if !ok { return }
+		updated, err := editing.LinkAnnotationEndpoints(doc, left, right)
+		if err != nil || v.state.CommitDocument(updated) != nil { return }
+		if v.options.OnDocumentChange != nil { v.options.OnDocumentChange(updated) }
+		v.el.Repaint()
+	}
+	actions.unlinkAnnotation = func() {
+		doc := v.state.Document.Peek()
+		selected := v.state.AnnotationSelection.Peek()
+		for _, annotation := range doc.Annotations {
+			if annotation.ID != selected { continue }
+			left, right := "", ""
+			if annotation.EndLinkID != "" { left, right = annotation.ID, annotation.EndLinkID
+			} else if annotation.StartLinkID != "" { left, right = annotation.StartLinkID, annotation.ID }
+			if left == "" { return }
+			updated, err := editing.UnlinkAnnotationEndpoints(doc, left, right)
+			if err != nil || v.state.CommitDocument(updated) != nil { return }
+			if v.options.OnDocumentChange != nil { v.options.OnDocumentChange(updated) }
+			v.el.Repaint()
+			return
+		}
 	}
 	actions.previousAnnotation = func() {
 		id := adjacentAnnotationID(v.state.Document.Peek(), v.state.AnnotationSelection.Peek(), -1)
