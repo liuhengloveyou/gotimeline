@@ -266,13 +266,15 @@ func (v *viewRuntime) draw(p *ui.Painter, r ui.Rect) {
 			px:=r.X+headerWidth+float32(x)
 			lineWidth:=float32(1)
 			handleSize:=float32(6)
+			markerColor := s.Palette.Warning
+			if marker.Color != "" { if parsed, colorErr := s.ParseHex(marker.Color); colorErr == nil { markerColor = parsed } }
 			if v.state.MarkerSelection.Peek()==marker.ID { lineWidth=2; handleSize=8 }
-			p.Line(px,r.Y+rulerHeight,px,r.Y+r.H,lineWidth,s.Palette.Warning.Alpha(0.75))
-			p.Fill(ui.Rect{X:px-handleSize/2,Y:r.Y+2,W:handleSize,H:handleSize},s.Palette.Warning,2)
+			p.Line(px,r.Y+rulerHeight,px,r.Y+r.H,lineWidth,markerColor.Alpha(0.75))
+			p.Fill(ui.Rect{X:px-handleSize/2,Y:r.Y+2,W:handleSize,H:handleSize},markerColor,2)
 			labelText:=marker.Name
 			if labelText=="" { labelText=marker.ID }
 			label:=p.ShapeText(labelText,s.FontSize(9),0)
-			p.Text(label,px+4,r.Y+4,s.Palette.Warning)
+			p.Text(label,px+4,r.Y+4,markerColor)
 		}
 
 		if v.marqueeActive && v.marqueeMoved {
