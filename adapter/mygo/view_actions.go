@@ -87,6 +87,20 @@ func (v *viewRuntime) buildActions() *viewActions {
 		if v.options.OnLoopEnabledChange != nil { v.options.OnLoopEnabledChange(false) }
 		v.el.Repaint()
 	}
+	actions.addAnnotationAtPlayhead = func() {
+		doc := v.state.Document.Peek()
+		if len(doc.Tracks) == 0 { return }
+		trackID := doc.Tracks[0].ID
+		if selected := v.state.Selection.Peek(); len(selected.Clips) > 0 { trackID = selected.Clips[0].TrackID }
+		start := v.state.Playhead.Peek()
+		if start < 0 || start > timeline.Time(1<<63-1)-3*timeline.Second { return }
+		id := nextTimelineAnnotationID(doc)
+		updated, err := editing.AddAnnotation(doc, timeline.Annotation{ID:id, TrackID:trackID, Start:start, End:start+3*timeline.Second, Text:"New cue"})
+		if err != nil || v.state.CommitDocument(updated) != nil { return }
+		v.selectedAnnotationID = id
+		if v.options.OnDocumentChange != nil { v.options.OnDocumentChange(updated) }
+		v.el.Repaint()
+	}
 	actions.addMarkerAtPlayhead = func() {
 		doc:=v.state.Document.Peek()
 		id:=nextTimelineMarkerID(doc)
