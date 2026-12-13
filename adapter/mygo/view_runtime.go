@@ -34,7 +34,6 @@ type viewRuntime struct {
 	surfaceWidth, surfaceHeight float32
 	clipboard *editing.Clipboard
 	markerDrag *markerDragState
-	selectedMarkerID string
 	annotationDrag *annotationDragState
 	trackReorder *trackReorderDragState
 	trackResize *trackResizeDragState
