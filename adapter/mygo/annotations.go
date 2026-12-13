@@ -1,7 +1,6 @@
 package mygo
 
 import (
-	"fmt"
 	"math"
 
 	"github.com/liuhengloveyou/gotimeline/engine"
@@ -54,10 +53,6 @@ func updateAnnotationDragPreview(drag *annotationDragState, viewport engine.View
 	switch drag.Mode {
 	case annotationMove:
 		duration := drag.OriginalEnd-drag.OriginalStart
-		start := at
-		if start > drag.OriginalStart { // pointer position is the new left edge
-			// no-op; the pointer anchor is captured by the drag start in Anchor.
-		}
 		delta := at-drag.Anchor
 		if delta < -drag.OriginalStart { delta = -drag.OriginalStart }
 		drag.PreviewStart = drag.OriginalStart+delta
@@ -69,11 +64,4 @@ func updateAnnotationDragPreview(drag *annotationDragState, viewport engine.View
 		if at <= drag.PreviewStart { at = drag.PreviewStart+1 }
 		drag.PreviewEnd = at
 	}
-}
-
-func annotationDragAnchor(doc timeline.Document, id string) (timeline.Time, error) {
-	for _, a := range doc.Annotations {
-		if a.ID == id { return a.Start, nil }
-	}
-	return 0, fmt.Errorf("annotation %q not found", id)
 }
