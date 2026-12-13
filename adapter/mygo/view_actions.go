@@ -11,7 +11,7 @@ type viewActions struct {
 	selectAll, clearSelection func()
 	nudgeSelected func(timeline.Time)
 	nudgeLeft, nudgeRight, nudgeLeftLarge, nudgeRightLarge func()
-	playPause, toggleLoop, clearLoopRegion, addMarkerAtPlayhead func()
+	playPause, toggleLoop, clearLoopRegion, addMarkerAtPlayhead, addAnnotationAtPlayhead func()
 	copySelected, cutSelected, pasteClipboard, duplicateSelected func()
 	groupSelected, ungroupSelected, linkSelected, unlinkSelected func()
 	rippleDeleteSelected, rippleDeleteAcrossTracks, rippleInsertLoopAtPlayhead func()
