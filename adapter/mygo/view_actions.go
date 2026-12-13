@@ -97,7 +97,7 @@ func (v *viewRuntime) buildActions() *viewActions {
 		id := nextTimelineAnnotationID(doc)
 		updated, err := editing.AddAnnotation(doc, timeline.Annotation{ID:id, TrackID:trackID, Start:start, End:start+3*timeline.Second, Text:"New cue"})
 		if err != nil || v.state.CommitDocument(updated) != nil { return }
-		v.selectedAnnotationID = id
+		v.state.AnnotationSelection.Set(id)
 		if v.options.OnDocumentChange != nil { v.options.OnDocumentChange(updated) }
 		v.el.Repaint()
 	}
@@ -292,9 +292,9 @@ func (v *viewRuntime) buildActions() *viewActions {
 		v.el.Repaint()
 	}
 	actions.deleteSelected = func() {
-		if v.selectedAnnotationID != "" {
-			id := v.selectedAnnotationID
-			v.selectedAnnotationID = ""
+		if v.state.AnnotationSelection.Peek() != "" {
+			id := v.state.AnnotationSelection.Peek()
+			v.state.AnnotationSelection.Set("")
 			if updated, err := editing.DeleteAnnotations(v.state.Document.Peek(), []string{id}); err == nil && v.state.CommitDocument(updated) == nil {
 				if v.options.OnDocumentChange != nil { v.options.OnDocumentChange(updated) }
 				v.el.Repaint()
