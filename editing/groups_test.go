@@ -11,11 +11,10 @@ func groupedFixture() timeline.Document {
 	doc := sampleDocument()
 	doc.Tracks = append(doc.Tracks, timeline.Track{
 		ID: "track-2", Kind: timeline.TrackAudio, Volume: 1,
-		Clips: []timeline.Clip{{
-			ID: "c", MediaID: "media", Start: 12 * timeline.Second,
-			SourceIn: 0, SourceOut: 2 * timeline.Second,
-			Rate: timeline.NormalRate(), Gain: 1,
-		}},
+		Clips: []timeline.Clip{
+			{ID: "c", MediaID: "media", Start: 12 * timeline.Second, SourceIn: 0, SourceOut: 2 * timeline.Second, Rate: timeline.NormalRate(), Gain: 1},
+			{ID: "d", MediaID: "media", Start: 16 * timeline.Second, SourceIn: 2 * timeline.Second, SourceOut: 4 * timeline.Second, Rate: timeline.NormalRate(), Gain: 1},
+		},
 	})
 	return doc
 }
@@ -106,14 +105,14 @@ func TestGroupingRejectsReusedIdentityFromAnotherGroup(t *testing.T) {
 	first := []ClipRef{{TrackID: "track", ClipID: "a"}, {TrackID: "track", ClipID: "b"}}
 	grouped, err := GroupClips(doc, first, "existing")
 	if err != nil { t.Fatal(err) }
-	other := []ClipRef{{TrackID: "track", ClipID: "a"}, {TrackID: "track-2", ClipID: "c"}}
+	other := []ClipRef{{TrackID: "track-2", ClipID: "c"}, {TrackID: "track-2", ClipID: "d"}}
 	if _, err := GroupClips(grouped, other, "existing"); err == nil {
-		t.Fatal("expected collision with an untouched group member to fail")
+		t.Fatal("expected collision with an unrelated group identity to fail")
 	}
 	linked, err := LinkClips(doc, first, "linked")
 	if err != nil { t.Fatal(err) }
 	if _, err := LinkClips(linked, other, "linked"); err == nil {
-		t.Fatal("expected collision with an untouched link member to fail")
+		t.Fatal("expected collision with an unrelated link identity to fail")
 	}
 }
 
