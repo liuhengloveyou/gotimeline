@@ -164,6 +164,7 @@ func TestViewOpensTargetedTrackAndClipContextMenus(t *testing.T) {
 	if state.Document.Peek().Tracks[0].Clips[0].GroupID == "" || state.Document.Peek().Tracks[0].Clips[0].GroupID != state.Document.Peek().Tracks[0].Clips[1].GroupID {
 		t.Fatal("Group Clips context action did not group the selected clips")
 	}
+	tester.RightClickAt(ui.Point{X: 288, Y: 74})
 	if err := tester.ChooseMenuItem("Mute Clips"); err != nil {
 		t.Fatalf("choose Mute Clips: %v", err)
 	}
