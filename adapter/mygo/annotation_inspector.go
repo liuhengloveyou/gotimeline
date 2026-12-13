@@ -43,6 +43,7 @@ func AnnotationInspector(state *State, options AnnotationInspectorOptions) ui.El
 	apply := func() {
 		id := state.AnnotationSelection.Peek()
 		if id == "" { status.Set("Select a cue before editing."); return }
+		if value := color.Peek(); value != "" { if _, err := s.ParseHex(value); err != nil { status.Set("Color must be a hex value such as #4F8EF7."); return } }
 		updated, err := editing.UpdateAnnotation(state.Document.Peek(), id, textValue.Peek(), speaker.Peek(), color.Peek())
 		if err != nil { status.Set(err.Error()); return }
 		if err := state.CommitDocument(updated); err != nil { status.Set(err.Error()); return }
@@ -66,8 +67,8 @@ func AnnotationInspector(state *State, options AnnotationInspectorOptions) ui.El
 			ui.TextInput(speaker).Placeholder("Speaker name").Disabled(func() bool { return !ready.Get() })
 		})
 		ui.Column().Style(s.Gap(4)).Children(func() {
-			ui.Text("Color")
-			ui.TextInput(color).Placeholder("#RRGGBB").Disabled(func() bool { return !ready.Get() })
+			ui.Text("Color (hex)")
+			ui.TextInput(color).Placeholder("#4F8EF7").Disabled(func() bool { return !ready.Get() })
 		})
 		ui.Row().Style(s.Justify(s.End), s.Gap(8)).Children(func() {
 			ui.Button("Reload").OnClick(refresh)
