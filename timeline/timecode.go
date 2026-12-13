@@ -3,6 +3,7 @@ package timeline
 import (
 	"errors"
 	"fmt"
+	"math/big"
 	"strconv"
 	"strings"
 )
@@ -33,19 +34,21 @@ func ParseTimecode(input string) (Time, error) {
 		if err != nil || minutes < 0 || minutes >= 60 { return 0, errors.New("minutes must be between 0 and 59") }
 	}
 	if len(parts) > 1 && seconds >= 60 { return 0, errors.New("seconds must be between 0 and 59 when minutes or hours are present") }
-	if len(parts) == 1 && seconds > int64(^uint64(0)>>1)/int64(Second) { return 0, errors.New("timecode overflows timeline time") }
 	nanos := int64(0)
 	if hasFraction {
 		padded := fraction + strings.Repeat("0", 9-len(fraction))
 		nanos, err = strconv.ParseInt(padded, 10, 64)
 		if err != nil { return 0, errors.New("invalid fractional seconds") }
 	}
-	totalSeconds := hours*3600 + minutes*60 + seconds
-	if hours > 0 && totalSeconds < hours*3600 { return 0, errors.New("timecode overflows timeline time") }
-	if totalSeconds > (int64(^uint64(0)>>1)-nanos)/int64(Second) {
+	totalSeconds := big.NewInt(hours)
+	totalSeconds.Mul(totalSeconds, big.NewInt(3600))
+	totalSeconds.Add(totalSeconds, big.NewInt(minutes*60+seconds))
+	totalNanos := new(big.Int).Mul(totalSeconds, big.NewInt(int64(Second)))
+	totalNanos.Add(totalNanos, big.NewInt(nanos))
+	if !totalNanos.IsInt64() || totalNanos.Sign() < 0 {
 		return 0, errors.New("timecode overflows timeline time")
 	}
-	return Time(totalSeconds*int64(Second) + nanos), nil
+	return Time(totalNanos.Int64()), nil
 }
 
 // FormatTimecode formats a non-negative time using HH:MM:SS and a trimmed
