@@ -84,7 +84,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] MyGo Bezier curve rendering, incoming/outgoing handle hit testing, constrained drag preview, single history commit, and pointer-cancel rollback
 - [x] Basic timeline marker model, validation, add/move/delete core commands, ruler/track rendering, snapping, add-at-playhead shortcut, and drag preview/commit/cancel
 - [x] Core annotation/cue range model with validation, add/move/resize/metadata-update/atomic-delete commands and tests; cross-track ripple insert/delete remap cue ranges and markers
-- [ ] Native annotation/cue lane rendering, range drag/resize preview-commit-cancel, selection, keyboard navigation, and cue property editing
+- [x] Native annotation range rendering on assigned track rows, hit testing, move/edge-resize previews, atomic history commit, pointer cancellation, and Delete
+- [ ] Annotation creation UI, keyboard navigation, selection navigation, cue property inspector, and linked annotation endpoints
 - [ ] Point-marker label/color editing and dedicated cue/annotation track behavior
 - [x] Standalone native clip inspector with exact start/end/duration/source-in/source-out timecodes, rational playback rate, gain, fade-in/out, and one-step history commit
 
