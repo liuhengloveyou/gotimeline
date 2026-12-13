@@ -145,3 +145,33 @@ func TestDuplicateAndPasteCreateIndependentClips(t *testing.T) {
 		}
 	}
 }
+
+func TestRegroupRejectsPartialExistingGroupWithoutMutation(t *testing.T) {
+	doc := groupedFixture()
+	originalRefs := []ClipRef{{TrackID: "track", ClipID: "a"}, {TrackID: "track", ClipID: "b"}}
+	grouped, err := GroupClips(doc, originalRefs, "old-group")
+	if err != nil { t.Fatal(err) }
+
+	partial := []ClipRef{{TrackID: "track", ClipID: "a"}, {TrackID: "track-2", ClipID: "c"}}
+	if _, err := GroupClips(grouped, partial, "new-group"); err == nil {
+		t.Fatal("regrouping a subset must not silently detach the unselected old member")
+	}
+	if grouped.Tracks[0].Clips[0].GroupID != "old-group" || grouped.Tracks[0].Clips[1].GroupID != "old-group" {
+		t.Fatal("failed regroup mutated the original document")
+	}
+}
+
+func TestRelinkRejectsPartialExistingLinkSetWithoutMutation(t *testing.T) {
+	doc := groupedFixture()
+	originalRefs := []ClipRef{{TrackID: "track", ClipID: "a"}, {TrackID: "track", ClipID: "b"}}
+	linked, err := LinkClips(doc, originalRefs, "old-link")
+	if err != nil { t.Fatal(err) }
+
+	partial := []ClipRef{{TrackID: "track", ClipID: "a"}, {TrackID: "track-2", ClipID: "c"}}
+	if _, err := LinkClips(linked, partial, "new-link"); err == nil {
+		t.Fatal("relinking a subset must not silently detach the unselected old member")
+	}
+	if linked.Tracks[0].Clips[0].LinkID != "old-link" || linked.Tracks[0].Clips[1].LinkID != "old-link" {
+		t.Fatal("failed relink mutated the original document")
+	}
+}
