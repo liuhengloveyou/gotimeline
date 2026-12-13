@@ -102,3 +102,16 @@ func TestGlobalRippleInsertExpandsAndMovesAnnotations(t *testing.T) {
 	if updated.Annotations[1].Start != 4*timeline.Second || updated.Annotations[1].End != 7*timeline.Second { t.Fatalf("crossing cue should expand: %+v", updated.Annotations[1]) }
 	if updated.Annotations[2].Start != 7*timeline.Second || updated.Annotations[2].End != 8*timeline.Second { t.Fatalf("following cue should shift: %+v", updated.Annotations[2]) }
 }
+
+
+func TestGlobalRippleDeleteUnlinksSurvivingCueWhenPeerIsRemoved(t *testing.T) {
+	doc := sampleDocument()
+	doc.Annotations = []timeline.Annotation{
+		{ID:"before", Start:4*timeline.Second, End:5*timeline.Second, EndLinkID:"deleted"},
+		{ID:"deleted", Start:5*timeline.Second, End:7*timeline.Second, StartLinkID:"before"},
+	}
+	updated, err := RippleDeleteClipsAcrossTracks(doc, []ClipRef{{TrackID:"track", ClipID:"b"}})
+	if err != nil { t.Fatal(err) }
+	if len(updated.Annotations) != 1 { t.Fatalf("expected deleted cue to be removed: %+v", updated.Annotations) }
+	if updated.Annotations[0].EndLinkID != "" { t.Fatalf("surviving cue retained dangling endpoint link: %+v", updated.Annotations[0]) }
+}
