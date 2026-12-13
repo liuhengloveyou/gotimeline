@@ -12,7 +12,6 @@ import (
 	"github.com/liuhengloveyou/gotimeline/engine"
 	"github.com/liuhengloveyou/gotimeline/interaction"
 	"github.com/liuhengloveyou/gotimeline/timeline"
-	"github.com/liuhengloveyou/gotimeline/waveform"
 )
 
 // View builds a native custom-painted, interactive timeline editor.
