@@ -35,6 +35,8 @@ func DuplicateClips(doc timeline.Document, refs []ClipRef, delta timeline.Time, 
 		if !start.IsInt64() || start.Sign()<0 { return timeline.Document{},nil,fmt.Errorf("duplicating clip %q overflows timeline",clip.ID) }
 		copyClip:=*clip
 		copyClip.ID=id
+		// A duplicate is independent of the source group/link until explicitly regrouped.
+		copyClip.GroupID, copyClip.LinkID = "", ""
 		copyClip.Start=timeline.Time(start.Int64())
 		copyClip.GainEnvelope=append([]timeline.AutomationPoint(nil),clip.GainEnvelope...)
 		duplicates=append(duplicates,struct{trackID string; clip timeline.Clip}{track.ID,copyClip})
