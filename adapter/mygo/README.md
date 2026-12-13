@@ -20,7 +20,7 @@ Pointer interaction supports:
 - Snapping to clip edges, playhead and markers; optional exact time-grid snapping through `Options.GridInterval` (zero disables the grid)
 
 
-- Annotation range rendering, row-local hit testing, move/edge-resize preview and commit, pointer-cancel rollback, and Delete
+- Annotation range rendering, row-local hit testing, move/edge-resize preview and commit, pointer-cancel rollback, Delete, chronological keyboard navigation, and a standalone dialogue/speaker/hex-color inspector
 - Playhead scrubbing
 - Single-clip, selected-group, and persistent linked/group movement with preview and atomic commit
 - Native clip context actions for Group, Ungroup, Link, and Unlink; grouped and linked relations persist in the host document
@@ -45,7 +45,7 @@ Editor state and history lifecycle live in `state.go`; host configuration is def
 
 ## Not yet implemented
 
-- Cue text/speaker/color property inspector and keyboard navigation between cues
+- Linked annotation endpoints and dedicated cue/annotation track behavior
 - Complete audio-editor demonstration with a host playback clock and loop-boundary enforcement
 - Touch pinch zoom and full DPI/touch interaction review
 - Track color editing and full multi-selection property editing
