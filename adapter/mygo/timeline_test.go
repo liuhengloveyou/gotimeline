@@ -134,7 +134,19 @@ func TestViewOpensTargetedTrackAndClipContextMenus(t *testing.T) {
 	if menu := tester.Menu(); !slices.Contains(menu, "Mute Track") || !slices.Contains(menu, "Select Clips on Track") {
 		t.Fatalf("track context menu = %v", menu)
 	}
-	tester.CloseMenu()
+	if err := tester.ChooseMenuItem("Mute Track"); err != nil {
+		t.Fatalf("choose Mute Track: %v", err)
+	}
+	if !state.Document.Peek().Tracks[0].Muted {
+		t.Fatal("track context action did not mute the target track")
+	}
+	tester.RightClickAt(ui.Point{X: 24, Y: 60})
+	if err := tester.ChooseMenuItem("Select Clips on Track"); err != nil {
+		t.Fatalf("choose Select Clips on Track: %v", err)
+	}
+	if got := state.Selection.Peek().Clips; len(got) != 1 || got[0].ClipID != "voice-clip" {
+		t.Fatalf("track context selection = %+v", got)
+	}
 
 	// Right-clicking an unselected clip selects it before building the menu,
 	// so clip commands apply to the clip under the pointer.
@@ -144,6 +156,12 @@ func TestViewOpensTargetedTrackAndClipContextMenus(t *testing.T) {
 	}
 	if menu := tester.Menu(); !slices.Contains(menu, "Split at Playhead") || !slices.Contains(menu, "Ripple Delete Across Tracks") {
 		t.Fatalf("clip context menu = %v", menu)
+	}
+	if err := tester.ChooseMenuItem("Mute Clips"); err != nil {
+		t.Fatalf("choose Mute Clips: %v", err)
+	}
+	if !state.Document.Peek().Tracks[0].Clips[0].Muted {
+		t.Fatal("clip context action did not mute the target clip")
 	}
 }
 
