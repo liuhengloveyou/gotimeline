@@ -16,9 +16,9 @@ func TestHitTimelineAnnotationOnAssignedTrack(t *testing.T) {
 		Annotations: []timeline.Annotation{{ID:"cue-1", TrackID:"cues", Start:timeline.Second, End:3*timeline.Second, Text:"hello"}},
 	}
 	vp := engine.Viewport{PixelsPerSecond:100}
-	hit, ok := hitTimelineAnnotation(doc, 200, 40, 0, vp)
+	hit, ok := hitTimelineAnnotation(doc, 200, 110, 0, vp)
 	if !ok || hit.ID != "cue-1" || hit.Mode != annotationMove { t.Fatalf("annotation body hit = %+v, %v", hit, ok) }
-	hit, ok = hitTimelineAnnotation(doc, 102, 40, 0, vp)
+	hit, ok = hitTimelineAnnotation(doc, 102, 110, 0, vp)
 	if !ok || hit.Mode != annotationResizeStart { t.Fatalf("start edge hit = %+v, %v", hit, ok) }
 	if _, ok := hitTimelineAnnotation(doc, 200, 110, 0, vp); ok { t.Fatal("annotation should not hit outside its assigned row") }
 }
