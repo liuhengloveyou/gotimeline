@@ -40,11 +40,10 @@ The adapter keeps a bounded document history. A completed edit is recorded once 
 
 `ClipInspector(state, InspectorOptions{OnDocumentChange: onChange})` builds a separate native inspector panel. It edits one selected clip at a time and accepts exact `HH:MM:SS[.nnnnnnnnn]` timecodes for timeline start/end/duration and source in/out, rational playback rates such as `3/2`, linear gain, and fade durations. Changing duration maps back to the smallest source interval that can represent at least that timeline duration at the selected rate. All property changes are validated and committed as one undo step. Multi-selection is intentionally read-only in the inspector.
 
-The host owns the document and receives committed document, playhead, and selection callbacks. The adapter remains an actively developed editor component, not yet a complete professional timeline.
+The host owns the document and receives committed document, playhead, and selection callbacks. Core editing semantics are kept in the root module; see [architecture and package boundaries](../../ARCHITECTURE.md). The adapter remains an actively developed editor component, not yet a complete professional timeline.
 
 ## Not yet implemented
 
-- Configurable keyboard command map and text-input focus arbitration
 - Complete audio-editor demonstration with a host playback clock and loop-boundary enforcement
 - Touch pinch zoom and full DPI/touch interaction review
 - Track color editing and full multi-selection property editing
