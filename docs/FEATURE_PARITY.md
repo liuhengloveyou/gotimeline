@@ -46,7 +46,7 @@ The host application owns media import and decoding, playback scheduling and clo
 | History | Transaction grouping, undo/redo, redo invalidation, bounded memory | A gesture or explicit grouped transaction is one history entry; intermediate updates stay out of history; no-op transactions do not add history; abort restores the original document |
 | Rendering | Visible-range culling, cached geometry, stable layer ordering | Clip interval index serves visible-range rendering and hit tests; 10k-clip query/build benchmarks exist; full renderer profiling remains required |
 | Input | Mouse, pen/touch, touchpad pan/zoom, high-DPI coordinates | Pointer capture/cancel, gesture arbitration, and DPI behavior are tested |
-| Integration | Host playback clock, document change events, serialization boundary | Host can push a shared playback position without creating history entries; optional viewport follow keeps look-ahead; runnable example demonstrates synchronization without embedding an audio engine |
+| Integration | Host playback clock, document change events, serialization boundary | Host can push a shared playback position without creating history entries; optional viewport follow keeps look-ahead; runnable MyGo example demonstrates Play/Pause, scrub-to-seek, Stop, stop-at-document-end, and host-side loop-boundary enforcement using a synthetic clock. It intentionally does not include an audio engine |
 | Quality | Unit/property tests, adapter tests, examples, docs, CI | Every public operation has semantic tests; every UI gesture has interaction tests and a runnable demo |
 
 ## Explicitly out of scope for the timeline component
