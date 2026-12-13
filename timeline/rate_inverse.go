@@ -12,11 +12,13 @@ import (
 func (r Rate) SourceDurationForTimeline(duration Time) (Time, error) {
 	if err := r.Validate(); err != nil { return 0, err }
 	if duration < 0 { return 0, errors.New("timeline duration cannot be negative") }
-	n := new(big.Int).Mul(big.NewInt(int64(duration)), new(big.Int).SetUint64(uint64(r.Numerator)))
+	if duration == 0 { return 0, nil }
+	// TimelineDuration(source) = ceil(source * denominator / numerator).
+	// Invert that ceiling exactly: floor((duration-1)*numerator/denominator)+1.
+	n := new(big.Int).Mul(big.NewInt(int64(duration)-1), new(big.Int).SetUint64(uint64(r.Numerator)))
 	d := new(big.Int).SetUint64(uint64(r.Denominator))
-	q, rem := new(big.Int), new(big.Int)
-	q.QuoRem(n, d, rem)
-	if rem.Sign() != 0 { q.Add(q, big.NewInt(1)) }
+	q := new(big.Int).Quo(n, d)
+	q.Add(q, big.NewInt(1))
 	if !q.IsInt64() || q.Sign() < 0 { return 0, errors.New("source duration overflows int64") }
 	return Time(q.Int64()), nil
 }
