@@ -38,6 +38,7 @@ The host owns the document and receives committed document, playhead, and select
 
 ## Not yet implemented
 
+- Direct row-targeted track context menus and selecting an unselected clip from a right-click (current context menu acts on the existing selection)
 - Configurable keyboard command map and text-input focus arbitration
 - Complete audio-editor demonstration with a host playback clock and loop-boundary enforcement
 - Touch pinch zoom and full DPI/touch interaction review
