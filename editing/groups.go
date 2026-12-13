@@ -13,10 +13,16 @@ func GroupClips(doc timeline.Document, refs []ClipRef, groupID string) (timeline
 	if groupID == "" { return timeline.Document{}, errors.New("group ID is required") }
 	out, indexes, err := relationTargets(doc, refs)
 	if err != nil { return timeline.Document{}, err }
+	oldGroups := make(map[string]struct{})
 	for _, target := range indexes {
-		clip := &out.Tracks[target.track].Clips[target.clip]
-		clip.GroupID = groupID
+		if id := out.Tracks[target.track].Clips[target.clip].GroupID; id != "" { oldGroups[id] = struct{}{} }
 	}
+	for ti := range out.Tracks {
+		for ci := range out.Tracks[ti].Clips {
+			if _, ok := oldGroups[out.Tracks[ti].Clips[ci].GroupID]; ok { out.Tracks[ti].Clips[ci].GroupID = "" }
+		}
+	}
+	for _, target := range indexes { out.Tracks[target.track].Clips[target.clip].GroupID = groupID }
 	if err := out.Validate(); err != nil { return timeline.Document{}, err }
 	return out, nil
 }
@@ -43,9 +49,16 @@ func LinkClips(doc timeline.Document, refs []ClipRef, linkID string) (timeline.D
 	if linkID == "" { return timeline.Document{}, errors.New("link ID is required") }
 	out, indexes, err := relationTargets(doc, refs)
 	if err != nil { return timeline.Document{}, err }
+	oldLinks := make(map[string]struct{})
 	for _, target := range indexes {
-		out.Tracks[target.track].Clips[target.clip].LinkID = linkID
+		if id := out.Tracks[target.track].Clips[target.clip].LinkID; id != "" { oldLinks[id] = struct{}{} }
 	}
+	for ti := range out.Tracks {
+		for ci := range out.Tracks[ti].Clips {
+			if _, ok := oldLinks[out.Tracks[ti].Clips[ci].LinkID]; ok { out.Tracks[ti].Clips[ci].LinkID = "" }
+		}
+	}
+	for _, target := range indexes { out.Tracks[target.track].Clips[target.clip].LinkID = linkID }
 	if err := out.Validate(); err != nil { return timeline.Document{}, err }
 	return out, nil
 }
