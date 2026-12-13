@@ -123,6 +123,7 @@ func TestViewOpensTargetedTrackAndClipContextMenus(t *testing.T) {
 		Media: []timeline.Media{{ID: "voice", Duration: 20 * timeline.Second}},
 		Tracks: []timeline.Track{{ID: "voice-track", Name: "Voice", Kind: timeline.TrackAudio, Volume: 1, Clips: []timeline.Clip{
 			{ID: "voice-clip", MediaID: "voice", Start: timeline.Second, SourceIn: 0, SourceOut: 4 * timeline.Second, Rate: timeline.NormalRate(), Gain: 1},
+			{ID: "voice-clip-2", MediaID: "voice", Start: 7 * timeline.Second, SourceIn: 4 * timeline.Second, SourceOut: 8 * timeline.Second, Rate: timeline.NormalRate(), Gain: 1},
 		}}},
 	}
 	state := NewState(doc, engine.Viewport{PixelsPerSecond: 80})
@@ -151,11 +152,17 @@ func TestViewOpensTargetedTrackAndClipContextMenus(t *testing.T) {
 	// Right-clicking an unselected clip selects it before building the menu,
 	// so clip commands apply to the clip under the pointer.
 	tester.RightClickAt(ui.Point{X: 288, Y: 74})
-	if got := state.Selection.Peek().Clips; len(got) != 1 || got[0] != (editing.ClipRef{TrackID: "voice-track", ClipID: "voice-clip"}) {
+	if got := state.Selection.Peek().Clips; len(got) != 2 || !state.Selection.Peek().Contains(editing.ClipRef{TrackID: "voice-track", ClipID: "voice-clip"}) {
 		t.Fatalf("right-click selection = %+v", got)
 	}
-	if menu := tester.Menu(); !slices.Contains(menu, "Split at Playhead") || !slices.Contains(menu, "Ripple Delete Across Tracks") {
+	if menu := tester.Menu(); !slices.Contains(menu, "Split at Playhead") || !slices.Contains(menu, "Ripple Delete Across Tracks") || !slices.Contains(menu, "Group Clips") || !slices.Contains(menu, "Link Clips") {
 		t.Fatalf("clip context menu = %v", menu)
+	}
+	if err := tester.ChooseMenuItem("Group Clips"); err != nil {
+		t.Fatalf("choose Group Clips: %v", err)
+	}
+	if state.Document.Peek().Tracks[0].Clips[0].GroupID == "" || state.Document.Peek().Tracks[0].Clips[0].GroupID != state.Document.Peek().Tracks[0].Clips[1].GroupID {
+		t.Fatal("Group Clips context action did not group the selected clips")
 	}
 	if err := tester.ChooseMenuItem("Mute Clips"); err != nil {
 		t.Fatalf("choose Mute Clips: %v", err)
