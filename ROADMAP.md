@@ -54,7 +54,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Atomic clip timing command for start/source-in/source-out/rational rate, plus clip mute and track rename commands
 - [x] Native context menu for selected clips: split, duplicate, copy, cut, mute, delete, per-track ripple delete, linked cross-track ripple delete, paste
 - [x] Context actions for tracks represented by the selected clips: mute, solo, lock
-- [ ] Direct per-track header context menus and configurable keyboard command map
+- [x] Direct header-targeted track context menus, including mute, solo, lock, and visibility toggles
+- [ ] Configurable keyboard command map and text-input focus arbitration
 - [ ] Complete runnable audio-editor example
 
 ## Phase 4 — Waveform and track editing
