@@ -32,7 +32,7 @@ func TestBuildClipContextTargetsMatchPaintedClipGeometry(t *testing.T) {
 		Tracks: []timeline.Track{
 			{ID: "one", Height: 80, Kind: timeline.TrackAudio, Volume: 1, Clips: []timeline.Clip{
 				{ID: "visible", MediaID: "voice", Start: timeline.Second, SourceIn: 0, SourceOut: 3 * timeline.Second, Rate: timeline.NormalRate(), Gain: 1},
-				{ID: "before", MediaID: "voice", Start: 0, SourceIn: 0, SourceOut: 500 * timeline.Millisecond, Rate: timeline.NormalRate(), Gain: 1},
+				{ID: "after", MediaID: "voice", Start: 9 * timeline.Second, SourceIn: 0, SourceOut: 500 * timeline.Millisecond, Rate: timeline.NormalRate(), Gain: 1},
 			}},
 			{ID: "two", Height: 100, Kind: timeline.TrackAudio, Volume: 1, Clips: []timeline.Clip{
 				{ID: "second-row", MediaID: "voice", Start: 2 * timeline.Second, SourceIn: 0, SourceOut: 2 * timeline.Second, Rate: timeline.NormalRate(), Gain: 1},
@@ -53,7 +53,7 @@ func TestBuildClipContextTargetsMatchPaintedClipGeometry(t *testing.T) {
 	if got[0].Left != 268 || got[0].Top != 47 || got[0].Width != 300 || got[0].Height != 34 {
 		t.Fatalf("first target geometry = %+v", got[0])
 	}
-	if got[1].Ref != (editing.ClipRef{TrackID: "two", ClipID: "second-row"}) || got[1].Top != 137 {
+	if got[1].Ref != (editing.ClipRef{TrackID: "two", ClipID: "second-row"}) || got[1].Top != 127 {
 		t.Fatalf("second target = %+v", got[1])
 	}
 }
