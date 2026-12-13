@@ -38,9 +38,7 @@ The host owns the document and receives committed document, playhead, and select
 
 ## Not yet implemented
 
-- Direct header-targeted track context menus (track actions currently target tracks represented by selected clips)
 - Configurable keyboard command map and text-input focus arbitration
-- Context-menu selection-on-right-click for an unselected clip
 - Complete audio-editor demonstration with a host playback clock and loop-boundary enforcement
 - Touch pinch zoom and full DPI/touch interaction review
 - Track color editing and full multi-selection property editing
