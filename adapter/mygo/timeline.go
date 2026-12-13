@@ -218,7 +218,6 @@ func View(state *State, options Options) ui.Element {
 	var clipboard *editing.Clipboard
 	var markerDrag *markerDragState
 	var selectedMarkerID string
-	var contextTrackID string
 	var trackReorder *trackReorderDragState
 	var trackResize *trackResizeDragState
 	var loopRegionDrag *loopRegionDragState
@@ -474,27 +473,7 @@ func View(state *State, options Options) ui.Element {
 	el = el.OnPointer(func(ev ui.PointerEvent) {
 		switch ev.Kind {
 		case ui.PointerPress:
-			if ev.Button != 0 {
-				if ev.Button == 1 || ev.Button == 0 && ev.Mods&ui.Ctrl != 0 {
-					contextTrackID = ""
-					doc := state.Document.Peek()
-					if ev.X < headerWidth && ev.Y >= rulerHeight {
-						index := trackIndexAtY(doc, ev.Y, state.TrackScroll.Peek(), rulerHeight, nil)
-						if index >= 0 && index < len(doc.Tracks) { contextTrackID = doc.Tracks[index].ID }
-					} else if ev.X >= headerWidth && ev.Y >= rulerHeight {
-						layout.TrackHeights = trackHeightList(doc)
-						hitY := ev.Y + state.TrackScroll.Peek()
-						if g, err := interaction.BeginIndexed(doc, state.cachedHitIndex(doc), state.Viewport.Peek(), layout, float64(ev.X-headerWidth), float64(hitY)); err == nil && g.ClipID != "" {
-							ref := editing.ClipRef{TrackID:g.TrackID, ClipID:g.ClipID}
-							if !state.Selection.Peek().Contains(ref) {
-								if next, selectErr := (editing.Selection{}).Select(doc, ref); selectErr == nil { setSelection(state, options, next) }
-							}
-						}
-					}
-				}
-				return
-			}
-			contextTrackID = ""
+			if ev.Button != 0 { return }
 			automationPointSelection = nil
 			selectedMarkerID = ""
 			doc := state.Document.Peek()
@@ -1307,41 +1286,6 @@ func View(state *State, options Options) ui.Element {
 		OnShortcut(ui.Cmd, ui.KeyY, redo).
 		ContextMenu(func(m *ui.Menu) {
 			selection := state.Selection.Peek()
-			if contextTrackID != "" {
-				trackID := contextTrackID
-				for _, track := range state.Document.Peek().Tracks {
-					if track.ID != trackID { continue }
-					m.Item("Mute Track").Checked(track.Muted).OnClick(func() {
-						updated, err := editing.SetTrackMuted(state.Document.Peek(), trackID, !track.Muted)
-						if err == nil && state.CommitDocument(updated) == nil {
-							if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
-							el.Repaint()
-						}
-					})
-					m.Item("Solo Track").Checked(track.Solo).OnClick(func() {
-						updated, err := editing.SetTrackSolo(state.Document.Peek(), trackID, !track.Solo)
-						if err == nil && state.CommitDocument(updated) == nil {
-							if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
-							el.Repaint()
-						}
-					})
-					m.Item("Lock Track").Checked(track.Locked).OnClick(func() {
-						updated, err := editing.SetTrackLocked(state.Document.Peek(), trackID, !track.Locked)
-						if err == nil && state.CommitDocument(updated) == nil {
-							if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
-							el.Repaint()
-						}
-					})
-					m.Item("Hide Track").Checked(track.Hidden).OnClick(func() {
-						updated, err := editing.SetTrackHidden(state.Document.Peek(), trackID, !track.Hidden)
-						if err == nil && state.CommitDocument(updated) == nil {
-							if options.OnDocumentChange != nil { options.OnDocumentChange(updated) }
-							el.Repaint()
-						}
-					})
-					return
-				}
-			}
 			if len(selection.Clips) > 0 {
 				m.Item("Split at Playhead").OnClick(splitSelectedAtPlayhead)
 				m.Item("Duplicate").OnClick(duplicateSelected)
