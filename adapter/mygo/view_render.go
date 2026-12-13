@@ -20,6 +20,10 @@ func (v *viewRuntime) draw(p *ui.Painter, r ui.Rect) {
 		trackScroll := v.state.TrackScroll.Peek()
 		playhead := v.state.Playhead.Peek()
 		selection := v.state.Selection.Peek()
+		annotationsByTrack := make(map[string][]timeline.Annotation)
+		for _, annotation := range doc.Annotations {
+			if annotation.TrackID != "" { annotationsByTrack[annotation.TrackID] = append(annotationsByTrack[annotation.TrackID], annotation) }
+		}
 		waveformByClip := make(map[string]ClipWaveform)
 		if v.waveforms != nil {
 			for _, result := range v.waveforms.Peek() {
@@ -220,8 +224,7 @@ func (v *viewRuntime) draw(p *ui.Painter, r ui.Rect) {
 				p.Text(name, left+6, y+29, s.Palette.Text)
 			}
 
-			for _, annotation := range doc.Annotations {
-				if annotation.TrackID != track.ID { continue }
+			for _, annotation := range annotationsByTrack[track.ID] {
 				start, end := annotation.Start, annotation.End
 				if v.annotationDrag != nil && v.annotationDrag.ID == annotation.ID {
 					start, end = v.annotationDrag.PreviewStart, v.annotationDrag.PreviewEnd
