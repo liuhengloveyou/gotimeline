@@ -111,7 +111,7 @@ func updateAutomationPointPreview(drag *automationPointDragState, viewport engin
 		for _,track:=range doc.Tracks{if track.ID!=drag.Ref.TrackID{continue};for _,clip:=range track.Clips{if clip.ID!=drag.Ref.ClipID{continue};points:=clip.GainEnvelope
 			if drag.Ref.Index>0&&offset<=points[drag.Ref.Index-1].Offset{offset=points[drag.Ref.Index-1].Offset+1}
 			if drag.Ref.Index+1<len(points)&&offset>=points[drag.Ref.Index+1].Offset{offset=points[drag.Ref.Index+1].Offset-1}
-		}}}
+		}}
 		drag.Preview.Offset=offset
 	}
 	drag.Preview.Value=clipGainFromY(float64(y),drag.Top,drag.Height)
