@@ -62,6 +62,28 @@ func lessSnap(a, b SnapPoint) bool {
 	return a.ID < b.ID
 }
 
+// GridSnapCandidates returns the adjacent grid lines around at. The exact
+// line is returned only once. Integer arithmetic keeps grid positions stable
+// at long project times and for sub-frame intervals.
+func GridSnapCandidates(at, interval timeline.Time) []SnapPoint {
+	if interval <= 0 { return nil }
+	n := big.NewInt(int64(at))
+	d := big.NewInt(int64(interval))
+	q, rem := new(big.Int), new(big.Int)
+	q.QuoRem(n, d, rem)
+	if rem.Sign() < 0 { q.Sub(q, big.NewInt(1)) }
+	lower := new(big.Int).Mul(q, d)
+	if lower.Cmp(n) == 0 {
+		if !lower.IsInt64() { return nil }
+		return []SnapPoint{{Time: timeline.Time(lower.Int64()), Kind: SnapGrid}}
+	}
+	upper := new(big.Int).Add(lower, d)
+	out := make([]SnapPoint, 0, 2)
+	if lower.IsInt64() { out = append(out, SnapPoint{Time: timeline.Time(lower.Int64()), Kind: SnapGrid}) }
+	if upper.IsInt64() { out = append(out, SnapPoint{Time: timeline.Time(upper.Int64()), Kind: SnapGrid}) }
+	return out
+}
+
 // SortSnapPoints sorts candidates using the same stable ordering used by Snap.
 func SortSnapPoints(points []SnapPoint) {
 	sort.Slice(points, func(i,j int) bool { return lessSnap(points[i], points[j]) })
