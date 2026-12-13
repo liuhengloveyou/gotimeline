@@ -22,7 +22,8 @@ The roadmap tracks verified implementation status. A feature is marked complete 
 - [x] Immutable interval-tree hit index with cached adapter integration and 10k-clip query/build benchmarks
 - [x] Visible-range clip culling and vertical track culling in the native renderer
 - [ ] Large-document rendering and interaction profiling on named hardware
-- [ ] Track color editing and full multi-selection property inspector
+- [x] Track color metadata, validation, native rendering, header selection, and standalone Track Inspector (name/color/volume/pan)
+- [ ] Full multi-selection property inspector
 
 ## Phase 2 — Editing engine
 
